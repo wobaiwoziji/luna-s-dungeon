@@ -336,8 +336,8 @@ public class SurfaceScene extends PixelScene {
 
     private static class Avatar extends Image {
 
-        private static final int WIDTH = 80;
-        private static final int HEIGHT = 64;
+        private static final int WIDTH = 120;
+        private static final int HEIGHT = 96;
 
         public Avatar(HeroClass cl) {
             super(Assets.AVATARS);

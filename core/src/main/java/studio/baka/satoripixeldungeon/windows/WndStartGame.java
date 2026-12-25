@@ -31,7 +31,7 @@ import com.watabou.utils.DeviceCompat;
 public class WndStartGame extends Window {
 	
 	private static final int WIDTH    = 150;
-	private static final int HEIGHT   = 140;
+	private static final int HEIGHT   = 204;
 
 	public WndStartGame(final int slot){
 		
@@ -61,7 +61,7 @@ public class WndStartGame extends Window {
 		add(separator);
 		
 		HeroPane ava = new HeroPane();
-		ava.setRect(20, separator.y + 2, WIDTH-30, 80);
+		ava.setRect(20, separator.y + 2, WIDTH-30, 136);
 		add(ava);
 		
 		RedButton start = new RedButton(Messages.get(this, "start")){
@@ -274,20 +274,23 @@ public class WndStartGame extends Window {
 		protected void layout() {
 			super.layout();
 			
-			avatar.x = x;
-			avatar.y = y + (height - avatar.height() - name.height() - 4)/2f;
+			avatar.x = x + (width - avatar.width()) / 2f;
+			avatar.y = y;
 			PixelScene.align(avatar);
 			
 			name.setPos(
-					x + (avatar.width() - name.width())/2f,
-					avatar.y + avatar.height() + 3
+					x + (width - name.width()) / 2f,
+					avatar.y + avatar.height() + 2
 			);
 			PixelScene.align(name);
 			
-			heroItem.setPos(x + width - BTN_SIZE, y);
-			heroLoadout.setPos(x + width - BTN_SIZE, heroItem.bottom());
-			heroMisc.setPos(x + width - BTN_SIZE, heroLoadout.bottom());
-			heroSubclass.setPos(x + width - BTN_SIZE, heroMisc.bottom());
+			// buttons in a row under the name now that the avatar fills the pane width
+			float btnY = name.bottom() + 2;
+			float btnX = x + (width - BTN_SIZE * 4) / 2f;
+			heroItem.setPos(btnX, btnY);
+			heroLoadout.setPos(btnX + BTN_SIZE, btnY);
+			heroMisc.setPos(btnX + BTN_SIZE * 2, btnY);
+			heroSubclass.setPos(btnX + BTN_SIZE * 3, btnY);
 		}
 		
 		@Override
@@ -296,7 +299,7 @@ public class WndStartGame extends Window {
 			if (GamesInProgress.selectedClass != cl){
 				cl = GamesInProgress.selectedClass;
 				if (cl != null) {
-					avatar.frame(cl.ordinal() * 80, 0, 80, 64);
+					avatar.frame(cl.ordinal() * 120, 0, 120, 96);
 					
 					name.text(Messages.capitalize(cl.title()));
 					
