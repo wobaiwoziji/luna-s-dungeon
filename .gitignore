@@ -32,3 +32,6 @@ rankings.dat
 /desktop/bin/
 .vscode/
 .settings/org.eclipse.buildship.core.prefs
+
+desktop/game*/
+
