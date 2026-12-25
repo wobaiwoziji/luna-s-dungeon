@@ -28,7 +28,7 @@ public class MirrorSprite extends MobSprite {
         TextureFilm film = new TextureFilm(HeroSprite.tiers(), tier, FRAME_WIDTH, FRAME_HEIGHT);
 
         idle = new Animation(4, true);
-        idle.frames(film, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0);
+        idle.frames(film, 21, 21, 22, 22, 21, 21, 23, 23, 21, 21, 22, 22, 21, 21, 1, 24, 21, 21, 23, 23, 21, 21, 22, 22);
 
         run = new Animation(20, true);
         run.frames(film, 2, 3, 4, 5, 6, 7);

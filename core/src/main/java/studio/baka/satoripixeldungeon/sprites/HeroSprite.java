@@ -46,7 +46,7 @@ public class HeroSprite extends CharSprite {
 
         idle = new Animation(4, true);
         // blink (frame 1, eyes closed) once per 6s loop
-        idle.frames(film, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0);
+        idle.frames(film, 21, 21, 22, 22, 21, 21, 23, 23, 21, 21, 22, 22, 21, 21, 1, 24, 21, 21, 23, 23, 21, 21, 22, 22);
 
         run = new Animation(RUN_FRAMERATE, true);
         run.frames(film, 2, 3, 4, 5, 6, 7);
