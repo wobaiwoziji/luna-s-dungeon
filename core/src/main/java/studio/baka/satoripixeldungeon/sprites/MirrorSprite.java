@@ -8,7 +8,7 @@ import com.watabou.noosa.TextureFilm;
 public class MirrorSprite extends MobSprite {
 
     private static final int FRAME_WIDTH = 36;
-    private static final int FRAME_HEIGHT = 32;
+    private static final int FRAME_HEIGHT = 36;
 
     public MirrorSprite() {
         super();

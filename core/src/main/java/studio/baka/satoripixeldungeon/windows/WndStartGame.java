@@ -146,20 +146,20 @@ public class WndStartGame extends Window {
 			this.cl = cl;
 			
 			if (cl == HeroClass.WARRIOR){
-				hero = new Image(Assets.WARRIOR, 0, 192, 36, 32);
-				hero.scale.set(0.7f);
+				hero = new Image(Assets.WARRIOR, 0, 216, 36, 36);
+				hero.scale.set(0.65f);
 			} else if (cl == HeroClass.MAGE){
-				hero = new Image(Assets.MAGE, 0, 192, 36, 32);
-				hero.scale.set(0.7f);
+				hero = new Image(Assets.MAGE, 0, 216, 36, 36);
+				hero.scale.set(0.65f);
 			} else if (cl == HeroClass.ROGUE){
-				hero = new Image(Assets.ROGUE, 0, 192, 36, 32);
-				hero.scale.set(0.7f);
+				hero = new Image(Assets.ROGUE, 0, 216, 36, 36);
+				hero.scale.set(0.65f);
 			} else if (cl == HeroClass.HUNTRESS){
-				hero = new Image(Assets.HUNTRESS, 0, 192, 36, 32);
-				hero.scale.set(0.7f);
+				hero = new Image(Assets.HUNTRESS, 0, 216, 36, 36);
+				hero.scale.set(0.65f);
 			} else if (cl == HeroClass.MAHOU_SHOUJO){
-			    hero = new Image(Assets.MAHOU_SHOUJO, 0, 192, 36, 32);
-				hero.scale.set(0.7f);
+			    hero = new Image(Assets.MAHOU_SHOUJO, 0, 216, 36, 36);
+				hero.scale.set(0.65f);
             }
 			add(hero);
 			
