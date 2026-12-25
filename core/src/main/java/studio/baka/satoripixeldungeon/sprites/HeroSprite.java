@@ -43,8 +43,9 @@ public class HeroSprite extends CharSprite {
 
         TextureFilm film = new TextureFilm(tiers(), Dungeon.hero.tier(), FRAME_WIDTH, FRAME_HEIGHT);
 
-        idle = new Animation(1, true);
-        idle.frames(film, 0, 0, 0, 1, 0, 0, 1, 1);
+        idle = new Animation(4, true);
+        // blink (frame 1, eyes closed) once per 6s loop
+        idle.frames(film, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0);
 
         run = new Animation(RUN_FRAMERATE, true);
         run.frames(film, 2, 3, 4, 5, 6, 7);
