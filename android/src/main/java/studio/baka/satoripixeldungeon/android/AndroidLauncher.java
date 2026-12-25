@@ -27,7 +27,7 @@ public class AndroidLauncher extends Activity {
 			finish();
 		} catch (Exception e){
 			TextView text = new TextView(this);
-			text.setText("Satori Pixel Dungeon cannot start because some of its code is missing!\n\n" +
+			text.setText("露娜的地牢 (Luna's Dungeon) cannot start because some of its code is missing!\n\n" +
 					"This usually happens when the Google Play version of the game is installed from somewhere outside of Google Play.\n\n" +
 					"If you're unsure of how to fix this, please email the developer (BBleae@outlook.com), and include this error message:\n\n" +
 					e.getMessage());

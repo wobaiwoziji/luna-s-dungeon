@@ -11,11 +11,11 @@ buildscript {
 allprojects {
 
     ext {
-        appName = 'Satori\'s Pixel Dungeon'
+        appName = '\u9732\u5a1c\u7684\u5730\u7262'
         appPackageName = 'studio.baka.satorispixeldungeon'
 
-        appVersionCode = 383
-        appVersionName = '1.7.4'
+        appVersionCode = 384
+        appVersionName = '1.7.4-luna.1'
 
         appAndroidCompileSDK = 29
         appAndroidMinSDK = 24
