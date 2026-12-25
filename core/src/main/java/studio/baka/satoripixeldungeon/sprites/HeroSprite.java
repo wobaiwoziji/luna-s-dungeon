@@ -15,8 +15,8 @@ import com.watabou.utils.RectF;
 
 public class HeroSprite extends CharSprite {
 
-    private static final int FRAME_WIDTH = 12;
-    private static final int FRAME_HEIGHT = 15;
+    private static final int FRAME_WIDTH = 36;
+    private static final int FRAME_HEIGHT = 32;
 
     private static final int RUN_FRAMERATE = 20;
 
@@ -137,9 +137,10 @@ public class HeroSprite extends CharSprite {
 
         RectF patch = tiers().get(armorTier);
         Image avatar = new Image(cl.spritesheet());
-        RectF frame = avatar.texture.uvRect(1, 0, FRAME_WIDTH, FRAME_HEIGHT);
+        RectF frame = avatar.texture.uvRect(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
         frame.shift(patch.left, patch.top);
         avatar.frame(frame);
+        avatar.scale.set(0.5f);
 
         return avatar;
     }

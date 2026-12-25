@@ -31,7 +31,7 @@ import com.watabou.utils.DeviceCompat;
 public class WndStartGame extends Window {
 	
 	private static final int WIDTH    = 150;
-	private static final int HEIGHT   = 204;
+	private static final int HEIGHT   = 216;
 
 	public WndStartGame(final int slot){
 		
@@ -137,8 +137,8 @@ public class WndStartGame extends Window {
 		
 		private Image hero;
 		
-		private static final int WIDTH = 24;
-		private static final int HEIGHT = 16;
+		private static final int WIDTH = 28;
+		private static final int HEIGHT = 24;
 		
 		HeroBtn ( HeroClass cl ){
 			super();
@@ -146,15 +146,20 @@ public class WndStartGame extends Window {
 			this.cl = cl;
 			
 			if (cl == HeroClass.WARRIOR){
-				hero = new Image(Assets.WARRIOR, 0, 90, 12, 15);
+				hero = new Image(Assets.WARRIOR, 0, 192, 36, 32);
+				hero.scale.set(0.7f);
 			} else if (cl == HeroClass.MAGE){
-				hero = new Image(Assets.MAGE, 0, 90, 12, 15);
+				hero = new Image(Assets.MAGE, 0, 192, 36, 32);
+				hero.scale.set(0.7f);
 			} else if (cl == HeroClass.ROGUE){
-				hero = new Image(Assets.ROGUE, 0, 90, 12, 15);
+				hero = new Image(Assets.ROGUE, 0, 192, 36, 32);
+				hero.scale.set(0.7f);
 			} else if (cl == HeroClass.HUNTRESS){
-				hero = new Image(Assets.HUNTRESS, 0, 90, 12, 15);
+				hero = new Image(Assets.HUNTRESS, 0, 192, 36, 32);
+				hero.scale.set(0.7f);
 			} else if (cl == HeroClass.MAHOU_SHOUJO){
-			    hero = new Image(Assets.MAHOU_SHOUJO, 0,90,12,15);
+			    hero = new Image(Assets.MAHOU_SHOUJO, 0, 192, 36, 32);
+				hero.scale.set(0.7f);
             }
 			add(hero);
 			

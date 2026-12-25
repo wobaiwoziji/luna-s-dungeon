@@ -142,7 +142,8 @@ public class StartScene extends PixelScene {
                 }
 
                 if (hero == null) {
-                    hero = new Image(info.heroClass.spritesheet(), 0, 15 * info.armorTier, 12, 15);
+                    hero = new Image(info.heroClass.spritesheet(), 0, 32 * info.armorTier, 36, 32);
+                    hero.scale.set(0.75f);
                     add(hero);
 
                     steps = new Image(Icons.get(Icons.DEPTH));
@@ -155,7 +156,7 @@ public class StartScene extends PixelScene {
                     level = new BitmapText(PixelScene.pixelFont);
                     add(level);
                 } else {
-                    hero.copy(new Image(info.heroClass.spritesheet(), 0, 15 * info.armorTier, 12, 15));
+                    hero.copy(new Image(info.heroClass.spritesheet(), 0, 32 * info.armorTier, 36, 32));
 
                     classIcon.copy(Objects.requireNonNull(Icons.get(info.heroClass)));
                 }

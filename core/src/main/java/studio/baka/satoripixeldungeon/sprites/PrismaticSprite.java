@@ -8,8 +8,8 @@ import com.watabou.noosa.TextureFilm;
 
 public class PrismaticSprite extends MobSprite {
 	
-	private static final int FRAME_WIDTH	= 12;
-	private static final int FRAME_HEIGHT	= 15;
+	private static final int FRAME_WIDTH	= 36;
+	private static final int FRAME_HEIGHT	= 32;
 	
 	public PrismaticSprite() {
 		super();
