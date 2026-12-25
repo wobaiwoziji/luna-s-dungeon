@@ -217,7 +217,7 @@ public class WndStartGame extends Window {
 			super.createChildren();
 			
 			avatar = new Image(Assets.AVATARS);
-			avatar.scale.set(2f);
+			avatar.scale.set(1f);
 			add(avatar);
 			
 			heroItem = new IconButton(){
@@ -296,7 +296,7 @@ public class WndStartGame extends Window {
 			if (GamesInProgress.selectedClass != cl){
 				cl = GamesInProgress.selectedClass;
 				if (cl != null) {
-					avatar.frame(cl.ordinal() * 40, 0, 40, 32);
+					avatar.frame(cl.ordinal() * 80, 0, 80, 64);
 					
 					name.text(Messages.capitalize(cl.title()));
 					
