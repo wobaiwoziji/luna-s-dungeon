@@ -4,7 +4,6 @@ import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
-import studio.baka.satoripixeldungeon.effects.HeroSlash;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Camera;
@@ -89,7 +88,7 @@ public class HeroSprite extends CharSprite {
         die.frames(film, 8, 9, 10, 11, 12, 11);
 
         attack = new Animation(15, false);
-        attack.frames(film, 13, 14, 15, 0);
+        attack.frames(film, 13, 14, 15, 25, 0);
 
         zap = attack.clone();
 
@@ -127,18 +126,6 @@ public class HeroSprite extends CharSprite {
     public void jump(int from, int to, Callback callback) {
         super.jump(from, to, callback);
         play(fly);
-    }
-
-    @Override
-    public void attack(int cell) {
-        super.attack(cell);
-        HeroSlash.show(this);
-    }
-
-    @Override
-    public void attack(int cell, Callback callback) {
-        super.attack(cell, callback);
-        HeroSlash.show(this);
     }
 
     public void read() {

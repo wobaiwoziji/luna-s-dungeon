@@ -39,7 +39,7 @@ public class PrismaticSprite extends MobSprite {
 		die.frames( film, 0 );
 		
 		attack = new Animation( 15, false );
-		attack.frames( film, 13, 14, 15, 0 );
+		attack.frames( film, 13, 14, 15, 25, 0 );
 		
 		idle();
 	}
