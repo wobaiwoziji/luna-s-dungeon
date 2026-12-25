@@ -15,6 +15,7 @@ public class PrismaticSprite extends MobSprite {
 		super();
 		
 		texture( Dungeon.hero.heroClass.spritesheet() );
+        scale.set(0.75f);
 		updateArmor( 0 );
 		idle();
 	}

@@ -21,10 +21,15 @@ public class HeroSprite extends CharSprite {
 
     private static final int RUN_FRAMERATE = 20;
 
+    // drawn smaller than the 36px frame so the hero is not oversized next to tiles/mobs
+    private static final float HERO_SCALE = 0.75f;
+
     private static TextureFilm tiers;
 
     private Animation fly;
     private Animation read;
+
+    private Image heroShadow;
 
     public HeroSprite() {
         super();
@@ -32,12 +37,41 @@ public class HeroSprite extends CharSprite {
         texture(Dungeon.hero.heroClass.spritesheet());
         updateArmor();
 
+        scale.set(HERO_SCALE);
+        // use the simple ellipse shadow added below instead of the squashed silhouette
+        renderShadow = false;
+
         link(Dungeon.hero);
 
         if (ch.isAlive())
             idle();
         else
             die();
+    }
+
+    @Override
+    public PointF center() {
+        return new PointF(x + width() / 2f, y + height() / 2f);
+    }
+
+    private void updateHeroShadow() {
+        if (parent == null) return;
+        if (heroShadow == null || heroShadow.parent != parent) {
+            heroShadow = new Image("hero_shadow.png");
+            parent.addToBack(heroShadow);
+        }
+        heroShadow.visible = visible;
+        heroShadow.x = x + (width() - heroShadow.width()) / 2f;
+        heroShadow.y = y + height() - heroShadow.height() + 2f;
+    }
+
+    @Override
+    public void kill() {
+        if (heroShadow != null) {
+            heroShadow.killAndErase();
+            heroShadow = null;
+        }
+        super.kill();
     }
 
     public void updateArmor() {
@@ -132,6 +166,8 @@ public class HeroSprite extends CharSprite {
         sleeping = ch.isAlive() && ((Hero) ch).resting;
 
         super.update();
+
+        updateHeroShadow();
     }
 
     public void sprint(float speed) {

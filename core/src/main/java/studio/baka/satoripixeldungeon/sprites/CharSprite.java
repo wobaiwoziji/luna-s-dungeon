@@ -135,8 +135,8 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
         final int csize = DungeonTilemap.SIZE;
 
         return new PointF(
-                PixelScene.align(Camera.main, ((cell % Dungeon.level.width()) + 0.5f) * csize - width * 0.5f),
-                PixelScene.align(Camera.main, ((cell / Dungeon.level.width()) + 1.0f) * csize - height - csize * perspectiveRaise)
+                PixelScene.align(Camera.main, ((cell % Dungeon.level.width()) + 0.5f) * csize - width() * 0.5f),
+                PixelScene.align(Camera.main, ((cell / Dungeon.level.width()) + 1.0f) * csize - height() - csize * perspectiveRaise)
         );
     }
 
@@ -150,9 +150,9 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
                 text = Messages.format(text, args);
             }
             if (ch != null) {
-                FloatingText.show(x + width * 0.5f, y, ch.pos, text, color);
+                FloatingText.show(x + width() * 0.5f, y, ch.pos, text, color);
             } else {
-                FloatingText.show(x + width * 0.5f, y, text, color);
+                FloatingText.show(x + width() * 0.5f, y, text, color);
             }
         }
     }
@@ -278,7 +278,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 
     public Emitter bottomEmitter() {
         Emitter emitter = GameScene.emitter();
-        Objects.requireNonNull(emitter).pos(x, y + height, width, 0);
+        Objects.requireNonNull(emitter).pos(x, y + height(), width(), 0);
         return emitter;
     }
 
