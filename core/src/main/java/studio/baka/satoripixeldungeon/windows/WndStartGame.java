@@ -30,7 +30,7 @@ import com.watabou.utils.DeviceCompat;
 
 public class WndStartGame extends Window {
 	
-	private static final int WIDTH    = 120;
+	private static final int WIDTH    = 150;
 	private static final int HEIGHT   = 140;
 
 	public WndStartGame(final int slot){
@@ -296,7 +296,7 @@ public class WndStartGame extends Window {
 			if (GamesInProgress.selectedClass != cl){
 				cl = GamesInProgress.selectedClass;
 				if (cl != null) {
-					avatar.frame(cl.ordinal() * 24, 0, 24, 32);
+					avatar.frame(cl.ordinal() * 40, 0, 40, 32);
 					
 					name.text(Messages.capitalize(cl.title()));
 					
