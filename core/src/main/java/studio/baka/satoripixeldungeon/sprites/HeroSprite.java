@@ -82,9 +82,9 @@ public class HeroSprite extends CharSprite {
         TextureFilm film = new TextureFilm(tiers(), Dungeon.hero.tier(), FRAME_WIDTH, FRAME_HEIGHT);
 
         idle = new Animation(4, true);
-        // breathing loop: body floats 1px, frame 26 adds a gentle 1px arm bob only (no extra arm poses);
+        // breathing loop: the whole body floats 1px, arms stay fixed relative to the torso;
         // blink (frames 1/24, eyes closed) once per 6s loop
-        idle.frames(film, 0, 0, 26, 26, 0, 0, 26, 26, 21, 21, 22, 22, 0, 0, 1, 24, 23, 23, 21, 21, 26, 26, 0, 0);
+        idle.frames(film, 21, 21, 22, 22, 21, 21, 23, 23, 21, 21, 22, 22, 21, 21, 1, 24, 21, 21, 23, 23, 21, 21, 22, 22);
 
         run = new Animation(RUN_FRAMERATE, true);
         run.frames(film, 2, 3, 4, 5, 6, 7);
