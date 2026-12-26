@@ -40,13 +40,19 @@
 
 - **对齐/堆积方向（用户确认的最终方案：右对齐 + 新球在左、老球在右）**：整排始终占屏幕**右侧固定
   12 格**区域（`BANK_W = 12*SLOT - (SLOT-ORB) = 142px`，右边缘距屏幕 `RIGHT_MARGIN=3`）；
-  **新球在左、老球在右**：最老的球贴右边缘不动；新球插到已有堆的**左侧**（`SignalOrbs` 列表
-  左→右 = 新→老，`ORBS.add(0, color)` 插到 index 0），并播放**从左往右滑动**到位的动画
-  （`OrbButton` 的 `SLIDE_DIST=34px → 0`，`SLIDE_TIME=0.18s`，外加 0.16s 放大脉冲）；球少时
-  整排仍靠右（最老球在右边缘），不占满 12 格。实现：`SignalOrbBar.refresh()` 中
-  `count=min(n,12)`、`firstSlot=12-count`，第 k 个可见球（k=0 最新）放在 `firstSlot+k` 格。
-  超过 12 个时显示最新 12 个（列表 0..11），更老的隐藏但不丢失；消耗后剩余球重新右对齐紧凑排列。
-  **不要再改成左对齐，也不要让新球加在右侧/推老球左移。**
+  **新球在左、老球在右**：最老的球贴右边缘不动；新球插到 `SignalOrbs` 列表最左（`ORBS.add(0, color)`，
+  列表左→右 = 新→老）；球少时整排仍靠右（最老球在右边缘），不占满 12 格。
+  **新球不顶掉老球 / 隐藏堆**：屏幕只显示列表**末尾最老的 min(n,12) 个**（`start=max(0,n-12)`）；
+  显示已满 12 个时，新获得的球进列表 index 0 并**在左侧隐藏不显示**（最多隐藏 8 个，总容量 20）。
+  在可见行消耗球后，隐藏球从最左格**从左往右滑动填充**：消耗位置右侧的球位置不变，左侧的球向右滑一格补位，
+  隐藏球从左侧进入最左格。
+- **滑动动画**：`SignalOrbs.idAt(i)` 提供运行时稳定 id（不存档）；`SignalOrbBar.refresh()` 刷新前用
+  `prevPos`（id → 旧格位 x）快照，新进场的球 `startSlide(-SLIDE_DIST=34)` 从格位左侧滑入 + 0.16s 放大脉冲，
+  已在屏上的球若换格位则 `startSlide(oldX - targetX)` 从旧格位滑到新格位（消耗补位时都是向右滑）。
+  滑动时长 0.10~0.28s（`SLIDE_SPEED=260`）。
+- 布局公式：`count=min(n,12)`，`start=n-count`，`firstSlot=12-count`，第 k 个可见球（k=0 较新）
+  放 `firstSlot+k` 格，`k=count-1`（最老、列表末尾）在 11 格（右边缘）。**不要再改成左对齐、
+  新球加右侧、或让新球顶掉/挤出老球。**
 - **尺寸**：球 `ORB=10`、格距 `SLOT=12`（2px 空位放 2×2 白点）、`HEIGHT=18`。10px 是因为
   uiCamera 宽度约 154~160（桌面窗口 320×540、zoom 2 → 160），12 个 14px 球放不下。
   布局区见 `SignalOrbBar` 常量与注释。
@@ -91,7 +97,7 @@
 | 白点规则 | `SignalOrbBar.needsDot()` |
 | 排的位置/大小/间距 | `SignalOrbBar.HEIGHT`、`ORB/SLOT/RIGHT_MARGIN/BANK_W`、`GameScene` 里 `signalOrbs.setRect`、`layoutTags()` 的 `barBottom` |
 | 球贴图/颜色 | 改 `D:\temp\luna-art\make_signal_orbs.py` 重新生成 `signal_orbs.png`（保持 3 帧 10×10 + 白点帧 (30,0,2,2)；改尺寸要同步 ORB/SLOT） |
-| 对齐/堆积方向（当前：右对齐，新球在左、老球在右，新球左→右滑入） | `SignalOrbs.gainRandom/gain`（`add(0, ...)` 插最左）+ `SignalOrbBar.refresh()` 的 `firstSlot`/`slot` + `OrbButton.slide`（`SLIDE_DIST/SLIDE_TIME`）；用户已确认，勿改左对齐/新右旧左 |
+| 对齐/堆积方向（当前：右对齐，新球在左、老球在右，满12后新球左侧隐藏，消耗后隐藏球左→右滑动补位） | `SignalOrbs.gainRandom/gain`（`add(0, ...)`）、`SignalOrbs.idAt`；`SignalOrbBar.refresh()` 的 `start=n-count`/`firstSlot+k`/`prevPos` + `OrbButton.startSlide`（`SLIDE_DIST/SLIDE_SPEED`）；用户已确认，勿改左对齐/新右旧左/新球顶老球 |
 | 红/黄球效果 | 新建 Buff（仿 `SignalBoost`），在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支调用 |
 
 ### 1.4 信号球提交历史（了解谁改过什么）
@@ -100,8 +106,9 @@
 - `cebd959` / `4078b26` 蓝球强化 `SignalBoost`（用户在设计文档中确认的方案）+ 未成组蓝球一次清空。
 - `6a92aed` 曾改为左对齐、从左往右堆积（新会话的改动）。
 - 用户先要求“右对齐排列、保留蓝球强化”→ 回退为右对齐；随后确认最终方案：**右对齐固定 12 格 bank，
-  新球在左、老球在右，整体靠屏幕右侧，新球从左往右滑动入堆**（`SignalOrbs` 改为新球 `add(0,...)`
-  插最左；`SignalOrbBar` 按 `firstSlot+k` 摆放 + `OrbButton` 滑动动画；球 10×10 以放下 12 格）。
+  新球在左、老球在右，整体靠屏幕右侧**（`SignalOrbs` 新球 `add(0,...)` 插最左；球 10×10 以放下 12 格）；
+  **新球不顶掉老球**：显示满 12 个后新球在左侧隐藏堆（总上限 20），消耗可见球后隐藏球从左往右滑动补位
+  （稳定 id + 旧位置快照实现补位滑动；新进场球从左侧 34px 滑入，0.16s 放大脉冲）。
   蓝球强化 `SignalBoost` 保留。
 
 ## 2. 攻击动画与命中反馈（4 个已做角色）
@@ -218,7 +225,7 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 
 ## 7. 待办 / 未定
 
-- 信号球：红/黄球效果未定；对齐/堆积已确认固定为“右对齐，新球在左、老球在右，新球左→右滑入”，蓝球强化保留。
+- 信号球：红/黄球效果未定；对齐/堆积已确认固定为“右对齐，新球在左、老球在右，满 12 后新球左侧隐藏不顶掉老球，消耗后隐藏球从左往右滑动补位”，蓝球强化保留。
 - 第 5 角色灰鸦指挥官武器/特效/图标未做。
 - 剧情旧设定文本约 98 条待批量替换。
 - 信号球消耗后的通用技能效果（当前仅蓝球强化 `SignalBoost`）。

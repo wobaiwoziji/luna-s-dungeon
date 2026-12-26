@@ -16,10 +16,12 @@ import java.util.Arrays;
  *       近战 {@code Hero.onAttackComplete}、投掷 {@code Hero.shoot}、法杖伤害 {@code Char.damage}；
  *       被闪避不获得。见 {@link #gainRandom()}。</li>
  *   <li>存储：列表按显示顺序“左→右”存放：<b>新球在左（index 0），老球在右（末尾）</b>；新球
- *       {@code ORBS.add(0, color)} 插到最左。UI 右对齐（见 SignalOrbBar）：整排占屏幕右侧固定 12 格，
- *       最老的球贴在右边缘不动，新球出现在堆的左侧并<b>从左往右滑动</b>堆到右边。
- *       最多 {@link #MAX_ORBS}=20 个，满了不再获得；屏幕只显示最新的 {@link #MAX_VISIBLE}=12 个
- *       （列表 0..11，更老的球隐藏但不丢失，前面的消耗后会自动补进来）。</li>
+ *       {@code ORBS.add(0, color)} 插到最左，最多 {@link #MAX_ORBS}=20 个（满了不再获得）。
+ *       <b>新球不顶掉老球</b>：屏幕右侧固定 12 格显示最老的 {@link #MAX_VISIBLE}=12 个
+ *       （列表末尾 n-count..n-1；最老球贴右边缘）；超出 12 个的新球（列表 0..n-13）只是<b>堆在左边
+ *       隐藏不显示</b>（最多隐藏 8 个）。在可见行消耗球后，隐藏的新球从最左格<b>从左往右滑动填充</b>
+ *       （见 SignalOrbBar：按球 id 记录上一帧位置，移动/入场时播放向右滑动）。
+ *       {@link #idAt(int)} 是球的稳定 id（仅运行时，用于 UI 滑动动画定位；存档只存颜色）。</li>
  *   <li>分组：<b>按颜色</b>，不要求位置相邻；<b>从右往左</b>扫描，每种颜色每 3 个成一组。
  *       例如 6 个同色球 = 两组（每组 3 个）；4~5 个同色 = 一组 + 左侧余下 1~2 个不成组。
  *       见 {@link #groups()}（返回每个球所属组号，-1=未成组）。</li>
@@ -52,8 +54,12 @@ public class SignalOrbs {
 
     private static final String KEY = "signal_orbs";
 
-    // 显示顺序 左 -> 右 = 新 -> 老：index 0 是最新球（最左），末尾是最老球（最右，贴屏幕右边缘）
+    // 显示顺序 左 -> 右 = 新 -> 老：index 0 是最新球（最左；超出 12 个时在左侧隐藏），
+    // 末尾是最老球（最右，贴屏幕右边缘）。可见的是末尾 12 个。
     private static final ArrayList<Integer> ORBS = new ArrayList<>();
+    // 与 ORBS 一一对应的稳定 id（运行时用，帮助 SignalOrbBar 在刷新后把球移动到新格位时做滑动动画）
+    private static final ArrayList<Integer> IDS = new ArrayList<>();
+    private static int nextId = 0;
     // incremented on every change so SignalOrbBar can cheaply detect when to rebuild its layout
     private static int revision = 0;
 
@@ -65,20 +71,28 @@ public class SignalOrbs {
         return ORBS.get(index);
     }
 
+    /** 运行时稳定 id（新增/读档时分配；不存档），用于 UI 识别“同一个球换了格位”。 */
+    public static int idAt(int index) {
+        return IDS.get(index);
+    }
+
     public static int revision() {
         return revision;
     }
 
     public static void reset() {
         ORBS.clear();
+        IDS.clear();
+        nextId = 0;
         revision++;
     }
 
-    /** 新球插入最左端（index 0，新球在左、老球在右）；返回颜色，满了返回 -1。 */
+    /** 新球插入最左端（index 0，新球在左、老球在右；满 12 显示时新球进左侧隐藏堆，不顶掉老球）；满了返回 -1。 */
     public static int gainRandom() {
         if (ORBS.size() >= MAX_ORBS) return -1;
         int color = Random.Int(3);
         ORBS.add(0, color);
+        IDS.add(0, nextId++);
         revision++;
         return color;
     }
@@ -86,6 +100,7 @@ public class SignalOrbs {
     public static void gain(int color) {
         if (ORBS.size() >= MAX_ORBS) return;
         ORBS.add(0, Math.max(RED, Math.min(YELLOW, color)));
+        IDS.add(0, nextId++);
         revision++;
     }
 
@@ -136,6 +151,7 @@ public class SignalOrbs {
             for (int k = ORBS.size() - 1; k >= 0; k--) {
                 if (group[k] == gid) {
                     ORBS.remove(k);
+                    IDS.remove(k);
                     removed++;
                 }
             }
@@ -148,6 +164,7 @@ public class SignalOrbs {
             for (int k = ORBS.size() - 1; k >= 0; k--) {
                 if (group[k] == -1 && ORBS.get(k) == BLUE) {
                     ORBS.remove(k);
+                    IDS.remove(k);
                     removed++;
                 }
             }
@@ -155,6 +172,7 @@ public class SignalOrbs {
             return removed;
         }
         ORBS.remove(index);
+        IDS.remove(index);
         revision++;
         return 1;
     }
@@ -167,10 +185,15 @@ public class SignalOrbs {
 
     public static void restore(Bundle bundle) {
         ORBS.clear();
+        IDS.clear();
+        nextId = 0;
         int[] arr = bundle.getIntArray(KEY);
         if (arr != null) {
             for (int v : arr) {
-                if (v >= RED && v <= YELLOW && ORBS.size() < MAX_ORBS) ORBS.add(v);
+                if (v >= RED && v <= YELLOW && ORBS.size() < MAX_ORBS) {
+                    ORBS.add(v);
+                    IDS.add(nextId++);
+                }
             }
         }
         revision++;
