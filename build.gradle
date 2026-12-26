@@ -14,7 +14,8 @@ allprojects {
         appName = "Luna's Pixel Dungeon"
         appPackageName = 'studio.baka.satorispixeldungeon'
 
-        appVersionCode = 1
+        // keep the internal versionCode above previous saves (384) so old saves don't trigger the "newer version" warning
+        appVersionCode = 385
         appVersionName = '0.1'
 
         appAndroidCompileSDK = 29
