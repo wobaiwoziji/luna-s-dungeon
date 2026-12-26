@@ -11,20 +11,24 @@ import com.watabou.noosa.PointerArea;
 
 public class AboutScene extends PixelScene {
 
-    private static final String TTL_SPD = "Satori's Pixel Dungeon v1.7.3.X";
+    private static final String TTL_SPD = "Luna's Pixel Dungeon v0.1";
 
     private static final String TXT_SPD =
-            "Code & Graphics: Tomnycui\n" +
-                    "Companion & Instructor: BBleae\n" +
-                    "Graphics: 万里 & Missing Power\n献给：balanca";
+            "《露娜的地牢》\n" +
+            "《战双帕弥什》主题像素地牢同人 Mod\n" +
+            "基于 BBleae 的 Satori's Pixel Dungeon 1.7.4 改造\n" +
+            "角色、武器、美术、音乐与文本改动";
 
-    private static final String LNK_SPD = "https://gitee.com/\nsatori-pixel-dungeon-team";
+    private static final String LNK_SPD = "github.com/wobaiwoziji/luna-s-dungeon";
 
-    private static final String TITLE_ORIGIN = "Shattered Pixel Dungeon";
+    private static final String TITLE_ORIGIN = "Satori's Pixel Dungeon";
 
-    private static final String DESC_ORIGIN = "Design, Code, & Graphics: Evan";
+    private static final String DESC_ORIGIN =
+            "Code & Graphics: Tomnycui / BBleae\n" +
+            "Shattered Pixel Dungeon: Evan\n" +
+            "Pixel Dungeon: Watabou";
 
-    private static final String LINK_ORIGIN = "ShatteredPixel.com";
+    private static final String LINK_ORIGIN = "github.com/BBleae/satori-pixel-dungeon";
 
     @Override
     public void create() {
