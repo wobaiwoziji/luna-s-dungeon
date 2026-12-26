@@ -20,5 +20,7 @@
   敌人闪避不触发；不要在攻击动画 `showWeapon()` 里按格子是否有敌人生成命中特效。
 - 美术/贴图生成脚本在 `D:\temp\luna-art\make_*.py`（不在仓库内），改贴图先改脚本再重新生成到
   `android/src/main/assets/`；所有产物放 D 盘。
+- 信号球贴图 `signal_orbs.png` 是 32×10：红/蓝/黄 10×10 三帧 + 白点 2×2 在第 4~5 行（frame 用 `(30,4,2,2)`，
+  勿写成 y=0，否则白点透明不显示）。
 - 改完必须：重编 APK → 重启桌面实测 → `git commit` → 后台重试 push → 回复给完整路径。
   细节见 `docs/LUNA_MOD_DESIGN.md` 第 6 节。

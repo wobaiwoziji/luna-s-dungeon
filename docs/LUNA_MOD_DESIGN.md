@@ -81,8 +81,9 @@
   上移同样高度。球 10×10（`ORB=10`），格距 `SLOT=12`（球间 2px 空位正好放 2×2 白点），右边距
   `RIGHT_MARGIN=3`，bank 宽 `BANK_W=142`。相邻两球满足
   `needsDot = 组号不同 && 至少一个不是 -1` 时在 2px 空位里画白点（`x = bankLeft + k*SLOT + ORB`）。
-- **贴图**：`signal_orbs.png`（32×10：红/蓝/黄各 10×10 三帧 + 白点帧 `(30,0,2,2)`），
+- **贴图**：`signal_orbs.png`（32×10：红/蓝/黄各 10×10 三帧 + 白点帧 `(30,4,2,2)`，白点在 sheet 第 4~5 行），
   生成脚本 `D:\temp\luna-art\make_signal_orbs.py`；帧序 = `SignalOrbs.RED=0 / BLUE=1 / YELLOW=2`。
+  注意：frame 的 y 必须是 `(ORB-2)/2=4`，写成 y=0 会采到透明行（曾导致白点不显示）。
 - **刷新**：`SignalOrbs.revision()` 每次变化自增；`SignalOrbBar.update()` 轮询到变化即 `refresh()`；
   新球有 0.16s 放大脉冲。
 - **获取钩子（命中才给）**：近战 `Hero.onAttackComplete()` 的 `if (hit && enemy != null)` 块；
@@ -101,7 +102,7 @@
 | 蓝球强化数值/时长/次数 | `SignalBoost.DURATION`、`tier`、`onMeleeHit()` |
 | 白点规则 | `SignalOrbBar.needsDot()` |
 | 排的位置/大小/间距 | `SignalOrbBar.HEIGHT`、`ORB/SLOT/RIGHT_MARGIN/BANK_W`、`GameScene` 里 `signalOrbs.setRect`、`layoutTags()` 的 `barBottom` |
-| 球贴图/颜色 | 改 `D:\temp\luna-art\make_signal_orbs.py` 重新生成 `signal_orbs.png`（保持 3 帧 10×10 + 白点帧 (30,0,2,2)；改尺寸要同步 ORB/SLOT） |
+| 球贴图/颜色 | 改 `D:\temp\luna-art\make_signal_orbs.py` 重新生成 `signal_orbs.png`（保持 3 帧 10×10 + 白点帧 (30,4,2,2)；改尺寸要同步 ORB/SLOT） |
 | 对齐/堆积方向（当前：右对齐，新球在左、老球在右，满12后新球左侧隐藏，消耗后隐藏球左→右滑动补位） | `SignalOrbs.gainRandom/gain`（`add(0, ...)`）、`SignalOrbs.idAt`；`SignalOrbBar.refresh()` 的 `start=n-count`/`firstSlot+k`/`prevPos` + `OrbButton.startSlide`（`SLIDE_DIST/SLIDE_SPEED`）；用户已确认，勿改左对齐/新右旧左/新球顶老球 |
 | 红/黄球效果 | 新建 Buff（仿 `SignalBoost`），在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支调用 |
 

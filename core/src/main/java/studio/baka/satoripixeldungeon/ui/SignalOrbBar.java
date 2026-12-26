@@ -35,8 +35,8 @@ import java.util.Map;
  *       三连分完若还剩 2 个同色也算一组=二连组），相邻两球若“不同组且至少一个成组”就在两格
  *       之间的 2px 空位画 2×2 白点（{@link #needsDot}）。三连组、二连组与其它非同组球/另一组之间
  *       都有白点；两个不同颜色的散球之间没有白点。</li>
- *   <li>贴图：signal_orbs.png（32×10：红/蓝/黄 10×10 三帧 + 白点帧 (30,0,2,2)），
- *       生成脚本 D:\temp\luna-art\make_signal_orbs.py。</li>
+ *   <li>贴图：signal_orbs.png（32×10：红/蓝/黄 10×10 三帧 + 白点帧在 (30,4,2,2)），
+ *       生成脚本 D:\temp\luna-art\make_signal_orbs.py（白点位图在 sheet 第 4~5 行，frame 必须带 y=4）。</li>
  *   <li>点击：{@link OrbButton#onClick()} -> SignalOrbs.consumeAt(index) 返回消耗数量 ->
  *       若点到蓝球则 SignalBoost.activate(hero, 数量)（蓝球强化：1/2/3 级，3 个还给二倍速）。
  *       消耗后剩余球重新右对齐紧凑排列（老的仍在右，隐藏的新球从左侧补入显示）。</li>
@@ -82,7 +82,8 @@ public class SignalOrbBar extends Component {
         dots = new Image[MAX];
         for (int i = 0; i < MAX; i++) {
             dots[i] = new Image("signal_orbs.png");
-            dots[i].frame(3 * ORB, 0, 2, 2);   // 白点帧在贴图最右端 (30,0)
+            // 白点帧在贴图最右端、垂直居中：(30,4,2,2)。之前写成 (30,0,2,2) 采到透明行，导致白点一直没显示！
+            dots[i].frame(3 * ORB, (ORB - 2) / 2, 2, 2);
             dots[i].visible = false;
             add(dots[i]);
         }
