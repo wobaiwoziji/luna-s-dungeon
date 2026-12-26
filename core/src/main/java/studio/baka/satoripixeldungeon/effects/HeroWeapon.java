@@ -44,7 +44,7 @@ public class HeroWeapon extends Image {
     private final float thrustDeg;
     // target tile centre for the thrust impact flash (-1 cell = no flash)
     private final float impactX, impactY;
-    private boolean streakSpawned, ghost1Spawned, ghost2Spawned, impactSpawned;
+    private boolean streakSpawned, ghost1Spawned, ghost2Spawned, ghost3Spawned, impactSpawned;
     private float time;
     private float tipX, tipY;
     private float lastTipX, lastTipY;
@@ -227,16 +227,17 @@ public class HeroWeapon extends Image {
         if (parent == null) return;
         float dx = x1 - x0, dy = y1 - y0;
         float dist = (float) Math.sqrt(dx * dx + dy * dy);
-        int n = Math.max(1, Math.round(dist / 1.2f));
+        int n = Math.max(1, Math.round(dist / 0.9f));
         for (int i = 0; i < n; i++) {
             float t = (i + 0.5f) / n;
-            float px = x0 + dx * t + Random.Float(-0.7f, 0.7f);
-            float py = y0 + dy * t + Random.Float(-0.7f, 0.7f);
-            // sparks drift back along the thrust axis so the tip leaves an icy-blue trail
-            float vx = -dxDir * Random.Float(8f, 24f) + Random.Float(-8f, 8f);
-            float vy = -dyDir * Random.Float(8f, 24f) + Random.Float(-8f, 8f);
-            float life = Random.Float(0.16f, 0.28f);
-            parent.add(new HeroTipSpark(px, py, vx, vy, life, 0xBEE8FF));
+            float px = x0 + dx * t + Random.Float(-0.8f, 0.8f);
+            float py = y0 + dy * t + Random.Float(-0.8f, 0.8f);
+            // sparks drift back along the thrust axis so the tip leaves a bright icy-blue trail
+            float vx = -dxDir * Random.Float(12f, 30f) + Random.Float(-9f, 9f);
+            float vy = -dyDir * Random.Float(12f, 30f) + Random.Float(-9f, 9f);
+            float life = Random.Float(0.20f, 0.34f);
+            int color = Random.Float() < 0.45f ? 0xFFFFFF : 0xD8F4FF;
+            parent.add(new HeroTipSpark(px, py, vx, vy, life, color));
         }
     }
 
@@ -254,13 +255,17 @@ public class HeroWeapon extends Image {
             HeroThrustFx.streak(target, tipX - dxDir * 14f, tipY - dyDir * 14f, screenDeg);
         }
         // afterimages left behind during the lunge
-        if (!ghost1Spawned && p >= 0.22f) {
+        if (!ghost1Spawned && p >= 0.20f) {
             ghost1Spawned = true;
-            HeroThrustFx.ghost(target, this, -dxDir * 5f, -dyDir * 5f);
+            HeroThrustFx.ghost(target, this, -dxDir * 4f, -dyDir * 4f);
         }
-        if (!ghost2Spawned && p >= 0.33f) {
+        if (!ghost2Spawned && p >= 0.28f) {
             ghost2Spawned = true;
-            HeroThrustFx.ghost(target, this, -dxDir * 9f, -dyDir * 9f);
+            HeroThrustFx.ghost(target, this, -dxDir * 8f, -dyDir * 8f);
+        }
+        if (!ghost3Spawned && p >= 0.38f) {
+            ghost3Spawned = true;
+            HeroThrustFx.ghost(target, this, -dxDir * 13f, -dyDir * 13f);
         }
         // icy-blue tip trail during the lunge window
         if (p >= 0.18f && p <= 0.50f) {
