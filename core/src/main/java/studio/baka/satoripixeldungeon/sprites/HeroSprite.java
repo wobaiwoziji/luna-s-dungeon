@@ -4,6 +4,7 @@ import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
+import studio.baka.satoripixeldungeon.effects.HeroRing;
 import studio.baka.satoripixeldungeon.effects.HeroWeapon;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
@@ -241,6 +242,9 @@ public class HeroSprite extends CharSprite {
             // (runtime minification of the 1622x203 source made the weapon vanish due to sparse sampling)
             // grip further along the shaft so the spear sits well back and looks shorter in reach
             HeroWeapon.showThrust(this, "weapon_rogue.png", 38f, 9f, 43f, 0.7f, rogueThrustAngle(cell));
+        } else if (Dungeon.hero.heroClass == HeroClass.HUNTRESS) {
+            // spiked ring weapon: spins at the target tile instead of being held in hand
+            HeroRing.show(this, cell);
         }
     }
 
