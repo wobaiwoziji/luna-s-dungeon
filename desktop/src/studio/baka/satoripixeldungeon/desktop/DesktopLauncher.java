@@ -38,7 +38,7 @@ public class DesktopLauncher {
 		// it would be nice to be able to fetch them from gradle in some way
 		config.title = DesktopLauncher.class.getPackage().getSpecificationTitle();
 		if (config.title == null) {
-			config.title = "Satori's PD INDEV";
+			config.title = "Luna's Pixel Dungeon";
 		}
 		
 		Game.version = DesktopLauncher.class.getPackage().getSpecificationVersion();

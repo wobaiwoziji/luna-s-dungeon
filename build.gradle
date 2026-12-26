@@ -11,7 +11,7 @@ buildscript {
 allprojects {
 
     ext {
-        appName = '\u9732\u5a1c\u7684\u5730\u7262'
+        appName = "Luna's Pixel Dungeon"
         appPackageName = 'studio.baka.satorispixeldungeon'
 
         appVersionCode = 384

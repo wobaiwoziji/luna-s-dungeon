@@ -17,14 +17,14 @@
 
 	<application
 			android:icon="@drawable/icon2"
-			android:label="露娜的地牢"
+			android:label="Luna's Pixel Dungeon"
 			android:theme="@android:style/Theme.Black.NoTitleBar"
 			android:resizeableActivity="true"
 			android:allowBackup="true"
 			android:fullBackupOnly="true"
 			android:backupAgent=".AndroidBackupHandler" android:fullBackupContent="@xml/backup_descriptor">
 		<activity
-			android:label="露娜的地牢"
+			android:label="Luna's Pixel Dungeon"
 			android:name=".AndroidLauncher">
 			<intent-filter >
 				<action android:name="android.intent.action.MAIN" />
