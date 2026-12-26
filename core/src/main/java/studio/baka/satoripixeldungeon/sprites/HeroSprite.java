@@ -5,7 +5,6 @@ import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.effects.HeroWeapon;
-import studio.baka.satoripixeldungeon.effects.HeroSlash;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Camera;
@@ -146,7 +145,6 @@ public class HeroSprite extends CharSprite {
         // only the warrior has a weapon art for now
         if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
             HeroWeapon.show(this, "weapon_warrior.png");
-            HeroSlash.show(this);
         }
     }
 
