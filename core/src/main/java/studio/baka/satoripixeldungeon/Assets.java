@@ -137,6 +137,8 @@ public class Assets {
 	public static final String THEMEOFSATORI 	= "theme_luna.ogg";
 	public static final String TUNE				= "game.ogg";
 	public static final String BGM_STUDY		= "bgm_study.ogg";   // Luna's study (depth 0): LAMIA-part1
+	public static final String BGM_SEWERS		= "bgm_sewers.ogg";  // depths 1-4: LAMIA-part2
+	public static final String BGM_BOSS1		= "bgm_boss1.ogg";   // first boss floor (depth 5): LAMIA-part3
 	public static final String HAPPY			= "surface.ogg";
 	
 	public static final String SND_CLICK	= "snd_click.mp3";
