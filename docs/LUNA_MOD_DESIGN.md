@@ -36,11 +36,10 @@
 
 ### 1.2 当前代码实际行为（截至最新提交，改动前先核对 `git log`）
 
-- **对齐/堆积方向**：当前是**左对齐、从左往右堆积，新球加在右端**（`SignalOrbBar` 用 `LEFT_MARGIN`
-  从左算 `curX`；`SignalOrbs` 列表左→右，`ORBS.add` 到末尾）。这是提交 `6a92aed` 从初始的
-  “右对齐、从右往左”改过来的（提交 `eba08eb` 最初是右对齐从右往左）。**若用户要求恢复“从右往左 /
-  右对齐”，改 `SignalOrbBar.refresh()` 的起点即可：`curX = x + width - RIGHT_MARGIN - totalW`，
-  并逆序摆放（或改列表顺序）——先和用户确认方向再动。**
+- **对齐/堆积方向**：**右对齐、从右往左堆积**（用户明确要求；`6a92aed` 曾改成左对齐/从左往右，
+  已按用户指示回退）。实现：`SignalOrbBar.refresh()` 先算可见球+白点总宽 `totalW`，起点
+  `curX = x + width - RIGHT_MARGIN - totalW`；`SignalOrbs` 列表左→右保持显示顺序，新球 `ORBS.add`
+  到末尾（最右端），所以新球出现时整排旧球左移一格 = 从右往左堆积。**不要再改成左对齐。**
 - **显示窗口**：存储 20 个（满了 `gainRandom()` 返回 -1，不再获得）；仅渲染最新/最右的 12 个
   （`start = max(0, n - 12)`，更早的左侧球不显示）。12 可被 3 整除，所以可见窗口内分组天然完整。
 - **分组**：`SignalOrbs.groups()` 从右(末尾)往左扫，每种颜色用 `pending[3][2]` 缓存前两个位置，
@@ -81,14 +80,15 @@
 | 白点规则 | `SignalOrbBar.needsDot()` |
 | 排的位置/大小/间距 | `SignalOrbBar.HEIGHT`、`ORB/GAP/DOT_W/LEFT_MARGIN`、`GameScene` 里 `signalOrbs.setRect`、`layoutTags()` 的 `barBottom` |
 | 球贴图/颜色 | 改 `D:\temp\luna-art\make_signal_orbs.py` 重新生成 `signal_orbs.png`（保持 3 帧 14×14 + 白点帧） |
-| 恢复“从右往左/右对齐” | 改 `SignalOrbBar.refresh()` 的 `curX` 与遍历顺序（先确认） |
+| 对齐方式（当前右对齐/从右往左） | `SignalOrbBar.refresh()` 的 `totalW`/`curX`（`RIGHT_MARGIN`）；用户要求保持右对齐，勿改左对齐 |
 | 红/黄球效果 | 新建 Buff（仿 `SignalBoost`），在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支调用 |
 
 ### 1.4 信号球提交历史（了解谁改过什么）
 
 - `eba08eb` 初始实现：右对齐、从右往左堆积；同色每 3 个一组（非相邻）；白点分隔；点击消 1 或整组 3。
 - `cebd959` / `4078b26` 蓝球强化 `SignalBoost`（用户在设计文档中确认的方案）+ 未成组蓝球一次清空。
-- `6a92aed` 改为左对齐、从左往右堆积、新球在右端（与初始“从右往左”相反）。
+- `6a92aed` 曾改为左对齐、从左往右堆积（新会话的改动）。
+- 应用户要求回退为**右对齐、从右往左堆积**，同时**保留蓝球强化 `SignalBoost`**（见后续提交 `fix: signal orb row right-aligned...`）。
 
 ## 2. 攻击动画与命中反馈（4 个已做角色）
 
@@ -204,7 +204,7 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 
 ## 7. 待办 / 未定
 
-- 信号球：红/黄球效果未定；是否恢复“从右往左/右对齐”待用户确认（当前代码为左对齐从左往右）。
+- 信号球：红/黄球效果未定；对齐方式已确认并固定为“右对齐、从右往左堆积”，蓝球强化保留。
 - 第 5 角色灰鸦指挥官武器/特效/图标未做。
 - 剧情旧设定文本约 98 条待批量替换。
 - 信号球消耗后的通用技能效果（当前仅蓝球强化 `SignalBoost`）。
