@@ -218,10 +218,9 @@ public class GameScene extends PixelScene {
         HeroSprite hero = new HeroSprite();
         hero.place(Dungeon.hero.pos);
         hero.updateArmor();
-        // hero is taller than one tile; draw it on a top layer so walls/tables never cover it
-        Group heroLayer = new Group();
-        add(heroLayer);
-        heroLayer.add(hero);
+        // keep the hero in the mobs layer (under walls/custom walls) so walls in front hide its
+        // lower body and the ellipse shadow stays below the wall as well
+        mobs.add(hero);
 
         add(cellSelector = new CellSelector(tiles));
 
