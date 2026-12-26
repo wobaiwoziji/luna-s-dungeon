@@ -39,6 +39,8 @@ public class HeroWeapon extends Image {
     // false: texture is already oriented correctly for the right-facing swing (warrior blade) and
     //        the left-facing swing is a horizontal mirror of it
     private final boolean verticalEdgeFlip;
+    // Roland's gun-blade uses its own crossed silver slash hit flash instead of Alpha's crimson slash
+    private final boolean mageBlade;
     // thrust direction as a right-facing screen angle: 0 = right, -45 = up-right, +45 = down-right,
     // -135 = up-left, +135 = down-left (computed from hero -> target cell in HeroSprite)
     private final float thrustDeg;
@@ -85,6 +87,7 @@ public class HeroWeapon extends Image {
         dir = target.facingLeft() ? -1f : 1f;
         slashScreenDeg = dir > 0 ? aimDeg : 180f - aimDeg;
         verticalEdgeFlip = !texture.equals("weapon_warrior.png");
+        mageBlade = texture.equals("weapon_mage.png");
         if (style == STYLE_RECOIL || style == STYLE_THRUST) {
             // gun points right in its texture: mirror it horizontally when facing left
             if (dir < 0) {
@@ -348,7 +351,11 @@ public class HeroWeapon extends Image {
         // melee slash hit feedback at the target tile around the strike frame
         if (!impactSpawned && p >= 0.46f && (impactX != 0f || impactY != 0f)) {
             impactSpawned = true;
-            HeroSlashFx.impact(target, impactX, impactY - 2f, slashScreenDeg);
+            if (mageBlade) {
+                HeroSlashFx.impactMage(target, impactX, impactY - 2f, slashScreenDeg);
+            } else {
+                HeroSlashFx.impact(target, impactX, impactY - 2f, slashScreenDeg);
+            }
         }
     }
 

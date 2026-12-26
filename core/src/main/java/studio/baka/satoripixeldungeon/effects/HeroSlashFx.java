@@ -65,4 +65,49 @@ public class HeroSlashFx {
                     vx, vy, life, color));
         }
     }
+
+    /** Roland's gun-blade melee hit: crossed silver-white double slash (X) with a crimson core. */
+    public static void impactMage(final CharSprite target, final float cx, final float cy, float screenDeg) {
+        int idx = (Math.round(screenDeg / 45f) % 8 + 8) % 8;
+        final int frameIdx = idx;
+        Image im = new Image("slash_hit_mage.png") {
+            private static final float MAX_LIFE = 0.22f;
+            private float life = 0f;
+
+            {
+                frame(frameIdx * 24, 0, 24, 24);
+                origin.set(width / 2f, height / 2f);
+                x = cx - origin.x;
+                y = cy - origin.y;
+                alpha(1f);
+            }
+
+            @Override
+            public void update() {
+                super.update();
+                life += Game.elapsed;
+                if (life >= MAX_LIFE) {
+                    killAndErase();
+                    return;
+                }
+                float k = life / MAX_LIFE;
+                alpha(k < 0.5f ? 1f : (1f - k) / 0.5f);
+            }
+        };
+        add(target, im);
+
+        // silver-white and crimson sparks flung from the crossing point
+        int[] colors = {0xFFFFFF, 0xE6F2FC, 0xC4DAEC, 0xF03030, 0x9A0C16};
+        int count = 8;
+        for (int i = 0; i < count; i++) {
+            float ang = (float) (Math.PI * 2 * i / count + Random.Float(-0.35f, 0.35f));
+            float speed = Random.Float(28f, 78f);
+            float vx = (float) Math.cos(ang) * speed;
+            float vy = (float) Math.sin(ang) * speed;
+            float life = Random.Float(0.14f, 0.26f);
+            int color = colors[Random.Int(colors.length)];
+            add(target, new HeroTipSpark(cx + Random.Float(-3f, 3f), cy + Random.Float(-3f, 3f),
+                    vx, vy, life, color));
+        }
+    }
 }
