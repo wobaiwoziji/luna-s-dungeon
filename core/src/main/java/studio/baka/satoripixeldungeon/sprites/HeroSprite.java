@@ -200,13 +200,13 @@ public class HeroSprite extends CharSprite {
     @Override
     public void zap(int cell) {
         super.zap(cell);
-        showGun();
+        showGun(cell);
     }
 
     @Override
     public void zap(int cell, int mode) {
         super.zap(cell, mode);
-        showGun();
+        showGun(cell);
     }
 
     @Override
@@ -219,9 +219,12 @@ public class HeroSprite extends CharSprite {
         super.onComplete(anim);
     }
 
-    private void showGun() {
+    private void showGun(int cell) {
         if (Dungeon.hero.heroClass == HeroClass.MAGE) {
-            HeroWeapon.showGun(this, "weapon_mage_gun.png", 5f, 9f, 40f);
+            // 8-way aimed gun shot; hit flash only when the target tile holds an enemy
+            boolean hitEnemy = cell >= 0 && Dungeon.level != null && cell < Dungeon.level.length()
+                    && Actor.findChar(cell) != null;
+            HeroWeapon.showGun(this, "weapon_mage_gun.png", 5f, 9f, 40f, attackDirection(cell), hitEnemy ? cell : -1);
         }
     }
 
@@ -251,7 +254,9 @@ public class HeroSprite extends CharSprite {
             // Alpha's red sword: 8-way directed slash arc + slash hit flash at the target tile
             HeroWeapon.showDirected(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f, attackDirection(cell), hitCell);
         } else if (Dungeon.hero.heroClass == HeroClass.MAGE) {
-            HeroWeapon.show(this, "weapon_mage.png", 15.5f, 5.5f, 31f, MAGE_HAND_PATH);
+            // Roland's gun-blade: 8-way directed slash arc + crescent hit flash when an enemy is hit
+            HeroWeapon.showDirected(this, "weapon_mage.png", 15.5f, 5.5f, 31f, MAGE_HAND_PATH,
+                    attackDirection(cell), hitCell);
         } else if (Dungeon.hero.heroClass == HeroClass.ROGUE) {
             // spear artwork from the user's picture, pre-scaled to 100x13 and drawn at 0.7 (~70px long)
             // (runtime minification of the 1622x203 source made the weapon vanish due to sparse sampling)

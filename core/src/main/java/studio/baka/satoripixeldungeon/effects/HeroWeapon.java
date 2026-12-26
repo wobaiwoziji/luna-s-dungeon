@@ -174,15 +174,19 @@ public class HeroWeapon extends Image {
             }
             float kick = 2.2f * k;
             float tilt = -12f * k;
-            // hand offset from the sprite centre (aim frame 26); left-facing uses the mirrored
-            // art pixel (x -> 35 - x), which sits 0.5 frame px further out than a plain centre mirror
-            float handOffX = 9.375f - kick + (dir < 0 ? 0.75f : 0f);
-            float handX = c.x + dir * handOffX;
-            float handY = c.y + 2.25f - 0.4f * k;
+            // aim the gun along attackDirection (8-way); muzzle rises by tilt during recoil
+            float arad = (float) Math.toRadians(aimDeg);
+            float fx = (float) Math.cos(arad), fy = (float) Math.sin(arad);
+            // hand offset from sprite centre (aim frame 26); horizontally-facing left uses the
+            // mirrored art pixel (x -> 35 - x), which sits 0.5 frame px further out
+            float reach = 9.375f - kick + (aimDeg == 0f && dir < 0 ? 0.75f : 0f);
+            float handX = c.x + dir * fx * reach;
+            float handY = c.y + 2.25f - 0.4f * k + fy * reach;
             x = handX - origin.x;
             y = handY - origin.y;
-            angle = dir < 0 ? -tilt : tilt;
-            float rad = (float) Math.toRadians(tilt);
+            float totalDeg = aimDeg + tilt;   // right-facing equivalent angle incl. muzzle rise
+            angle = dir < 0 ? -totalDeg : totalDeg;
+            float rad = (float) Math.toRadians(totalDeg);
             tipX = handX + dir * (float) Math.cos(rad) * tipLen;
             tipY = handY + (float) Math.sin(rad) * tipLen;
             return;
@@ -318,6 +322,14 @@ public class HeroWeapon extends Image {
             thrustFx(p);
             return;
         }
+        if (style == STYLE_RECOIL) {
+            // gun shot hit feedback: blood splatter at the target tile when the shot lands on an enemy
+            if (!impactSpawned && p >= 0.14f && (impactX != 0f || impactY != 0f)) {
+                impactSpawned = true;
+                HeroThrustFx.impact(target, impactX, impactY - 2f);
+            }
+            return;
+        }
         if (style != STYLE_SWING) return;
         if (p >= SWING_START && p <= SWING_END) {
             if (!hasLastTip) {
@@ -371,14 +383,25 @@ public class HeroWeapon extends Image {
      */
     public static void showDirected(CharSprite target, String texture, float gripX, float gripY, float tipLen,
                                     float aimDeg, int targetCell) {
+        showDirected(target, texture, gripX, gripY, tipLen, null, aimDeg, targetCell);
+    }
+
+    public static void showDirected(CharSprite target, String texture, float gripX, float gripY, float tipLen,
+                                    float[] handPath, float aimDeg, int targetCell) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_SWING, 1f, 0f, targetCell, aimDeg);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath, STYLE_SWING, 1f, 0f, targetCell, aimDeg);
         attach(target, w, false);
     }
 
     public static void showGun(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
+        showGun(target, texture, gripX, gripY, tipLen, 0f, -1);
+    }
+
+    /** Directed gun shot: aims at aimDeg (8-way right-facing equivalent) and spawns a hit flash at targetCell. */
+    public static void showGun(CharSprite target, String texture, float gripX, float gripY, float tipLen,
+                               float aimDeg, int targetCell) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_RECOIL, 1f, 0f);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_RECOIL, 1f, 0f, targetCell, aimDeg);
         attach(target, w, false);
     }
 
