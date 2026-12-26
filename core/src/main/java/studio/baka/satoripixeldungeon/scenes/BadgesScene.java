@@ -50,6 +50,10 @@ public class BadgesScene extends PixelScene {
         align(title);
         add(title);
 
+        // debug builds: unlock everything so the badge gallery can be reviewed
+        if (com.watabou.utils.DeviceCompat.isDebug()) {
+            Badges.unlockAll();
+        }
         Badges.loadGlobal();
 
         List<Badges.Badge> badges = Badges.filtered(true);

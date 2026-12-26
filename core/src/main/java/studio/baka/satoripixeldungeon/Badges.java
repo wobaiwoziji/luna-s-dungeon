@@ -864,6 +864,18 @@ public class Badges {
 		}
 	}
 	
+	// dev helper: unlock every visible badge and persist it (guarded by DeviceCompat.isDebug at call sites)
+	public static void unlockAll() {
+		loadGlobal();
+		for (Badge badge : Badge.values()) {
+			if (badge.image == -1) continue;
+			if (global.add(badge)) {
+				saveNeeded = true;
+			}
+		}
+		saveGlobal();
+	}
+
 	public static List<Badge> filtered( boolean global ) {
 		
 		HashSet<Badge> filtered = new HashSet<>(global ? Badges.global : Badges.local);
