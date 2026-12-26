@@ -27,6 +27,15 @@ public class Fireball extends Component {
     private Image fLight;
     private Emitter emitter;
     private Group sparks;
+    // solid = normal alpha blending instead of additive light blending (reads as more opaque/visible on bright backgrounds)
+    private boolean solid = false;
+
+    public Fireball() {
+    }
+
+    public Fireball(boolean solid) {
+        this.solid = solid;
+    }
 
     @Override
     protected void createChildren() {
@@ -96,6 +105,11 @@ public class Fireball extends Component {
 
     @Override
     public void draw() {
+        if (solid) {
+            // more opaque look for the left title flame over the light part of the background
+            super.draw();
+            return;
+        }
         Blending.setLightMode();
         super.draw();
         Blending.setNormalMode();

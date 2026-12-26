@@ -52,8 +52,8 @@ public class TitleScene extends PixelScene {
 
         align(title);
 
-        placeTorch(title.x + 22, title.y + 46);
-        placeTorch(title.x + title.width - 22, title.y + 46);
+        placeTorch(title.x + 22, title.y + 46, true);
+        placeTorch(title.x + title.width - 22, title.y + 46, false);
 
         Image signs = new Image(BannerSprites.get(BannerSprites.Type.PIXEL_DUNGEON_SIGNS)) {
             private float time = 0;
@@ -231,8 +231,8 @@ public class TitleScene extends PixelScene {
         fadeIn();
     }
 
-    private void placeTorch(float x, float y) {
-        Fireball fb = new Fireball();
+    private void placeTorch(float x, float y, boolean solid) {
+        Fireball fb = new Fireball(solid);
         fb.setPos(x, y);
         add(fb);
     }
