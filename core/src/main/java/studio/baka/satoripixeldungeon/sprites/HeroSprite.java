@@ -213,7 +213,7 @@ public class HeroSprite extends CharSprite {
 
     private void showGun() {
         if (Dungeon.hero.heroClass == HeroClass.MAGE) {
-            HeroWeapon.showGun(this, "weapon_mage_gun.png", 6f, 16f, 42f);
+            HeroWeapon.showGun(this, "weapon_mage_gun.png", 5f, 9f, 40f);
         }
     }
 

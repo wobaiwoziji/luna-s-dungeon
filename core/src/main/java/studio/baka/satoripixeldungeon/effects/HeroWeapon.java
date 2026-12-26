@@ -43,8 +43,6 @@ public class HeroWeapon extends Image {
         this.recoilMode = recoilMode;
         dir = target.facingLeft() ? -1f : 1f;
         if (recoilMode) {
-            // finer gun texture is drawn slightly smaller so on-screen length matches the hero scale
-            scale.set(0.62f);
             // gun points right in its texture: mirror it horizontally when facing left
             if (dir < 0) {
                 flipHorizontal = true;
