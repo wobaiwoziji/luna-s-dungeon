@@ -314,8 +314,11 @@ public class Hero extends Char {
         belongings.weapon = equipped;
 
         // MAGE's gun blood impact only when a thrown weapon actually hits (not when evaded)
-        if (hit && heroClass == HeroClass.MAGE && sprite instanceof HeroSprite) {
-            ((HeroSprite) sprite).onGunHit(enemy);
+        if (hit) {
+            if (heroClass == HeroClass.WARRIOR) SignalOrbs.gainRandom();
+            if (heroClass == HeroClass.MAGE && sprite instanceof HeroSprite) {
+                ((HeroSprite) sprite).onGunHit(enemy);
+            }
         }
 
         if (subClass == HeroSubClass.GLADIATOR) {
@@ -1599,8 +1602,9 @@ public class Hero extends Char {
         boolean hit = attack(enemy);
 
         // hit feedback only on a landed hit; an evaded attack spawns nothing
-        if (hit && enemy != null && sprite instanceof HeroSprite) {
-            ((HeroSprite) sprite).onAttackHit(enemy);
+        if (hit && enemy != null) {
+            if (heroClass == HeroClass.WARRIOR) SignalOrbs.gainRandom();
+            if (sprite instanceof HeroSprite) ((HeroSprite) sprite).onAttackHit(enemy);
         }
 
         if (subClass == HeroSubClass.GLADIATOR) {

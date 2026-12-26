@@ -9,6 +9,7 @@ import studio.baka.satoripixeldungeon.actors.buffs.*;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.HeroSubClass;
+import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
 import studio.baka.satoripixeldungeon.items.BrokenSeal;
 import studio.baka.satoripixeldungeon.items.armor.glyphs.AntiMagic;
 import studio.baka.satoripixeldungeon.items.armor.glyphs.Brimstone;
@@ -371,11 +372,14 @@ public abstract class Char extends Actor {
         shielded -= dmg;
         HP -= dmg;
 
-        // MAGE gun hit feedback: only when a wand actually damages an enemy
-        if (src instanceof Wand && this != Dungeon.hero && Dungeon.hero != null
-                && Dungeon.hero.heroClass == HeroClass.MAGE
-                && Dungeon.hero.sprite instanceof HeroSprite) {
-            ((HeroSprite) Dungeon.hero.sprite).onGunHit(this);
+        // hit hooks for hero attacks that land (never on an evaded attack)
+        if (src instanceof Wand && this != Dungeon.hero && Dungeon.hero != null) {
+            if (Dungeon.hero.heroClass == HeroClass.MAGE
+                    && Dungeon.hero.sprite instanceof HeroSprite) {
+                ((HeroSprite) Dungeon.hero.sprite).onGunHit(this);
+            } else if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
+                SignalOrbs.gainRandom();
+            }
         }
 
         if (sprite != null) {

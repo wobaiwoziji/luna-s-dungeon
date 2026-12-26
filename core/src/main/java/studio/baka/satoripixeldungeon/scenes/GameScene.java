@@ -84,6 +84,7 @@ public class GameScene extends PixelScene {
     private Group healthIndicators;
 
     private Toolbar toolbar;
+    private SignalOrbBar signalOrbs;
     private Toast prompt;
 
     private AttackIndicator attack;
@@ -257,6 +258,12 @@ public class GameScene extends PixelScene {
         toolbar.camera = uiCamera;
         toolbar.setRect(0, uiCamera.height - toolbar.height(), uiCamera.width, toolbar.height());
         add(toolbar);
+
+        // Alpha's signal orb row sits right above the inventory toolbar
+        signalOrbs = new SignalOrbBar();
+        signalOrbs.camera = uiCamera;
+        signalOrbs.setRect(0, toolbar.top() - SignalOrbBar.HEIGHT, uiCamera.width, SignalOrbBar.HEIGHT);
+        add(signalOrbs);
 
         attack = new AttackIndicator();
         attack.camera = uiCamera;
@@ -559,14 +566,16 @@ public class GameScene extends PixelScene {
         if (scene == null) return;
 
         float tagLeft = SPDSettings.flipTags() ? 0 : uiCamera.width - scene.attack.width();
+        // leave room above the toolbar for Alpha's signal orb row
+        float barBottom = SignalOrbBar.isActiveHero() ? SignalOrbBar.HEIGHT : 0f;
 
         if (SPDSettings.flipTags()) {
-            scene.log.setRect(scene.attack.width(), scene.toolbar.top() - 2, uiCamera.width - scene.attack.width(), 0);
+            scene.log.setRect(scene.attack.width(), scene.toolbar.top() - 2 - barBottom, uiCamera.width - scene.attack.width(), 0);
         } else {
-            scene.log.setRect(0, scene.toolbar.top() - 2, uiCamera.width - scene.attack.width(), 0);
+            scene.log.setRect(0, scene.toolbar.top() - 2 - barBottom, uiCamera.width - scene.attack.width(), 0);
         }
 
-        float pos = scene.toolbar.top();
+        float pos = scene.toolbar.top() - barBottom;
 
         if (scene.tagAttack) {
             scene.attack.setPos(tagLeft, pos - scene.attack.height());

@@ -8,6 +8,7 @@ import studio.baka.satoripixeldungeon.actors.buffs.Light;
 import studio.baka.satoripixeldungeon.actors.buffs.MindVision;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
+import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
 import studio.baka.satoripixeldungeon.actors.mobs.npcs.Blacksmith;
 import studio.baka.satoripixeldungeon.actors.mobs.npcs.Ghost;
@@ -175,6 +176,7 @@ public class Dungeon {
 
 		quickslot.reset();
 		QuickSlotButton.reset();
+		SignalOrbs.reset();
 		
 		depth = -1;
 		gold = 0;
@@ -498,6 +500,7 @@ public class Dungeon {
 			}
 
 			quickslot.storePlaceholders( bundle );
+			SignalOrbs.store( bundle );
 
 			Bundle limDrops = new Bundle();
 			LimitedDrops.store( limDrops );
@@ -591,6 +594,7 @@ public class Dungeon {
 		Ring.restore( bundle );
 
 		quickslot.restorePlaceholders( bundle );
+		SignalOrbs.restore( bundle );
 		
 		if (fullLoad) {
 			
