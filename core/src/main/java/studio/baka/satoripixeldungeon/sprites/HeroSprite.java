@@ -225,7 +225,7 @@ public class HeroSprite extends CharSprite {
         int fx = Dungeon.hero.pos % w, fy = Dungeon.hero.pos / w;
         int tx = cell % w, ty = cell / w;
         int dx = Integer.signum(tx - fx), dy = Integer.signum(ty - fy);
-        if (dx == 0) return 0f; // straight up/down: thrust horizontally in the current facing
+        if (dx == 0) return dy < 0 ? -90f : (dy > 0 ? 90f : 0f); // straight up / straight down
         float deg = (float) Math.toDegrees(Math.atan2(dy, dx));
         return dx < 0 ? 180f - deg : deg;
     }
