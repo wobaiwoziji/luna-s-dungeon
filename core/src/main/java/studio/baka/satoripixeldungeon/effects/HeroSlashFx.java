@@ -21,16 +21,16 @@ public class HeroSlashFx {
     }
 
     public static void impact(final CharSprite target, final float cx, final float cy, float screenDeg) {
-        // crescent slash strip: 8 pre-rotated 32x32 frames (0 = right, clockwise every 45 degrees)
+        // small flat crescent slash strip: 8 pre-rotated 24x24 frames (0 = right, clockwise every 45 degrees)
         int idx = (Math.round(screenDeg / 45f) % 8 + 8) % 8;
         final int frameIdx = idx;
         // crisp pixel crescent slash: held opaque briefly, then quick fade (no runtime rotation / scaling)
         Image im = new Image("slash_hit.png") {
-            private static final float MAX_LIFE = 0.24f;
+            private static final float MAX_LIFE = 0.22f;
             private float life = 0f;
 
             {
-                frame(frameIdx * 32, 0, 32, 32);
+                frame(frameIdx * 24, 0, 24, 24);
                 origin.set(width / 2f, height / 2f);
                 x = cx - origin.x;
                 y = cy - origin.y;
@@ -51,17 +51,17 @@ public class HeroSlashFx {
         };
         add(target, im);
 
-        // white-hot and blood-red sparks flicked out from the cut
+        // fewer, smaller white-hot and blood-red sparks flicked out from the cut
         int[] colors = {0xFFFFFF, 0xFFE4DC, 0xF03030, 0xD01820, 0x9A0C16};
-        int count = 10;
+        int count = 7;
         for (int i = 0; i < count; i++) {
             float ang = (float) (Math.PI * 2 * i / count + Random.Float(-0.4f, 0.4f));
-            float speed = Random.Float(35f, 95f);
+            float speed = Random.Float(24f, 68f);
             float vx = (float) Math.cos(ang) * speed;
             float vy = (float) Math.sin(ang) * speed;
-            float life = Random.Float(0.16f, 0.30f);
+            float life = Random.Float(0.14f, 0.24f);
             int color = colors[Random.Int(colors.length)];
-            add(target, new HeroTipSpark(cx + Random.Float(-4f, 4f), cy + Random.Float(-4f, 4f),
+            add(target, new HeroTipSpark(cx + Random.Float(-3f, 3f), cy + Random.Float(-3f, 3f),
                     vx, vy, life, color));
         }
     }
