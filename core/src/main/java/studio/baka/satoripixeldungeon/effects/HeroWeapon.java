@@ -16,9 +16,6 @@ import studio.baka.satoripixeldungeon.sprites.CharSprite;
 public class HeroWeapon extends Image {
 
     private static final float DURATION = 0.33f;
-    private static final float GRIP_X = 6.5f;
-    private static final float GRIP_Y = 2.5f;
-    private static final float TIP_LEN = 21.5f;   // blade tip distance from the grip
 
     private static final float SWING_START = 0.20f;
     private static final float SWING_END = 0.52f;
@@ -26,16 +23,18 @@ public class HeroWeapon extends Image {
 
     private final CharSprite target;
     private final float dir;
+    private final float tipLen;
     private float time;
     private float tipX, tipY;
     private float lastTipX, lastTipY;
     private boolean hasLastTip;
 
-    public HeroWeapon(CharSprite target, String texture) {
+    public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
         super(texture);
         this.target = target;
+        this.tipLen = tipLen;
         dir = target.flipHorizontal ? -1f : 1f;
-        origin.set(GRIP_X, GRIP_Y);
+        origin.set(gripX, gripY);
         time = 0f;
         updatePose(0f);
     }
@@ -62,8 +61,8 @@ public class HeroWeapon extends Image {
         angle = deg;
         // blade tip position (image rotates around the grip origin)
         float rad = (float) Math.toRadians(deg);
-        tipX = handX + (float) Math.cos(rad) * TIP_LEN;
-        tipY = handY + (float) Math.sin(rad) * TIP_LEN;
+        tipX = handX + (float) Math.cos(rad) * tipLen;
+        tipY = handY + (float) Math.sin(rad) * tipLen;
     }
 
     private void emitAlong(float x0, float y0, float x1, float y1) {
@@ -110,9 +109,9 @@ public class HeroWeapon extends Image {
         }
     }
 
-    public static void show(CharSprite target, String texture) {
+    public static void show(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen);
         target.parent.addToFront(w);
     }
 }

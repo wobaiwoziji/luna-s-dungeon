@@ -145,7 +145,9 @@ public class HeroSprite extends CharSprite {
     private void showWeapon() {
         // only the warrior has a weapon art for now
         if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
-            HeroWeapon.show(this, "weapon_warrior.png");
+            HeroWeapon.show(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f);
+        } else if (Dungeon.hero.heroClass == HeroClass.MAGE) {
+            HeroWeapon.show(this, "weapon_mage.png", 5f, 6f, 25f);
         }
     }
 
