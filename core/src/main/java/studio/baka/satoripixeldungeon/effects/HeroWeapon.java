@@ -27,18 +27,33 @@ public class HeroWeapon extends Image {
     // optional hand path keyframes {p, offX, offY, ...} in stage pixels relative to the sprite centre;
     // offX is mirrored by facing direction. null keeps the fixed hand offset.
     private final float[] handPath;
+    // gun mode: the weapon does not swing; it is held forward and kicks back with a small muzzle rise
+    private final boolean recoilMode;
     private float time;
     private float tipX, tipY;
     private float lastTipX, lastTipY;
     private boolean hasLastTip;
 
-    public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen, float[] handPath) {
+    public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen,
+                      float[] handPath, boolean recoilMode) {
         super(texture);
         this.target = target;
         this.tipLen = tipLen;
         this.handPath = handPath;
+        this.recoilMode = recoilMode;
         dir = target.facingLeft() ? -1f : 1f;
-        if (dir > 0) {
+        if (recoilMode) {
+            // finer gun texture is drawn slightly smaller so on-screen length matches the hero scale
+            scale.set(0.62f);
+            // gun points right in its texture: mirror it horizontally when facing left
+            if (dir < 0) {
+                flipHorizontal = true;
+                frame(frame());
+                origin.set(width - gripX, gripY);
+            } else {
+                origin.set(gripX, gripY);
+            }
+        } else if (dir > 0) {
             // facing right: flip the blade across its own long axis so the cutting edge leads
             // the swing (the left-facing swing, which rotates the texture by 180-deg, is the reference)
             flipVertical = true;
@@ -70,6 +85,32 @@ public class HeroWeapon extends Image {
     private void updatePose(float p) {
         if (target == null) return;
         PointF c = target.center();
+        if (recoilMode) {
+            // quick kick back + muzzle rise, then settle; hand offset matches the gun-holding arm frame
+            float k;
+            if (p < 0.12f) {
+                k = p / 0.12f;
+            } else if (p < 0.78f) {
+                float e = 1f - (p - 0.12f) / 0.66f;
+                k = e * e;
+            } else {
+                k = 0f;
+            }
+            float kick = 2.2f * k;
+            float tilt = -12f * k;
+            // hand offset from the sprite centre (aim frame 26); left-facing uses the mirrored
+            // art pixel (x -> 35 - x), which sits 0.5 frame px further out than a plain centre mirror
+            float handOffX = 9.375f - kick + (dir < 0 ? 0.75f : 0f);
+            float handX = c.x + dir * handOffX;
+            float handY = c.y + 2.25f - 0.4f * k;
+            x = handX - origin.x;
+            y = handY - origin.y;
+            angle = dir < 0 ? -tilt : tilt;
+            float rad = (float) Math.toRadians(tilt);
+            tipX = handX + dir * (float) Math.cos(rad) * tipLen;
+            tipY = handY + (float) Math.sin(rad) * tipLen;
+            return;
+        }
         float handX, handY;
         if (handPath != null) {
             handX = c.x + dir * sampleHand(p, 1);
@@ -127,6 +168,7 @@ public class HeroWeapon extends Image {
         float p = time / DURATION;
         updatePose(p);
         alpha(p < 0.85f ? 1f : 1f - (p - 0.85f) / 0.15f);
+        if (recoilMode) return;
         if (p >= SWING_START && p <= SWING_END) {
             if (!hasLastTip) {
                 hasLastTip = true;
@@ -149,7 +191,13 @@ public class HeroWeapon extends Image {
 
     public static void show(CharSprite target, String texture, float gripX, float gripY, float tipLen, float[] handPath) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath, false);
+        target.parent.addToFront(w);
+    }
+
+    public static void showGun(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
+        if (target == null || target.parent == null) return;
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, true);
         target.parent.addToFront(w);
     }
 }

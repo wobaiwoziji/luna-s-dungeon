@@ -8,6 +8,7 @@ import studio.baka.satoripixeldungeon.effects.HeroWeapon;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Camera;
+import com.watabou.noosa.MovieClip;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.TextureFilm;
 import com.watabou.utils.Callback;
@@ -95,7 +96,9 @@ public class HeroSprite extends CharSprite {
         attack = new Animation(15, false);
         attack.frames(film, 13, 14, 15, 25, 0);
 
-        zap = attack.clone();
+        // ranged shot: arm holds the gun forward (26), recoils (27), settles back and returns to idle
+        zap = new Animation(15, false);
+        zap.frames(film, 26, 27, 27, 26, 0);
 
         operate = new Animation(8, false);
         operate.frames(film, 16, 17, 16, 17);
@@ -185,6 +188,34 @@ public class HeroSprite extends CharSprite {
             0.80f, 6.75f, 8.25f,
             1.00f, 5.25f, 8.25f,
     };
+
+    @Override
+    public void zap(int cell) {
+        super.zap(cell);
+        showGun();
+    }
+
+    @Override
+    public void zap(int cell, int mode) {
+        super.zap(cell, mode);
+        showGun();
+    }
+
+    @Override
+    public void onComplete(MovieClip.Animation anim) {
+        // zap has no dedicated completion hook in CharSprite: return to the breathing idle loop
+        if (anim == zap && animCallback == null) {
+            idle();
+            return;
+        }
+        super.onComplete(anim);
+    }
+
+    private void showGun() {
+        if (Dungeon.hero.heroClass == HeroClass.MAGE) {
+            HeroWeapon.showGun(this, "weapon_mage_gun.png", 6f, 16f, 42f);
+        }
+    }
 
     private void showWeapon() {
         // only the warrior has a weapon art for now
