@@ -39,7 +39,8 @@ public class AboutScene extends PixelScene {
         final float colTop = (Camera.main.height / 2) - (SPDSettings.landscape() ? 30 : 90);
         final float wataOffset = SPDSettings.landscape() ? colWidth : 0;
 
-        Image spd = Icons.WATA.get();
+        // Alpha's small illustration with the original heart speech bubble kept beside her
+        Image spd = new Image("about_alpha.png");
         spd.x = (colWidth - spd.width()) / 2;
         spd.y = colTop;
         align(spd);
@@ -124,9 +125,9 @@ public class AboutScene extends PixelScene {
         add(hotArea);
 
 
-        Archs archs = new Archs();
-        archs.setSize(Camera.main.width, Camera.main.height);
-        addToBack(archs);
+        FoliaTitleBackground bg = new FoliaTitleBackground();
+        bg.setSize(Camera.main.width, Camera.main.height);
+        addToBack(bg);
 
         ExitButton btnExit = new ExitButton();
         btnExit.setPos(Camera.main.width - btnExit.width(), 0);

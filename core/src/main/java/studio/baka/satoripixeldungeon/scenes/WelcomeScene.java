@@ -25,6 +25,11 @@ public class WelcomeScene extends PixelScene {
     public void create() {
         super.create();
 
+        // Folia-style title background on this screen too
+        studio.baka.satoripixeldungeon.ui.FoliaTitleBackground bg = new studio.baka.satoripixeldungeon.ui.FoliaTitleBackground();
+        bg.setSize(Camera.main.width, Camera.main.height);
+        addToBack(bg);
+
         final int previousVersion = SPDSettings.version();
 
         if (SatoriPixelDungeon.versionCode == previousVersion) {

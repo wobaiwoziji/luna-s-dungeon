@@ -104,9 +104,9 @@ public class ChangesScene extends PixelScene {
                 panel.innerHeight() + 2);
         list.scrollTo(0, 0);
 
-        Archs archs = new Archs();
-        archs.setSize(Camera.main.width, Camera.main.height);
-        addToBack(archs);
+        FoliaTitleBackground bg = new FoliaTitleBackground();
+        bg.setSize(Camera.main.width, Camera.main.height);
+        addToBack(bg);
 
         fadeIn();
     }

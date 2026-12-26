@@ -11,6 +11,7 @@ import studio.baka.satoripixeldungeon.items.weapon.melee.MagesStaff;
 import studio.baka.satoripixeldungeon.messages.Messages;
 import studio.baka.satoripixeldungeon.sprites.*;
 import studio.baka.satoripixeldungeon.ui.Archs;
+import studio.baka.satoripixeldungeon.ui.FoliaTitleBackground;
 import studio.baka.satoripixeldungeon.ui.RedButton;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
@@ -56,10 +57,9 @@ public class SurfaceScene extends PixelScene {
         int w = Camera.main.width;
         int h = Camera.main.height;
 
-        Archs archs = new Archs();
-        archs.reversed = true;
-        archs.setSize(w, h);
-        add(archs);
+        FoliaTitleBackground bg = new FoliaTitleBackground();
+        bg.setSize(w, h);
+        add(bg);
 
         float vx = align((w - SKY_WIDTH) / 2f);
         float vy = align((h - SKY_HEIGHT - BUTTON_HEIGHT) / 2f);

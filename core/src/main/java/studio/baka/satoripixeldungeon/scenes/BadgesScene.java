@@ -7,6 +7,7 @@ import studio.baka.satoripixeldungeon.SatoriPixelDungeon;
 import studio.baka.satoripixeldungeon.effects.BadgeBanner;
 import studio.baka.satoripixeldungeon.messages.Messages;
 import studio.baka.satoripixeldungeon.ui.Archs;
+import studio.baka.satoripixeldungeon.ui.FoliaTitleBackground;
 import studio.baka.satoripixeldungeon.ui.ExitButton;
 import studio.baka.satoripixeldungeon.ui.RenderedTextBlock;
 import studio.baka.satoripixeldungeon.ui.Window;
@@ -34,9 +35,9 @@ public class BadgesScene extends PixelScene {
         int w = Camera.main.width;
         int h = Camera.main.height;
 
-        Archs archs = new Archs();
-        archs.setSize(w, h);
-        add(archs);
+        FoliaTitleBackground bg = new FoliaTitleBackground();
+        bg.setSize(w, h);
+        add(bg);
 
         float left = 5;
         float top = 20;

@@ -33,9 +33,9 @@ public class StartScene extends PixelScene {
         int w = Camera.main.width;
         int h = Camera.main.height;
 
-        Archs archs = new Archs();
-        archs.setSize(w, h);
-        add(archs);
+        FoliaTitleBackground bg = new FoliaTitleBackground();
+        bg.setSize(w, h);
+        add(bg);
 
         ExitButton btnExit = new ExitButton();
         btnExit.setPos(w - btnExit.width(), 0);
