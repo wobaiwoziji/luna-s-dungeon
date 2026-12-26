@@ -1605,6 +1605,7 @@ public class Hero extends Char {
         if (hit && enemy != null) {
             if (heroClass == HeroClass.WARRIOR) SignalOrbs.gainRandom();
             if (sprite instanceof HeroSprite) ((HeroSprite) sprite).onAttackHit(enemy);
+            if (heroClass == HeroClass.WARRIOR) SignalBoost.onMeleeHit(this, enemy);
         }
 
         if (subClass == HeroSubClass.GLADIATOR) {

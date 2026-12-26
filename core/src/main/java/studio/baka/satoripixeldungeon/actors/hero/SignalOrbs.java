@@ -89,19 +89,43 @@ public class SignalOrbs {
         return group;
     }
 
-    /** Click on the orb at list index: removes its whole triple when grouped, else just that orb. */
-    public static void consumeAt(int index) {
-        if (index < 0 || index >= ORBS.size()) return;
+    /**
+     * Click on the orb at list index. A grouped orb removes its whole triple (3). An ungrouped
+     * blue orb removes every ungrouped blue orb (1 or 2), so a single click can consume 1/2/3
+     * blue orbs; any other ungrouped orb removes just itself.
+     *
+     * @return number of orbs removed (0 for an invalid index)
+     */
+    public static int consumeAt(int index) {
+        if (index < 0 || index >= ORBS.size()) return 0;
+        int color = ORBS.get(index);
         int[] group = groups();
         if (group[index] != -1) {
             int gid = group[index];
+            int removed = 0;
             for (int k = ORBS.size() - 1; k >= 0; k--) {
-                if (group[k] == gid) ORBS.remove(k);
+                if (group[k] == gid) {
+                    ORBS.remove(k);
+                    removed++;
+                }
             }
-        } else {
-            ORBS.remove(index);
+            revision++;
+            return removed;
         }
+        if (color == BLUE) {
+            int removed = 0;
+            for (int k = ORBS.size() - 1; k >= 0; k--) {
+                if (group[k] == -1 && ORBS.get(k) == BLUE) {
+                    ORBS.remove(k);
+                    removed++;
+                }
+            }
+            revision++;
+            return removed;
+        }
+        ORBS.remove(index);
         revision++;
+        return 1;
     }
 
     public static void store(Bundle bundle) {

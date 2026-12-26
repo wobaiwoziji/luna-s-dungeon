@@ -5,6 +5,7 @@ import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Button;
 import com.watabou.noosa.ui.Component;
 import studio.baka.satoripixeldungeon.Dungeon;
+import studio.baka.satoripixeldungeon.actors.buffs.SignalBoost;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
 
@@ -171,8 +172,10 @@ public class SignalOrbBar extends Component {
 
         @Override
         protected void onClick() {
-            if (orbIndex < 0) return;
-            SignalOrbs.consumeAt(orbIndex);
+            if (orbIndex < 0 || orbIndex >= SignalOrbs.size()) return;
+            int color = SignalOrbs.colorAt(orbIndex);
+            int consumed = SignalOrbs.consumeAt(orbIndex);
+            if (color == SignalOrbs.BLUE) SignalBoost.activate(Dungeon.hero, consumed);
             refresh();
         }
     }

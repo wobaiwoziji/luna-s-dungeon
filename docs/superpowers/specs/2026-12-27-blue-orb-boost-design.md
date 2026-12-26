@@ -17,8 +17,8 @@
   - 重复消除蓝球：刷新持续时间为 5 回合，并把等级替换为本次计数。
   - 计数 3 时同时获得 `Adrenaline`（现有二倍速 buff）5 回合。
 - **攻击附伤**
-  - 强化状态期间，每次命中的近战/投掷攻击额外造成两次伤害，每次伤害 = 强化等级（1/2/3），即每次命中额外 2/4/6 点。
-  - 未命中不触发；主伤害击杀目标后剩余附伤不再结算。
+  - 强化状态期间，每次命中的近战攻击额外造成两次伤害，每次伤害 = 强化等级（1/2/3），即每次命中额外 2/4/6 点。
+  - 投掷攻击不触发；未命中不触发；主伤害击杀目标后剩余附伤不再结算。
 - **状态显示**
   - 复用 BuffIndicator 图标（蓝青色染色），使用 `Messages` 文案（中/英）。
   - Buff 随 Hero 存档自动保存/读档。
@@ -34,7 +34,7 @@
 - 新增 `actors/buffs/SignalBoost.java`
 - 修改 `actors/hero/SignalOrbs.java`：`consumeAt` 返回消除数量；蓝球未成组时消掉全部未成组蓝球
 - 修改 `ui/SignalOrbBar.java`：点击蓝球后按消除数挂强化/二倍速
-- 修改 `actors/hero/Hero.java`：近战 `onAttackComplete` 与 `shoot` 命中后触发附伤
+- 修改 `actors/hero/Hero.java`：仅近战 `onAttackComplete` 命中后触发附伤
 - 修改 `messages/actors/actors.properties`、`actors_zh.properties`：buff 文案
 
 ## 非目标
