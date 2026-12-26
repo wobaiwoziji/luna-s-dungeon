@@ -106,7 +106,9 @@ public class Fireball extends Component {
     @Override
     public void draw() {
         if (solid) {
-            // more opaque look for the left title flame over the light part of the background
+            // more opaque look for the left title flame over the light part of the background:
+            // normal blending and drawn twice to build up alpha
+            super.draw();
             super.draw();
             return;
         }
