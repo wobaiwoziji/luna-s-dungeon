@@ -35,12 +35,13 @@ public class HeroWeapon extends Image {
     private boolean hasLastTip;
 
     public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen,
-                      float[] handPath, boolean recoilMode) {
+                      float[] handPath, boolean recoilMode, float drawScale) {
         super(texture);
         this.target = target;
         this.tipLen = tipLen;
         this.handPath = handPath;
         this.recoilMode = recoilMode;
+        if (drawScale != 1f) scale.set(drawScale);
         dir = target.facingLeft() ? -1f : 1f;
         if (recoilMode) {
             // gun points right in its texture: mirror it horizontally when facing left
@@ -184,18 +185,23 @@ public class HeroWeapon extends Image {
     }
 
     public static void show(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
-        show(target, texture, gripX, gripY, tipLen, null);
+        show(target, texture, gripX, gripY, tipLen, null, 1f);
     }
 
     public static void show(CharSprite target, String texture, float gripX, float gripY, float tipLen, float[] handPath) {
+        show(target, texture, gripX, gripY, tipLen, handPath, 1f);
+    }
+
+    public static void show(CharSprite target, String texture, float gripX, float gripY, float tipLen,
+                            float[] handPath, float drawScale) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath, false);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath, false, drawScale);
         target.parent.addToFront(w);
     }
 
     public static void showGun(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, true);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, true, 1f);
         target.parent.addToFront(w);
     }
 }
