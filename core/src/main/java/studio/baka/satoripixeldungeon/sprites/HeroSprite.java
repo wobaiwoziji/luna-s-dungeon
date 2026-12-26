@@ -4,6 +4,7 @@ import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
+import studio.baka.satoripixeldungeon.effects.HeroWeapon;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Camera;
@@ -126,6 +127,25 @@ public class HeroSprite extends CharSprite {
     public void jump(int from, int to, Callback callback) {
         super.jump(from, to, callback);
         play(fly);
+    }
+
+    @Override
+    public void attack(int cell) {
+        super.attack(cell);
+        showWeapon();
+    }
+
+    @Override
+    public void attack(int cell, Callback callback) {
+        super.attack(cell, callback);
+        showWeapon();
+    }
+
+    private void showWeapon() {
+        // only the warrior has a weapon art for now
+        if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
+            HeroWeapon.show(this, "weapon_warrior.png");
+        }
     }
 
     public void read() {
