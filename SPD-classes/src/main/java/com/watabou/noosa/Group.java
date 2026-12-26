@@ -145,6 +145,13 @@ public class Group extends Gizmo {
 			g.parent.remove( g );
 		}
 		
+		if (members.isEmpty()) {
+			members.add( g );
+			g.parent = this;
+			length++;
+			return g;
+		}
+
 		if (members.get( 0 ) == null) {
 			members.set( 0, g );
 			g.parent = this;

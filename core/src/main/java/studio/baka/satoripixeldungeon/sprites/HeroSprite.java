@@ -10,7 +10,6 @@ import studio.baka.satoripixeldungeon.scenes.GameScene;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Camera;
-import com.watabou.noosa.Group;
 import com.watabou.noosa.MovieClip;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.TextureFilm;
@@ -63,10 +62,14 @@ public class HeroSprite extends CharSprite {
 
     private void updateHeroShadow() {
         if (parent == null) return;
-        Group shadowGroup = GameScene.shadowLayer != null ? GameScene.shadowLayer : parent;
-        if (heroShadow == null || heroShadow.parent != shadowGroup) {
+        if (heroShadow == null || (GameScene.shadowLayer != null ? heroShadow.parent != GameScene.shadowLayer : heroShadow.parent != parent)) {
             heroShadow = new Image("hero_shadow.png");
-            shadowGroup.addToBack(heroShadow);
+            // shadowLayer only holds the shadow: Group.addToBack fails on an empty group, so use add()
+            if (GameScene.shadowLayer != null) {
+                GameScene.shadowLayer.add(heroShadow);
+            } else {
+                parent.addToBack(heroShadow);
+            }
         }
         heroShadow.visible = visible;
         heroShadow.x = x + (width() - heroShadow.width()) / 2f;
