@@ -31,8 +31,10 @@ import java.util.Map;
  *       从旧格位滑到新格位（startSlide(oldX - targetX)），都是向左→右滑动。</li>
  *   <li>尺寸：球 10×10（{@link #ORB}），格距 {@link #SLOT}=12（球间 2px 空位正好放 2×2 白点）。
  *       选 10px 是因为 uiCamera 宽度只有约 154~160（桌面 160），12 个 14px 球会放不下。</li>
- *   <li>分隔白点：按 SignalOrbs.groups() 的组号（从右/老往左/新扫描分组），相邻两球若“不同组且至少
- *       一个成组”就在两格之间的 2px 空位画 2×2 白点（{@link #needsDot}）。</li>
+ *   <li>分隔白点：按 SignalOrbs.groups() 的组号（从右/老往左/新扫描分组；每组 3 个同色，
+ *       三连分完若还剩 2 个同色也算一组=二连组），相邻两球若“不同组且至少一个成组”就在两格
+ *       之间的 2px 空位画 2×2 白点（{@link #needsDot}）。三连组、二连组与其它非同组球/另一组之间
+ *       都有白点；两个不同颜色的散球之间没有白点。</li>
  *   <li>贴图：signal_orbs.png（32×10：红/蓝/黄 10×10 三帧 + 白点帧 (30,0,2,2)），
  *       生成脚本 D:\temp\luna-art\make_signal_orbs.py。</li>
  *   <li>点击：{@link OrbButton#onClick()} -> SignalOrbs.consumeAt(index) 返回消耗数量 ->
