@@ -14,8 +14,8 @@ allprojects {
         appName = "Luna's Pixel Dungeon"
         appPackageName = 'studio.baka.satorispixeldungeon'
 
-        appVersionCode = 384
-        appVersionName = '1.7.4-luna.1'
+        appVersionCode = 1
+        appVersionName = '0.1'
 
         appAndroidCompileSDK = 29
         appAndroidMinSDK = 24

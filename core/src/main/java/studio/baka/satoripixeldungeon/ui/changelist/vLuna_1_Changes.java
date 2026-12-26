@@ -32,7 +32,7 @@ public class vLuna_1_Changes {
                 "   https://github.com/wobaiwoziji/luna-s-dungeon\n" +
                 "_-_角色、美术、武器与文本改动均在本仓库中持续更新"));
 
-        changes = new ChangeInfo("v1.7.4-luna.1", false, null);
+        changes = new ChangeInfo("v0.1", false, null);
         changes.hardlight(Window.TITLE_COLOR);
         changeInfos.add(changes);
 

@@ -53,7 +53,7 @@ public class TitleScene extends PixelScene {
         align(title);
 
         placeTorch(title.x + 22, title.y + 46, true);
-        placeTorch(title.x + title.width - 22, title.y + 46, false);
+        placeTorch(title.x + title.width - 22, title.y + 46, true);
 
         Image signs = new Image(BannerSprites.get(BannerSprites.Type.PIXEL_DUNGEON_SIGNS)) {
             private float time = 0;

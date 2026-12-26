@@ -43,13 +43,13 @@ public class DesktopLauncher {
 		
 		Game.version = DesktopLauncher.class.getPackage().getSpecificationVersion();
 		if (Game.version == null) {
-			Game.version = "1.7.3.x-INDEV";
+			Game.version = "0.1";
 		}
 		
 		try {
 			Game.versionCode = Integer.parseInt(DesktopLauncher.class.getPackage().getImplementationVersion());
 		} catch (NumberFormatException e) {
-			Game.versionCode = 382;
+			Game.versionCode = 1;
 		}
 		
 		new LwjglApplication(new SatoriPixelDungeon(new DesktopPlatformSupport()), config);
