@@ -10,13 +10,18 @@ import studio.baka.satoripixeldungeon.tiles.DungeonTilemap;
 /**
  * Huntress weapon: a red/black spiked ring that spins at the target's tile during an attack.
  * ring_huntress.png is a strip of 16 pre-rotated 32x32 frames (one full turn).
+ * The ring is split into two halves so the enemy appears to sit inside it:
+ *   - upper half is drawn behind the mobs (under the enemy)
+ *   - lower half (this Image) is drawn on weaponLayer above the enemy
  */
 public class HeroRing extends Image {
 
     private static final int CELL = 32;
+    private static final int HALF = 16;
     private static final int FRAMES = 16;
     private static final float DURATION = 0.42f;
 
+    private final Image backHalf;
     private final float cx, cy;
     private float time;
     private int lastFrame = -1;
@@ -27,10 +32,12 @@ public class HeroRing extends Image {
         cx = c.x;
         cy = c.y;
         origin.set(0f, 0f);
-        frame(0, 0, CELL, CELL);
-        scale.set(0.6f);
-        x = cx - width * scale.x / 2f;
-        y = cy - height * scale.y / 2f;
+        // this image = lower half (rows 16..31 of each 32x32 frame)
+        frame(0, HALF, CELL, HALF);
+        backHalf = new Image("ring_huntress.png");
+        backHalf.origin.set(0f, 0f);
+        // upper half (rows 0..15)
+        backHalf.frame(0, 0, CELL, HALF);
         time = 0f;
     }
 
@@ -40,6 +47,7 @@ public class HeroRing extends Image {
         if (parent == null) return;
         time += Game.elapsed;
         if (time >= DURATION) {
+            backHalf.killAndErase();
             killAndErase();
             return;
         }
@@ -47,24 +55,34 @@ public class HeroRing extends Image {
         int f = Math.min(FRAMES - 1, (int) (p * FRAMES));
         if (f != lastFrame) {
             lastFrame = f;
-            frame(f * CELL, 0, CELL, CELL);
+            frame(f * CELL, HALF, CELL, HALF);
+            backHalf.frame(f * CELL, 0, CELL, HALF);
         }
-        // quick pop-in: 0.6 -> 1.0, then settle to 0.9; keep centred on the target tile
+        // quick pop-in: 0.6 -> 1.0, then settle to 0.9
         float s;
         if (p < 0.2f) {
             s = 0.6f + (p / 0.2f) * 0.4f;
         } else {
             s = 1.0f - ((p - 0.2f) / 0.8f) * 0.1f;
         }
+        float x = cx - (CELL * s) / 2f;
+        float top = cy - (CELL * s) / 2f;
         scale.set(s);
-        x = cx - width * s / 2f;
-        y = cy - height * s / 2f;
         alpha(p < 0.7f ? 1f : 1f - (p - 0.7f) / 0.3f);
+        this.x = x;
+        this.y = top + HALF * s;
+
+        backHalf.scale.set(s);
+        backHalf.alpha(alpha());
+        backHalf.x = x;
+        backHalf.y = top;
     }
 
     public static void show(CharSprite target, int cell) {
         if (target == null || target.parent == null) return;
         HeroRing r = new HeroRing(cell);
+        // upper half behind all mobs (and therefore behind the enemy)
+        target.parent.addToBack(r.backHalf);
         if (GameScene.weaponLayer != null) {
             GameScene.weaponLayer.add(r);
         } else {
