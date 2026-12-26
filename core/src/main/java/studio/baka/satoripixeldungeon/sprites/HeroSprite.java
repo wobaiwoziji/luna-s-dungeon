@@ -147,7 +147,7 @@ public class HeroSprite extends CharSprite {
         if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
             HeroWeapon.show(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f);
         } else if (Dungeon.hero.heroClass == HeroClass.MAGE) {
-            HeroWeapon.show(this, "weapon_mage.png", 13f, 5.5f, 26f);
+            HeroWeapon.show(this, "weapon_mage.png", 15.5f, 5.5f, 31f);
         }
     }
 
