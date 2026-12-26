@@ -170,13 +170,13 @@ public class HeroSprite extends CharSprite {
     @Override
     public void attack(int cell) {
         super.attack(cell);
-        showWeapon();
+        showWeapon(cell);
     }
 
     @Override
     public void attack(int cell, Callback callback) {
         super.attack(cell, callback);
-        showWeapon();
+        showWeapon(cell);
     }
 
     // mage attack hand path {p, offX, offY}: windup high -> swing forward/up -> follow through low -> rest
@@ -217,15 +217,28 @@ public class HeroSprite extends CharSprite {
         }
     }
 
-    private void showWeapon() {
+    private float rogueThrustAngle(int cell) {
+        // thrust along the line from the hero to the target cell: right/left/diagonals up & down.
+        // For left-hemisphere targets, return the equivalent right-facing angle (mirrored by HeroWeapon).
+        if (Dungeon.level == null || Dungeon.hero == null) return 0f;
+        int w = Dungeon.level.width();
+        int fx = Dungeon.hero.pos % w, fy = Dungeon.hero.pos / w;
+        int tx = cell % w, ty = cell / w;
+        int dx = Integer.signum(tx - fx), dy = Integer.signum(ty - fy);
+        if (dx == 0) return 0f; // straight up/down: thrust horizontally in the current facing
+        float deg = (float) Math.toDegrees(Math.atan2(dy, dx));
+        return dx < 0 ? 180f - deg : deg;
+    }
+
+    private void showWeapon(int cell) {
         // only the warrior has a weapon art for now
         if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
             HeroWeapon.show(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f);
         } else if (Dungeon.hero.heroClass == HeroClass.MAGE) {
             HeroWeapon.show(this, "weapon_mage.png", 15.5f, 5.5f, 31f, MAGE_HAND_PATH);
         } else if (Dungeon.hero.heroClass == HeroClass.ROGUE) {
-            // spear sprite is 80x16; draw at 0.62 and thrust straight forward instead of slashing
-            HeroWeapon.showThrust(this, "weapon_rogue.png", 20f, 11f, 37f, 0.62f);
+            // spear sprite is 80x16; draw at 0.62 and thrust toward the target (incl. diagonals)
+            HeroWeapon.showThrust(this, "weapon_rogue.png", 20f, 11f, 37f, 0.62f, rogueThrustAngle(cell));
         }
     }
 

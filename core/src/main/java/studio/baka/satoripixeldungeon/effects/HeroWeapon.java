@@ -32,18 +32,22 @@ public class HeroWeapon extends Image {
     public static final int STYLE_RECOIL = 1;
     public static final int STYLE_THRUST = 2;
     private final int style;
+    // thrust direction as a right-facing screen angle: 0 = right, -45 = up-right, +45 = down-right,
+    // -135 = up-left, +135 = down-left (computed from hero -> target cell in HeroSprite)
+    private final float thrustDeg;
     private float time;
     private float tipX, tipY;
     private float lastTipX, lastTipY;
     private boolean hasLastTip;
 
     public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen,
-                      float[] handPath, int style, float drawScale) {
+                      float[] handPath, int style, float drawScale, float thrustDeg) {
         super(texture);
         this.target = target;
         this.tipLen = tipLen;
         this.handPath = handPath;
         this.style = style;
+        this.thrustDeg = thrustDeg;
         if (drawScale != 1f) scale.set(drawScale);
         dir = target.facingLeft() ? -1f : 1f;
         if (style == STYLE_RECOIL || style == STYLE_THRUST) {
@@ -97,13 +101,17 @@ public class HeroWeapon extends Image {
             } else {
                 f = 1f - Math.min(1f, (p - 0.46f) / 0.54f);
             }
-            float handX = c.x + dir * (5f + 8f * f);
-            float handY = c.y + 5.5f;
+            float arad = (float) Math.toRadians(thrustDeg);
+            float fx = (float) Math.cos(arad);
+            float fy = (float) Math.sin(arad);
+            float reach = 5f + 8f * f;
+            float handX = c.x + dir * fx * reach;
+            float handY = c.y + 5.5f + fy * reach;
             x = handX - origin.x;
             y = handY - origin.y;
-            angle = 0f;
-            tipX = handX + dir * tipLen;
-            tipY = handY;
+            angle = dir < 0 ? -thrustDeg : thrustDeg;
+            tipX = handX + dir * fx * tipLen;
+            tipY = handY + fy * tipLen;
             return;
         }
         if (style == STYLE_RECOIL) {
@@ -217,19 +225,20 @@ public class HeroWeapon extends Image {
     public static void show(CharSprite target, String texture, float gripX, float gripY, float tipLen,
                             float[] handPath, float drawScale) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath, STYLE_SWING, drawScale);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath, STYLE_SWING, drawScale, 0f);
         target.parent.addToFront(w);
     }
 
     public static void showGun(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_RECOIL, 1f);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_RECOIL, 1f, 0f);
         target.parent.addToFront(w);
     }
 
-    public static void showThrust(CharSprite target, String texture, float gripX, float gripY, float tipLen, float drawScale) {
+    public static void showThrust(CharSprite target, String texture, float gripX, float gripY, float tipLen,
+                                  float drawScale, float thrustDeg) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_THRUST, drawScale);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_THRUST, drawScale, thrustDeg);
         target.parent.addToFront(w);
     }
 }
