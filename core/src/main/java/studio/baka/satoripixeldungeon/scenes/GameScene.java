@@ -70,6 +70,10 @@ public class GameScene extends PixelScene {
     private Group traps;
     private Group heaps;
     private Group mobs;
+    // floor-level layer for hero shadow: above floor tiles, below tall grass and walls
+    public static Group shadowLayer;
+    // hero layer above grass and walls so tall grass / corridor walls never clip the hero
+    public static Group heroLayer;
     public static Group weaponLayer;
     private Group emitters;
     private Group effects;
@@ -163,6 +167,9 @@ public class GameScene extends PixelScene {
         healthIndicators = new Group();
         emoicons = new Group();
 
+        shadowLayer = new Group();
+        add(shadowLayer);
+
         mobs = new Group();
         add(mobs);
 
@@ -189,7 +196,11 @@ public class GameScene extends PixelScene {
         wallBlocking = new WallBlockingTilemap();
         add(wallBlocking);
 
-        // layer above walls/customWalls for hero weapons that are allowed to overlap walls
+        // hero is drawn above tall grass and walls so it is never clipped by them;
+        // weapons sit above the hero, while the shadow stays down at floor level (shadowLayer)
+        heroLayer = new Group();
+        add(heroLayer);
+
         weaponLayer = new Group();
         add(weaponLayer);
 
@@ -223,9 +234,8 @@ public class GameScene extends PixelScene {
         HeroSprite hero = new HeroSprite();
         hero.place(Dungeon.hero.pos);
         hero.updateArmor();
-        // keep the hero in the mobs layer (under walls/custom walls) so walls in front hide its
-        // lower body and the ellipse shadow stays below the wall as well
-        mobs.add(hero);
+        // hero above tall grass and walls (its shadow goes to shadowLayer, below grass/walls)
+        heroLayer.add(hero);
 
         add(cellSelector = new CellSelector(tiles));
 

@@ -30,7 +30,7 @@ public class HeroRing extends Image {
         super("ring_huntress.png");
         PointF c = DungeonTilemap.tileCenterToWorld(cell);
         cx = c.x;
-        cy = c.y;
+        cy = c.y - 6f; // raise the ring a few pixels so it wraps the enemy's body, not its feet
         origin.set(0f, 0f);
         // this image = lower half (rows 16..31 of each 32x32 frame)
         frame(0, HALF, CELL, HALF);
