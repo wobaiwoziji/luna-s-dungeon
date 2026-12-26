@@ -239,7 +239,8 @@ public class HeroSprite extends CharSprite {
         } else if (Dungeon.hero.heroClass == HeroClass.ROGUE) {
             // spear artwork from the user's picture, pre-scaled to 100x13 and drawn at 0.7 (~70px long)
             // (runtime minification of the 1622x203 source made the weapon vanish due to sparse sampling)
-            HeroWeapon.showThrust(this, "weapon_rogue.png", 25f, 8f, 52f, 0.7f, rogueThrustAngle(cell));
+            // grip a little further along the shaft so the spear sits slightly back and looks less long-reaching
+            HeroWeapon.showThrust(this, "weapon_rogue.png", 30f, 8f, 49f, 0.7f, rogueThrustAngle(cell));
         }
     }
 
