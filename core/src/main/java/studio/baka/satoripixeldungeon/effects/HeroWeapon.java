@@ -24,26 +24,52 @@ public class HeroWeapon extends Image {
     private final CharSprite target;
     private final float dir;
     private final float tipLen;
+    // optional hand path keyframes {p, offX, offY, ...} in stage pixels relative to the sprite centre;
+    // offX is mirrored by facing direction. null keeps the fixed hand offset.
+    private final float[] handPath;
     private float time;
     private float tipX, tipY;
     private float lastTipX, lastTipY;
     private boolean hasLastTip;
 
-    public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
+    public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen, float[] handPath) {
         super(texture);
         this.target = target;
         this.tipLen = tipLen;
+        this.handPath = handPath;
         dir = target.facingLeft() ? -1f : 1f;
         origin.set(gripX, gripY);
         time = 0f;
         updatePose(0f);
     }
 
+    private float sampleHand(float p, int col) {
+        int n = handPath.length / 3;
+        if (n == 0 || p <= handPath[0]) return n == 0 ? 0f : handPath[col];
+        for (int i = 1; i < n; i++) {
+            float p0 = handPath[(i - 1) * 3];
+            float p1 = handPath[i * 3];
+            if (p <= p1) {
+                float t = (p1 <= p0) ? 1f : (p - p0) / (p1 - p0);
+                float v0 = handPath[(i - 1) * 3 + col];
+                float v1 = handPath[i * 3 + col];
+                return v0 + (v1 - v0) * t;
+            }
+        }
+        return handPath[(n - 1) * 3 + col];
+    }
+
     private void updatePose(float p) {
         if (target == null) return;
         PointF c = target.center();
-        float handX = c.x + dir * 5f;
-        float handY = c.y + 5.5f;
+        float handX, handY;
+        if (handPath != null) {
+            handX = c.x + dir * sampleHand(p, 1);
+            handY = c.y + sampleHand(p, 2);
+        } else {
+            handX = c.x + dir * 5f;
+            handY = c.y + 5.5f;
+        }
         x = handX - origin.x;
         y = handY - origin.y;
         // screen degrees: 0 = right, negative = up, positive = down
@@ -110,8 +136,12 @@ public class HeroWeapon extends Image {
     }
 
     public static void show(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
+        show(target, texture, gripX, gripY, tipLen, null);
+    }
+
+    public static void show(CharSprite target, String texture, float gripX, float gripY, float tipLen, float[] handPath) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath);
         target.parent.addToFront(w);
     }
 }

@@ -82,7 +82,7 @@ public class HeroSprite extends CharSprite {
         TextureFilm film = new TextureFilm(tiers(), Dungeon.hero.tier(), FRAME_WIDTH, FRAME_HEIGHT);
 
         idle = new Animation(4, true);
-        // breathing loop: body floats 1px, side arms lift 1-2px more (frames 26/27 = arms up, body at rest);
+        // breathing loop: body floats 1px, arms keep a gentle 1px bob / slight outward pose (frames 26/27);
         // blink (frames 1/24, eyes closed) once per 6s loop
         idle.frames(film, 0, 0, 27, 27, 26, 26, 27, 27, 21, 21, 22, 22, 26, 26, 1, 24, 23, 23, 21, 21, 26, 26, 27, 27);
 
@@ -176,12 +176,22 @@ public class HeroSprite extends CharSprite {
         showWeapon();
     }
 
+    // mage attack hand path {p, offX, offY}: windup high -> swing forward/up -> follow through low -> rest
+    private static final float[] MAGE_HAND_PATH = {
+            0.00f, 7.9f, -3.0f,
+            0.20f, 7.9f, -3.0f,
+            0.40f, 10.1f, -1.5f,
+            0.60f, 10.1f, 5.25f,
+            0.80f, 6.75f, 8.25f,
+            1.00f, 5.25f, 8.25f,
+    };
+
     private void showWeapon() {
         // only the warrior has a weapon art for now
         if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
             HeroWeapon.show(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f);
         } else if (Dungeon.hero.heroClass == HeroClass.MAGE) {
-            HeroWeapon.show(this, "weapon_mage.png", 15.5f, 5.5f, 31f);
+            HeroWeapon.show(this, "weapon_mage.png", 15.5f, 5.5f, 31f, MAGE_HAND_PATH);
         }
     }
 
