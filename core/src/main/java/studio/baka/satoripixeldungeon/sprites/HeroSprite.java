@@ -247,7 +247,7 @@ public class HeroSprite extends CharSprite {
             // spear artwork from the user's picture, pre-scaled to 100x13 and drawn at 0.7 (~70px long)
             // (runtime minification of the 1622x203 source made the weapon vanish due to sparse sampling)
             // grip further along the shaft so the spear sits well back and looks shorter in reach
-            HeroWeapon.showThrust(this, "weapon_rogue.png", 38f, 9f, 43f, 0.7f, rogueThrustAngle(cell));
+            HeroWeapon.showThrust(this, "weapon_rogue.png", 38f, 9f, 43f, 0.7f, rogueThrustAngle(cell), cell);
         } else if (Dungeon.hero.heroClass == HeroClass.HUNTRESS) {
             // spiked ring weapon: spins at the target tile instead of being held in hand
             HeroRing.show(this, cell);

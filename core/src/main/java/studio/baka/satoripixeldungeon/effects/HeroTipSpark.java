@@ -15,7 +15,14 @@ public class HeroTipSpark extends Image {
     private float life;
 
     public HeroTipSpark(float x, float y, float vx, float vy, float maxLife) {
+        this(x, y, vx, vy, maxLife, 0xFFFFFF);
+    }
+
+    public HeroTipSpark(float x, float y, float vx, float vy, float maxLife, int color) {
         super("spark_white.png");
+        if (color != 0xFFFFFF) {
+            hardlight(color);   // colour the white spark texture (used by the icy-blue spear thrust)
+        }
         origin.set(width / 2f, height / 2f);
         this.x = x - width / 2f;
         this.y = y - height / 2f;

@@ -4,8 +4,10 @@ import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
+import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
+import studio.baka.satoripixeldungeon.tiles.DungeonTilemap;
 
 /**
  * Weapon that only appears while the hero attacks. It is rotated around the
@@ -40,6 +42,9 @@ public class HeroWeapon extends Image {
     // thrust direction as a right-facing screen angle: 0 = right, -45 = up-right, +45 = down-right,
     // -135 = up-left, +135 = down-left (computed from hero -> target cell in HeroSprite)
     private final float thrustDeg;
+    // target tile centre for the thrust impact flash (-1 cell = no flash)
+    private final float impactX, impactY;
+    private boolean streakSpawned, ghost1Spawned, ghost2Spawned, impactSpawned;
     private float time;
     private float tipX, tipY;
     private float lastTipX, lastTipY;
@@ -47,12 +52,24 @@ public class HeroWeapon extends Image {
 
     public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen,
                       float[] handPath, int style, float drawScale, float thrustDeg) {
+        this(target, texture, gripX, gripY, tipLen, handPath, style, drawScale, thrustDeg, -1);
+    }
+
+    public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen,
+                      float[] handPath, int style, float drawScale, float thrustDeg, int thrustCell) {
         super(texture);
         this.target = target;
         this.tipLen = tipLen;
         this.handPath = handPath;
         this.style = style;
         this.thrustDeg = thrustDeg;
+        if (style == STYLE_THRUST && thrustCell >= 0 && Dungeon.level != null) {
+            PointF ip = DungeonTilemap.tileCenterToWorld(thrustCell);
+            impactX = ip.x;
+            impactY = ip.y;
+        } else {
+            impactX = impactY = 0f;
+        }
         if (drawScale != 1f) scale.set(drawScale);
         dir = target.facingLeft() ? -1f : 1f;
         verticalEdgeFlip = !texture.equals("weapon_warrior.png");
@@ -206,6 +223,67 @@ public class HeroWeapon extends Image {
         }
     }
 
+    private void emitThrustSparks(float x0, float y0, float x1, float y1, float dxDir, float dyDir) {
+        if (parent == null) return;
+        float dx = x1 - x0, dy = y1 - y0;
+        float dist = (float) Math.sqrt(dx * dx + dy * dy);
+        int n = Math.max(1, Math.round(dist / 1.2f));
+        for (int i = 0; i < n; i++) {
+            float t = (i + 0.5f) / n;
+            float px = x0 + dx * t + Random.Float(-0.7f, 0.7f);
+            float py = y0 + dy * t + Random.Float(-0.7f, 0.7f);
+            // sparks drift back along the thrust axis so the tip leaves an icy-blue trail
+            float vx = -dxDir * Random.Float(8f, 24f) + Random.Float(-8f, 8f);
+            float vy = -dyDir * Random.Float(8f, 24f) + Random.Float(-8f, 8f);
+            float life = Random.Float(0.16f, 0.28f);
+            parent.add(new HeroTipSpark(px, py, vx, vy, life, 0xBEE8FF));
+        }
+    }
+
+    // spear thrust VFX: speed line + icy afterimages + tip sparks + impact flash at the target tile
+    private void thrustFx(float p) {
+        float arad = (float) Math.toRadians(thrustDeg);
+        float fx = (float) Math.cos(arad);
+        float fy = (float) Math.sin(arad);
+        float dxDir = dir * fx, dyDir = fy;
+        float screenDeg = dir > 0 ? thrustDeg : 180f - thrustDeg;
+
+        // speed line flashes as the lunge starts, anchored just behind the spear tip
+        if (!streakSpawned && p >= 0.17f) {
+            streakSpawned = true;
+            HeroThrustFx.streak(target, tipX - dxDir * 14f, tipY - dyDir * 14f, screenDeg);
+        }
+        // afterimages left behind during the lunge
+        if (!ghost1Spawned && p >= 0.22f) {
+            ghost1Spawned = true;
+            HeroThrustFx.ghost(target, this, -dxDir * 5f, -dyDir * 5f);
+        }
+        if (!ghost2Spawned && p >= 0.33f) {
+            ghost2Spawned = true;
+            HeroThrustFx.ghost(target, this, -dxDir * 9f, -dyDir * 9f);
+        }
+        // icy-blue tip trail during the lunge window
+        if (p >= 0.18f && p <= 0.50f) {
+            if (!hasLastTip) {
+                hasLastTip = true;
+                lastTipX = tipX;
+                lastTipY = tipY;
+                emitThrustSparks(tipX, tipY, tipX, tipY, dxDir, dyDir);
+            } else {
+                emitThrustSparks(lastTipX, lastTipY, tipX, tipY, dxDir, dyDir);
+                lastTipX = tipX;
+                lastTipY = tipY;
+            }
+        } else if (p < 0.18f) {
+            hasLastTip = false;
+        }
+        // impact star at the target tile when the thrust reaches full reach
+        if (!impactSpawned && p >= 0.42f && (impactX != 0f || impactY != 0f)) {
+            impactSpawned = true;
+            HeroThrustFx.impact(target, impactX, impactY - 2f);
+        }
+    }
+
     @Override
     public void update() {
         super.update();
@@ -218,6 +296,10 @@ public class HeroWeapon extends Image {
         float p = time / DURATION;
         updatePose(p);
         alpha(p < 0.85f ? 1f : 1f - (p - 0.85f) / 0.15f);
+        if (style == STYLE_THRUST) {
+            thrustFx(p);
+            return;
+        }
         if (style != STYLE_SWING) return;
         if (p >= SWING_START && p <= SWING_END) {
             if (!hasLastTip) {
@@ -266,9 +348,9 @@ public class HeroWeapon extends Image {
     }
 
     public static void showThrust(CharSprite target, String texture, float gripX, float gripY, float tipLen,
-                                  float drawScale, float thrustDeg) {
+                                  float drawScale, float thrustDeg, int cell) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_THRUST, drawScale, thrustDeg);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_THRUST, drawScale, thrustDeg, cell);
         attach(target, w, true);
     }
 }
