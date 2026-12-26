@@ -366,7 +366,10 @@ public class GameScene extends PixelScene {
                 if (Dungeon.depth == 0)
                     GLog.h(Messages.get(this, "in_study"));
                 else if (Dungeon.depth == 1) {
-                    GamesInProgress.selectedClass.initHero(Dungeon.hero);
+                    // selectedClass is only set when starting a new game; use the hero's class as fallback
+                    studio.baka.satoripixeldungeon.actors.hero.HeroClass cl =
+                            GamesInProgress.selectedClass != null ? GamesInProgress.selectedClass : Dungeon.hero.heroClass;
+                    cl.initHero(Dungeon.hero);
                     GLog.h(Messages.get(this, "start_descend"), Dungeon.depth);
                     //Dungeon.start_descended = true;
                 } else GLog.h(Messages.get(this, "descend"), Dungeon.depth);

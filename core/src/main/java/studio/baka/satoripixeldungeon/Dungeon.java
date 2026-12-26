@@ -201,7 +201,7 @@ public class Dungeon {
 		
 		Badges.reset();
 
-		GamesInProgress.selectedClass.fakeinit( hero );
+		(GamesInProgress.selectedClass != null ? GamesInProgress.selectedClass : hero.heroClass).fakeinit( hero );
 		//GamesInProgress.selectedClass.initHero( hero );
 	}
 
