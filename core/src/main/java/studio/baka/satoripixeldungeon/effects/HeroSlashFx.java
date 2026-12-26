@@ -1,0 +1,68 @@
+package studio.baka.satoripixeldungeon.effects;
+
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Image;
+import com.watabou.utils.Random;
+import studio.baka.satoripixeldungeon.scenes.GameScene;
+import studio.baka.satoripixeldungeon.sprites.CharSprite;
+
+/**
+ * Hit feedback for Alpha's sword slash (only spawned when the attack actually hits an enemy):
+ * a crisp white/pink X-shaped slash cut with crimson edges and small red/white sparks.
+ */
+public class HeroSlashFx {
+
+    private static void add(CharSprite target, Image img) {
+        if (GameScene.weaponLayer != null) {
+            GameScene.weaponLayer.add(img);
+        } else if (target != null && target.parent != null) {
+            target.parent.addToFront(img);
+        }
+    }
+
+    public static void impact(final CharSprite target, final float cx, final float cy, float screenDeg) {
+        // crescent slash strip: 8 pre-rotated 32x32 frames (0 = right, clockwise every 45 degrees)
+        int idx = (Math.round(screenDeg / 45f) % 8 + 8) % 8;
+        final int frameIdx = idx;
+        // crisp pixel crescent slash: held opaque briefly, then quick fade (no runtime rotation / scaling)
+        Image im = new Image("slash_hit.png") {
+            private static final float MAX_LIFE = 0.24f;
+            private float life = 0f;
+
+            {
+                frame(frameIdx * 32, 0, 32, 32);
+                origin.set(width / 2f, height / 2f);
+                x = cx - origin.x;
+                y = cy - origin.y;
+                alpha(1f);
+            }
+
+            @Override
+            public void update() {
+                super.update();
+                life += Game.elapsed;
+                if (life >= MAX_LIFE) {
+                    killAndErase();
+                    return;
+                }
+                float k = life / MAX_LIFE;
+                alpha(k < 0.5f ? 1f : (1f - k) / 0.5f);
+            }
+        };
+        add(target, im);
+
+        // white-hot and blood-red sparks flicked out from the cut
+        int[] colors = {0xFFFFFF, 0xFFE4DC, 0xF03030, 0xD01820, 0x9A0C16};
+        int count = 10;
+        for (int i = 0; i < count; i++) {
+            float ang = (float) (Math.PI * 2 * i / count + Random.Float(-0.4f, 0.4f));
+            float speed = Random.Float(35f, 95f);
+            float vx = (float) Math.cos(ang) * speed;
+            float vy = (float) Math.sin(ang) * speed;
+            float life = Random.Float(0.16f, 0.30f);
+            int color = colors[Random.Int(colors.length)];
+            add(target, new HeroTipSpark(cx + Random.Float(-4f, 4f), cy + Random.Float(-4f, 4f),
+                    vx, vy, life, color));
+        }
+    }
+}

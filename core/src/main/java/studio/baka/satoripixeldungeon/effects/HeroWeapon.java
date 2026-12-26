@@ -42,8 +42,13 @@ public class HeroWeapon extends Image {
     // thrust direction as a right-facing screen angle: 0 = right, -45 = up-right, +45 = down-right,
     // -135 = up-left, +135 = down-left (computed from hero -> target cell in HeroSprite)
     private final float thrustDeg;
+    // swing-arc aim offset for melee swings (right-facing screen degrees: 0 right, -45 up-right,
+    // -90 up, +45 down-right, +90 down, etc.), so the blade swings toward the target direction
+    private final float aimDeg;
     // target tile centre for the thrust impact flash (-1 cell = no flash)
     private final float impactX, impactY;
+    // screen-space attack direction used to pick the crescent slash frame (0 right, clockwise)
+    private float slashScreenDeg;
     private boolean streakSpawned, ghost1Spawned, ghost2Spawned, ghost3Spawned, impactSpawned;
     private float time;
     private float tipX, tipY;
@@ -57,13 +62,19 @@ public class HeroWeapon extends Image {
 
     public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen,
                       float[] handPath, int style, float drawScale, float thrustDeg, int thrustCell) {
+        this(target, texture, gripX, gripY, tipLen, handPath, style, drawScale, thrustDeg, thrustCell, 0f);
+    }
+
+    public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen,
+                      float[] handPath, int style, float drawScale, float thrustDeg, int thrustCell, float aimDeg) {
         super(texture);
         this.target = target;
         this.tipLen = tipLen;
         this.handPath = handPath;
         this.style = style;
         this.thrustDeg = thrustDeg;
-        if (style == STYLE_THRUST && thrustCell >= 0 && Dungeon.level != null) {
+        this.aimDeg = aimDeg;
+        if (thrustCell >= 0 && Dungeon.level != null) {
             PointF ip = DungeonTilemap.tileCenterToWorld(thrustCell);
             impactX = ip.x;
             impactY = ip.y;
@@ -72,6 +83,7 @@ public class HeroWeapon extends Image {
         }
         if (drawScale != 1f) scale.set(drawScale);
         dir = target.facingLeft() ? -1f : 1f;
+        slashScreenDeg = dir > 0 ? aimDeg : 180f - aimDeg;
         verticalEdgeFlip = !texture.equals("weapon_warrior.png");
         if (style == STYLE_RECOIL || style == STYLE_THRUST) {
             // gun points right in its texture: mirror it horizontally when facing left
@@ -194,6 +206,7 @@ public class HeroWeapon extends Image {
         } else {
             deg = 50f + ((p - 0.52f) / 0.48f) * 25f;               // settle: 50 -> 75
         }
+        deg += aimDeg;        // rotate the whole swing arc toward the attack direction (8-way)
         float swingDeg = deg; // original right-facing swing angle for tip tracking
         if (dir < 0) {
             // vertical-flip weapons use a 180-deg rotation for left-facing; horizontally
@@ -320,6 +333,11 @@ public class HeroWeapon extends Image {
         } else if (p < SWING_START) {
             hasLastTip = false;
         }
+        // melee slash hit feedback at the target tile around the strike frame
+        if (!impactSpawned && p >= 0.46f && (impactX != 0f || impactY != 0f)) {
+            impactSpawned = true;
+            HeroSlashFx.impact(target, impactX, impactY - 2f, slashScreenDeg);
+        }
     }
 
     public static void show(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
@@ -343,6 +361,18 @@ public class HeroWeapon extends Image {
                             float[] handPath, float drawScale) {
         if (target == null || target.parent == null) return;
         HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath, STYLE_SWING, drawScale, 0f);
+        attach(target, w, false);
+    }
+
+    /**
+     * Directed melee swing: the swing arc is rotated by aimDeg (right-facing screen degrees:
+     * 0 right, -45 up-right, -90 up, +45 down-right, +90 down; left directions use the mirrored
+     * equivalent angle) and a slash hit flash is spawned at targetCell.
+     */
+    public static void showDirected(CharSprite target, String texture, float gripX, float gripY, float tipLen,
+                                    float aimDeg, int targetCell) {
+        if (target == null || target.parent == null) return;
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_SWING, 1f, 0f, targetCell, aimDeg);
         attach(target, w, false);
     }
 

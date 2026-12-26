@@ -2,6 +2,7 @@ package studio.baka.satoripixeldungeon.sprites;
 
 import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
+import studio.baka.satoripixeldungeon.actors.Actor;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.effects.HeroRing;
@@ -224,9 +225,10 @@ public class HeroSprite extends CharSprite {
         }
     }
 
-    private float rogueThrustAngle(int cell) {
-        // thrust along the line from the hero to the target cell: right/left/diagonals up & down.
-        // For left-hemisphere targets, return the equivalent right-facing angle (mirrored by HeroWeapon).
+    private float attackDirection(int cell) {
+        // direction from the hero to the target cell, as a right-facing equivalent screen angle:
+        // 0 right, 180 left, -90 up, 90 down, -45 up-right, 45 down-right, -45 up-left, 45 down-left.
+        // For left-hemisphere targets HeroWeapon mirrors the motion (handled there via dir < 0).
         if (Dungeon.level == null || Dungeon.hero == null) return 0f;
         int w = Dungeon.level.width();
         int fx = Dungeon.hero.pos % w, fy = Dungeon.hero.pos / w;
@@ -234,20 +236,27 @@ public class HeroSprite extends CharSprite {
         int dx = Integer.signum(tx - fx), dy = Integer.signum(ty - fy);
         if (dx == 0) return dy < 0 ? -90f : (dy > 0 ? 90f : 0f); // straight up / straight down
         float deg = (float) Math.toDegrees(Math.atan2(dy, dx));
-        return dx < 0 ? 180f - deg : deg;
+        if (dx > 0) return deg; // right or right diagonal
+        float a = 180f - deg;   // left hemisphere: mirror to the equivalent right-facing angle
+        if (a > 180f) a -= 360f;
+        return a;
     }
 
     private void showWeapon(int cell) {
-        // only the warrior has a weapon art for now
+        // hit feedback flashes only appear when the target tile actually contains an enemy
+        boolean hitEnemy = cell >= 0 && Dungeon.level != null && cell < Dungeon.level.length()
+                && Actor.findChar(cell) != null;
+        int hitCell = hitEnemy ? cell : -1;
         if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
-            HeroWeapon.show(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f);
+            // Alpha's red sword: 8-way directed slash arc + slash hit flash at the target tile
+            HeroWeapon.showDirected(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f, attackDirection(cell), hitCell);
         } else if (Dungeon.hero.heroClass == HeroClass.MAGE) {
             HeroWeapon.show(this, "weapon_mage.png", 15.5f, 5.5f, 31f, MAGE_HAND_PATH);
         } else if (Dungeon.hero.heroClass == HeroClass.ROGUE) {
             // spear artwork from the user's picture, pre-scaled to 100x13 and drawn at 0.7 (~70px long)
             // (runtime minification of the 1622x203 source made the weapon vanish due to sparse sampling)
             // grip further along the shaft so the spear sits well back and looks shorter in reach
-            HeroWeapon.showThrust(this, "weapon_rogue.png", 38f, 9f, 43f, 0.7f, rogueThrustAngle(cell), cell);
+            HeroWeapon.showThrust(this, "weapon_rogue.png", 38f, 9f, 43f, 0.7f, attackDirection(cell), hitCell);
         } else if (Dungeon.hero.heroClass == HeroClass.HUNTRESS) {
             // spiked ring weapon: spins at the target tile instead of being held in hand
             HeroRing.show(this, cell);
