@@ -38,10 +38,16 @@
 
 ### 1.2 当前代码实际行为（截至最新提交，改动前先核对 `git log`）
 
-- **对齐/堆积方向**：**右对齐、从右往左堆积**（用户明确要求；`6a92aed` 曾改成左对齐/从左往右，
-  已按用户指示回退）。实现：`SignalOrbBar.refresh()` 先算可见球+白点总宽 `totalW`，起点
-  `curX = x + width - RIGHT_MARGIN - totalW`；`SignalOrbs` 列表左→右保持显示顺序，新球 `ORBS.add`
-  到末尾（最右端），所以新球出现时整排旧球左移一格 = 从右往左堆积。**不要再改成左对齐。**
+- **对齐/堆积方向（用户确认：右对齐、固定 12 格向右填）**：整排始终占屏幕**右侧固定 12 格**区域
+  （`BANK_W = 12*SLOT - (SLOT-ORB) = 142px`，右边缘距屏幕 `RIGHT_MARGIN=3`）；可见球从这 12 格的
+  **最左一格开始、从左往右依次填充**（第 1 个球在 bank 最左格，新球加在已有球右侧、旧球位置不动；
+  球少时整排停在 bank 左侧，不贴右边缘）。实现：`SignalOrbBar.refresh()` 的
+  `bankLeft = x + max(0, width - RIGHT_MARGIN - BANK_W)`，第 k 格 `bankLeft + k*SLOT`；
+  `SignalOrbs` 列表左→右（旧→新），新球 `ORBS.add` 到末尾。超过 12 个时显示最新 12 个（窗口右移）；
+  消耗后剩余球从最左格重新紧凑右填。**不要再改成左对齐或贴右边缘从右往左推挤。**
+- **尺寸**：球 `ORB=10`、格距 `SLOT=12`（2px 空位放 2×2 白点）、`HEIGHT=18`。10px 是因为
+  uiCamera 宽度约 154~160（桌面窗口 320×540、zoom 2 → 160），12 个 14px 球放不下。
+  布局区见 `SignalOrbBar` 常量与注释。
 - **显示窗口**：存储 20 个（满了 `gainRandom()` 返回 -1，不再获得）；仅渲染最新/最右的 12 个
   （`start = max(0, n - 12)`，更早的左侧球不显示）。12 可被 3 整除，所以可见窗口内分组天然完整。
 - **分组**：`SignalOrbs.groups()` 从右(末尾)往左扫，每种颜色用 `pending[3][2]` 缓存前两个位置，
@@ -59,9 +65,10 @@
   可仿照 `SignalBoost` 新建 Buff）。
 - **UI**：`SignalOrbBar.HEIGHT=18`，放在 `GameScene` 工具栏正上方（`y = toolbar.top() - HEIGHT`，
   仅 WARRIOR 存活时显示）；`GameScene.layoutTags()` 在 `SignalOrbBar.isActiveHero()` 时把日志/标签
-  上移同样高度。球 14×14，间隙 `GAP=1`，白点槽 `DOT_W=5`（2×2 白点居中），左边距 `LEFT_MARGIN=3`。
-  相邻两球满足 `needsDot = 组号不同 && 至少一个不是 -1` 时画白点。
-- **贴图**：`signal_orbs.png`（44×14：红/蓝/黄各 14×14 三帧 + 白点帧 `(42,0,2,2)`），
+  上移同样高度。球 10×10（`ORB=10`），格距 `SLOT=12`（球间 2px 空位正好放 2×2 白点），右边距
+  `RIGHT_MARGIN=3`，bank 宽 `BANK_W=142`。相邻两球满足
+  `needsDot = 组号不同 && 至少一个不是 -1` 时在 2px 空位里画白点（`x = bankLeft + k*SLOT + ORB`）。
+- **贴图**：`signal_orbs.png`（32×10：红/蓝/黄各 10×10 三帧 + 白点帧 `(30,0,2,2)`），
   生成脚本 `D:\temp\luna-art\make_signal_orbs.py`；帧序 = `SignalOrbs.RED=0 / BLUE=1 / YELLOW=2`。
 - **刷新**：`SignalOrbs.revision()` 每次变化自增；`SignalOrbBar.update()` 轮询到变化即 `refresh()`；
   新球有 0.16s 放大脉冲。
@@ -80,9 +87,9 @@
 | 点击消耗规则 | `SignalOrbs.consumeAt()` 与 `SignalOrbBar.OrbButton.onClick()` |
 | 蓝球强化数值/时长/次数 | `SignalBoost.DURATION`、`tier`、`onMeleeHit()` |
 | 白点规则 | `SignalOrbBar.needsDot()` |
-| 排的位置/大小/间距 | `SignalOrbBar.HEIGHT`、`ORB/GAP/DOT_W/LEFT_MARGIN`、`GameScene` 里 `signalOrbs.setRect`、`layoutTags()` 的 `barBottom` |
-| 球贴图/颜色 | 改 `D:\temp\luna-art\make_signal_orbs.py` 重新生成 `signal_orbs.png`（保持 3 帧 14×14 + 白点帧） |
-| 对齐方式（当前右对齐/从右往左） | `SignalOrbBar.refresh()` 的 `totalW`/`curX`（`RIGHT_MARGIN`）；用户要求保持右对齐，勿改左对齐 |
+| 排的位置/大小/间距 | `SignalOrbBar.HEIGHT`、`ORB/SLOT/RIGHT_MARGIN/BANK_W`、`GameScene` 里 `signalOrbs.setRect`、`layoutTags()` 的 `barBottom` |
+| 球贴图/颜色 | 改 `D:\temp\luna-art\make_signal_orbs.py` 重新生成 `signal_orbs.png`（保持 3 帧 10×10 + 白点帧 (30,0,2,2)；改尺寸要同步 ORB/SLOT） |
+| 对齐方式（当前：右对齐固定12格向右填） | `SignalOrbBar.refresh()` 的 `bankLeft`/`k*SLOT`；用户已确认此方案，勿改左对齐或贴右推挤 |
 | 红/黄球效果 | 新建 Buff（仿 `SignalBoost`），在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支调用 |
 
 ### 1.4 信号球提交历史（了解谁改过什么）
@@ -90,7 +97,9 @@
 - `eba08eb` 初始实现：右对齐、从右往左堆积；同色每 3 个一组（非相邻）；白点分隔；点击消 1 或整组 3。
 - `cebd959` / `4078b26` 蓝球强化 `SignalBoost`（用户在设计文档中确认的方案）+ 未成组蓝球一次清空。
 - `6a92aed` 曾改为左对齐、从左往右堆积（新会话的改动）。
-- 应用户要求回退为**右对齐、从右往左堆积**，同时**保留蓝球强化 `SignalBoost`**（见后续提交 `fix: signal orb row right-aligned...`）。
+- 用户先要求“右对齐排列、保留蓝球强化”→ 回退为右对齐（贴右边缘、新球推旧球左移）；
+  最终确认方案为**“右对齐、固定 12 格向右填”**（球 10×10 以放下 12 格；bank 在屏幕右侧，
+  从 bank 最左格向右填，新球加在右侧、旧球不动），保留蓝球强化 `SignalBoost`。
 
 ## 2. 攻击动画与命中反馈（4 个已做角色）
 
@@ -206,7 +215,7 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 
 ## 7. 待办 / 未定
 
-- 信号球：红/黄球效果未定；对齐方式已确认并固定为“右对齐、从右往左堆积”，蓝球强化保留。
+- 信号球：红/黄球效果未定；对齐方式已确认并固定为“右对齐、固定 12 格向右填”，蓝球强化保留。
 - 第 5 角色灰鸦指挥官武器/特效/图标未做。
 - 剧情旧设定文本约 98 条待批量替换。
 - 信号球消耗后的通用技能效果（当前仅蓝球强化 `SignalBoost`）。

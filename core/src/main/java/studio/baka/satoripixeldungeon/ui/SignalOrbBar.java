@@ -16,32 +16,38 @@ import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
  * <ul>
  *   <li>位置：GameScene 中放在工具栏（物品栏）正上方，高度 {@link #HEIGHT}=18；仅 WARRIOR 存活时显示
  *       （{@link #isActiveHero()}；GameScene.layoutTags 会为它把日志/标签上移同样高度）。</li>
- *   <li>对齐：<b>右对齐</b>（整排贴着屏幕右边缘）；球按 SignalOrbs 列表顺序从左往右排，新球加在
- *       列表末尾/右端，所以视觉上整排从右往左生长（新球出现时旧球整体左移一格）。
- *       只显示最新/最右的 {@code SignalOrbs.MAX_VISIBLE}=12 个；最多存储 20 个。
- *       注意：commit 6a92aed 曾把它改成左对齐/从左往右，用户已要求回退为右对齐（保持现状，勿再改）。</li>
- *   <li>分隔白点：按 SignalOrbs.groups() 的组号，相邻两球若“不同组且至少一个成组”就画 2×2 白点
- *       （{@link #needsDot}），所以组与未成组球之间、组与组之间都有白点。</li>
- *   <li>贴图：signal_orbs.png（44×14：红/蓝/黄 14×14 三帧 + 白点帧 (42,0,2,2)），
+ *   <li>对齐/堆积（用户确认的方案：“右对齐、固定12格向右填”）：整排始终占屏幕<b>右侧固定 12 格</b>宽
+ *       （{@link #BANK_W} = 12×12−2 = 142px，贴右边缘 {@link #RIGHT_MARGIN}=3）；可见球从这 12 格的
+ *       <b>最左一格开始，从左往右依次填充</b>（第 1 个球在 bank 最左格，新球加在已有球的右边，
+ *       旧球位置不动）；球少时整排不会贴住右边缘。只显示最新/最右的 {@code SignalOrbs.MAX_VISIBLE}=12 个
+ *       （超过 12 个时窗口右移：最旧的可见球被挤出，剩余球左移补齐）；最多存储 20 个。
+ *       注意：6a92aed 的左对齐、以及之前贴右边缘从右往左推的版本都已被用户否掉，现在是固定 12 格 bank。</li>
+ *   <li>尺寸：球 10×10（{@link #ORB}），格距 {@link #SLOT}=12（球间 2px 空位正好放 2×2 白点）。
+ *       选 10px 是因为 uiCamera 宽度只有约 154~160（桌面 160），12 个 14px 球会放不下。</li>
+ *   <li>分隔白点：按 SignalOrbs.groups() 的组号，相邻两球若“不同组且至少一个成组”就在两格之间的 2px
+ *       空位画 2×2 白点（{@link #needsDot}），所以组与未成组球之间、组与组之间都有白点。</li>
+ *   <li>贴图：signal_orbs.png（32×10：红/蓝/黄 10×10 三帧 + 白点帧 (30,0,2,2)），
  *       生成脚本 D:\temp\luna-art\make_signal_orbs.py。</li>
  *   <li>点击：{@link OrbButton#onClick()} -> SignalOrbs.consumeAt(index) 返回消耗数量 ->
- *       若点到蓝球则 SignalBoost.activate(hero, 数量)（蓝球强化：1/2/3 级，3 个还给二倍速）。</li>
+ *       若点到蓝球则 SignalBoost.activate(hero, 数量)（蓝球强化：1/2/3 级，3 个还给二倍速）。
+ *       消耗后剩余球从 bank 最左格重新向右紧凑填充。</li>
  *   <li>刷新：update() 每帧对比 SignalOrbs.revision()，变了就重新 layout；新球会有一个 0.16s 的放大脉冲。</li>
  * </ul>
  *
- * <p>【怎么改】位置改 HEIGHT / 这里的 setRect（GameScene）；球大小改 ORB；间距改 GAP/DOT_W/RIGHT_MARGIN；
+ * <p>【怎么改】位置改 HEIGHT / 这里的 setRect（GameScene）；球大小改 ORB 并同步重生成贴图
+ * （make_signal_orbs.py 的 N/ORB）；格距改 SLOT（需 ≥ ORB+2 才能容纳白点）；边距改 RIGHT_MARGIN；
  * 分隔规则改 needsDot；点击效果改 OrbButton.onClick；颜色帧顺序与 SignalOrbs.RED/BLUE/YELLOW 对应。
- * 对齐方式见 refresh() 里的 totalW/curX（当前右对齐，用户明确要求保留）。
+ * 布局见 refresh() 的 bankLeft + k*SLOT（固定 12 格，向右填，勿改回左对齐或贴右推挤）。
  */
 public class SignalOrbBar extends Component {
 
     public static final int HEIGHT = 18;
 
-    private static final int ORB = 14;          // 单个信号球像素尺寸
-    private static final int GAP = 1;           // 相邻球之间的间隙
-    private static final int DOT_W = 5;         // 白点分隔槽宽（2px 白点居中）
-    private static final int RIGHT_MARGIN = 3;  // 整排距右边缘（右对齐）
-    private static final int MAX = SignalOrbs.MAX_VISIBLE;
+    private static final int ORB = 10;          // 单个信号球像素尺寸（贴图帧 10×10）
+    private static final int SLOT = 12;         // 每格宽（球 10 + 2px 空位放 2×2 白点）
+    private static final int RIGHT_MARGIN = 3;  // 固定 12 格区域距屏幕右边缘
+    private static final int MAX = SignalOrbs.MAX_VISIBLE;   // 固定 12 格
+    private static final int BANK_W = MAX * SLOT - (SLOT - ORB); // 12*12-2 = 142px
 
     private OrbButton[] orbs;
     private Image[] dots;
@@ -64,7 +70,7 @@ public class SignalOrbBar extends Component {
         dots = new Image[MAX];
         for (int i = 0; i < MAX; i++) {
             dots[i] = new Image("signal_orbs.png");
-            dots[i].frame(42, 0, 2, 2);
+            dots[i].frame(3 * ORB, 0, 2, 2);   // 白点帧在贴图最右端 (30,0)
             dots[i].visible = false;
             add(dots[i]);
         }
@@ -97,14 +103,11 @@ public class SignalOrbBar extends Component {
         int count = n - start;
         int[] group = SignalOrbs.groups();
 
-        // 右对齐：先算可见球 + 白点总宽度，再从右往左推起点，球本身按左→右顺序摆放。
-        // 新球在列表末尾（最右端），因此新球到来时旧球整体左移一格 = 从右往左堆积。
-        float totalW = 0f;
-        for (int k = 0; k < count; k++) {
-            totalW += ORB;
-            if (k < count - 1) totalW += needsDot(group, start + k, start + k + 1) ? DOT_W : GAP;
-        }
-        float curX = Math.round(x + width - RIGHT_MARGIN - totalW);
+        // “右对齐、固定12格向右填”：bank 为屏幕右侧固定 12 格区域（宽 BANK_W，右边缘距屏幕 RIGHT_MARGIN）。
+        // 可见球（start..n-1，旧的在前/左，新的在后/右）从 bank 最左格 k=0 开始依次向右摆放：
+        // 新球出现在已有球右侧、旧球不动；球少时整排停在 bank 左侧，不贴右边缘。
+        // 超过 12 个时 start 右移，窗口跟随最新 12 个，消耗后剩余球从最左格重新紧凑填充。
+        float bankLeft = Math.round(x + Math.max(0f, width - RIGHT_MARGIN - BANK_W));
         float curY = Math.round(y + (HEIGHT - ORB) / 2f);
 
         for (int k = 0; k < MAX; k++) {
@@ -113,25 +116,21 @@ public class SignalOrbBar extends Component {
                 OrbButton b = orbs[k];
                 b.setOrb(idx, SignalOrbs.colorAt(idx), gained && k == count - 1);
                 b.setSize(ORB, ORB);
-                b.setPos(Math.round(curX), curY);
+                b.setPos(Math.round(bankLeft + k * SLOT), curY);
                 b.visible = true;
-                curX += ORB;
-                if (k < count - 1) {
-                    boolean dot = needsDot(group, idx, idx + 1);
-                    if (dot) {
-                        Image d = dots[k];
-                        d.x = Math.round(curX + (DOT_W - d.width) / 2f);
-                        d.y = Math.round(curY + (ORB - d.height) / 2f);
-                        d.visible = true;
-                    } else {
-                        dots[k].visible = false;
-                    }
-                    curX += dot ? DOT_W : GAP;
+                if (k < count - 1 && needsDot(group, idx, idx + 1)) {
+                    Image d = dots[k];
+                    // 白点放在第 k 格与第 k+1 格之间的 2px 空位里
+                    d.x = Math.round(bankLeft + k * SLOT + ORB);
+                    d.y = Math.round(curY + (ORB - d.height) / 2f);
+                    d.visible = true;
+                } else {
+                    dots[k].visible = false;
                 }
             } else {
                 orbs[k].visible = false;
+                dots[k].visible = false;
             }
-            if (k >= count - 1) dots[k].visible = false;
         }
     }
 
