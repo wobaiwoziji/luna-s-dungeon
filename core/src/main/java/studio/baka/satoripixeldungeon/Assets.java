@@ -134,7 +134,7 @@ public class Assets {
 	public static final String FONT2X       = "font2x.png";
 	
 	public static final String THEME			= "theme.ogg";
-	public static final String THEMEOFSATORI 	= "theme_of_satori.ogg";
+	public static final String THEMEOFSATORI 	= "theme_luna.ogg";
 	public static final String TUNE				= "game.ogg";
 	public static final String HAPPY			= "surface.ogg";
 	

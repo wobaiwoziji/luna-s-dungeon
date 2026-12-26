@@ -99,6 +99,8 @@ public class GameScene extends PixelScene {
             return;
         }
 
+        Music.INSTANCE.enable(SPDSettings.music());
+        Music.INSTANCE.volume(SPDSettings.musicVol() / 10f);
         Music.INSTANCE.play(Assets.TUNE, true);
 
         SPDSettings.lastClass(Dungeon.hero.heroClass.ordinal());

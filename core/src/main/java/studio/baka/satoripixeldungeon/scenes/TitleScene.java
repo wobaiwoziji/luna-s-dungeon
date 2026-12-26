@@ -23,6 +23,9 @@ public class TitleScene extends PixelScene {
 
         super.create();
 
+        // title BGM: Blue Moon, always played at max volume on the home screen
+        Music.INSTANCE.enable(true);
+        Music.INSTANCE.volume(1f);
         Music.INSTANCE.play(Assets.THEMEOFSATORI, true);
 
         uiCamera.visible = false;
