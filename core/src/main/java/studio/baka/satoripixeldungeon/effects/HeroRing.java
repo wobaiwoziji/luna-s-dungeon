@@ -82,7 +82,12 @@ public class HeroRing extends Image {
         if (target == null || target.parent == null) return;
         HeroRing r = new HeroRing(cell);
         // upper half behind all mobs (and therefore behind the enemy)
-        target.parent.addToBack(r.backHalf);
+        // upper half goes to the floor-level layer so it stays behind enemies (hero lives above mobs now)
+        if (GameScene.shadowLayer != null) {
+            GameScene.shadowLayer.add(r.backHalf);
+        } else {
+            target.parent.addToBack(r.backHalf);
+        }
         if (GameScene.weaponLayer != null) {
             GameScene.weaponLayer.add(r);
         } else {

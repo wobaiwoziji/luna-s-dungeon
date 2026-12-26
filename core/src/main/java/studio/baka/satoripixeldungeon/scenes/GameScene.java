@@ -191,6 +191,11 @@ public class GameScene extends PixelScene {
         raisedTerrain = new RaisedTerrainTilemap();
         add(raisedTerrain);
 
+        // hero sits above tall grass but BELOW walls/custom walls, so walls occlude the hero
+        // (weapons stay above walls in weaponLayer; shadow stays at floor level in shadowLayer)
+        heroLayer = new Group();
+        add(heroLayer);
+
         walls = new DungeonWallsTilemap();
         add(walls);
 
@@ -204,11 +209,7 @@ public class GameScene extends PixelScene {
         wallBlocking = new WallBlockingTilemap();
         add(wallBlocking);
 
-        // hero is drawn above tall grass and walls so it is never clipped by them;
-        // weapons sit above the hero, while the shadow stays down at floor level (shadowLayer)
-        heroLayer = new Group();
-        add(heroLayer);
-
+        // weapons sit above walls (and the hero)
         weaponLayer = new Group();
         add(weaponLayer);
 
@@ -242,7 +243,7 @@ public class GameScene extends PixelScene {
         HeroSprite hero = new HeroSprite();
         hero.place(Dungeon.hero.pos);
         hero.updateArmor();
-        // hero above tall grass and walls (its shadow goes to shadowLayer, below grass/walls)
+        // hero above tall grass but below walls (its shadow stays in shadowLayer below grass/walls)
         heroLayer.add(hero);
 
         add(cellSelector = new CellSelector(tiles));
