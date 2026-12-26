@@ -5,7 +5,7 @@ import studio.baka.satoripixeldungeon.SatoriPixelDungeon;
 import studio.baka.satoripixeldungeon.messages.Messages;
 import studio.baka.satoripixeldungeon.ui.*;
 import studio.baka.satoripixeldungeon.ui.changelist.ChangeInfo;
-import studio.baka.satoripixeldungeon.ui.changelist.v0_7_X_Changes;
+import studio.baka.satoripixeldungeon.ui.changelist.vLuna_1_Changes;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.NinePatch;
 import com.watabou.noosa.ui.Component;
@@ -50,7 +50,7 @@ public class ChangesScene extends PixelScene {
 
         final ArrayList<ChangeInfo> changeInfos = new ArrayList<>();
 
-        v0_7_X_Changes.addAllChanges(changeInfos);
+        vLuna_1_Changes.addAllChanges(changeInfos);
 
         ScrollPane list = new ScrollPane(new Component()) {
 
