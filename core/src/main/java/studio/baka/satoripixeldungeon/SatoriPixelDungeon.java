@@ -95,6 +95,11 @@ public class SatoriPixelDungeon extends Game {
 		super.create();
 
 		updateSystemUI();
+
+		// developer mode (debug builds): all characters/badges unlocked right from startup
+		if (com.watabou.utils.DeviceCompat.isDebug()) {
+			Badges.unlockAll();
+		}
 		
 		Music.INSTANCE.enable( SPDSettings.music() );
 		Music.INSTANCE.volume( SPDSettings.musicVol()/10f );
