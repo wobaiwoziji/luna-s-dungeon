@@ -30,6 +30,8 @@ public class HeroSprite extends CharSprite {
     private Animation read;
 
     private Image heroShadow;
+    private boolean mageFacingLeft;
+    private boolean mageTextureInit;
 
     public HeroSprite() {
         super();
@@ -122,6 +124,37 @@ public class HeroSprite extends CharSprite {
             play(fly);
         }
         Camera.main.panFollow(this, 20f);
+    }
+
+    private boolean isMage() {
+        return Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.MAGE;
+    }
+
+    @Override
+    public boolean facingLeft() {
+        return isMage() ? mageFacingLeft : flipHorizontal;
+    }
+
+    @Override
+    public void turnTo(int from, int to) {
+        if (!isMage()) {
+            super.turnTo(from, to);
+            return;
+        }
+        int fx = from % Dungeon.level.width();
+        int tx = to % Dungeon.level.width();
+        boolean left = mageFacingLeft;
+        if (tx > fx) left = false;
+        else if (tx < fx) left = true;
+        if (!mageTextureInit || left != mageFacingLeft) {
+            mageFacingLeft = left;
+            mageTextureInit = true;
+            texture(left ? "mage_left.png" : "mage.png");
+            flipHorizontal = false;
+            if (curAnim != null) frame(curAnim.frames[curFrame]);
+        } else {
+            flipHorizontal = false;
+        }
     }
 
     @Override

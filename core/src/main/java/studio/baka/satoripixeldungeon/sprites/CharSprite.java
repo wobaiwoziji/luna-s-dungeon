@@ -230,6 +230,10 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
         zap(cell);
     }
 
+    public boolean facingLeft() {
+        return flipHorizontal;
+    }
+
     public void turnTo(int from, int to) {
         int fx = from % Dungeon.level.width();
         int tx = to % Dungeon.level.width();

@@ -33,7 +33,7 @@ public class HeroWeapon extends Image {
         super(texture);
         this.target = target;
         this.tipLen = tipLen;
-        dir = target.flipHorizontal ? -1f : 1f;
+        dir = target.facingLeft() ? -1f : 1f;
         origin.set(gripX, gripY);
         time = 0f;
         updatePose(0f);
