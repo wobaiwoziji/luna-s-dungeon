@@ -17,7 +17,8 @@ public class AboutScene extends PixelScene {
             "《露娜的地牢》\n" +
             "《战双帕弥什》主题像素地牢同人 Mod\n" +
             "基于 BBleae 的 Satori's Pixel Dungeon 1.7.4 改造\n" +
-            "角色、武器、美术、音乐与文本改动";
+            "角色、武器、美术、音乐与文本改动\n" +
+            "开发交流群：1091767355";
 
     private static final String LNK_SPD = "github.com/wobaiwoziji/luna-s-dungeon";
 
