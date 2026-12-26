@@ -136,6 +136,7 @@ public class Assets {
 	public static final String THEME			= "theme.ogg";
 	public static final String THEMEOFSATORI 	= "theme_luna.ogg";
 	public static final String TUNE				= "game.ogg";
+	public static final String BGM_STUDY		= "bgm_study.ogg";   // Luna's study (depth 0): LAMIA-part1
 	public static final String HAPPY			= "surface.ogg";
 	
 	public static final String SND_CLICK	= "snd_click.mp3";

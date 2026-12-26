@@ -101,7 +101,8 @@ public class GameScene extends PixelScene {
 
         Music.INSTANCE.enable(SPDSettings.music());
         Music.INSTANCE.volume(SPDSettings.musicVol() / 10f);
-        Music.INSTANCE.play(Assets.TUNE, true);
+        // Luna's study (depth 0) uses LAMIA-part1; dungeon floors use the normal tune
+        Music.INSTANCE.play(Dungeon.depth == 0 ? Assets.BGM_STUDY : Assets.TUNE, true);
 
         SPDSettings.lastClass(Dungeon.hero.heroClass.ordinal());
 
