@@ -96,8 +96,8 @@ public class SatoriPixelDungeon extends Game {
 
 		updateSystemUI();
 
-		// developer mode (debug builds): all characters/badges unlocked right from startup
-		if (com.watabou.utils.DeviceCompat.isDebug()) {
+		// developer mode: all characters/badges unlocked right from startup (see Badges.DEV_MODE)
+		if (Badges.DEV_MODE) {
 			Badges.unlockAll();
 		}
 		

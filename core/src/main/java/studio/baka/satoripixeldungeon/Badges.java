@@ -864,7 +864,10 @@ public class Badges {
 		}
 	}
 	
-	// dev helper: unlock every visible badge and persist it (guarded by DeviceCompat.isDebug at call sites)
+	// developer mode toggle: when true, every character/badge is unlocked automatically at startup
+	public static final boolean DEV_MODE = true;
+
+	// dev helper: unlock every visible badge and persist it
 	public static void unlockAll() {
 		loadGlobal();
 		for (Badge badge : Badge.values()) {
