@@ -10,7 +10,7 @@ import java.util.Arrays;
  * Alpha's signal orbs (red / blue / yellow), gained at random on every landed hit.
  *
  * <p>Stored left -> right with the newest orb appended at the right end; the row is anchored to
- * the right edge, so as orbs pile up the row grows right-to-left. At most {@link #MAX_ORBS} are
+ * the left edge, so as orbs pile up the row grows left-to-right. At most {@link #MAX_ORBS} are
  * stored and at most {@link #MAX_VISIBLE} (the newest / rightmost ones) are rendered.
  *
  * <p>Groups are read right-to-left: every 3 orbs of the same colour form one signal group

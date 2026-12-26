@@ -10,7 +10,8 @@ import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
 
 /**
- * Alpha's signal orb row, drawn right above the toolbar and right-aligned.
+ * Alpha's signal orb row, drawn right above the toolbar and left-aligned: orbs stack from
+ * left to right with the newest appended at the right end.
  * Shows at most the newest 12 orbs (rightmost); a complete group of 3 same-colour orbs
  * (counted right-to-left, adjacency not required) is separated from other orbs/groups by a
  * small white dot.
@@ -22,7 +23,7 @@ public class SignalOrbBar extends Component {
     private static final int ORB = 14;
     private static final int GAP = 1;
     private static final int DOT_W = 5;
-    private static final int RIGHT_MARGIN = 3;
+    private static final int LEFT_MARGIN = 3;
     private static final int MAX = SignalOrbs.MAX_VISIBLE;
 
     private OrbButton[] orbs;
@@ -79,12 +80,7 @@ public class SignalOrbBar extends Component {
         int count = n - start;
         int[] group = SignalOrbs.groups();
 
-        float totalW = 0f;
-        for (int k = 0; k < count; k++) {
-            totalW += ORB;
-            if (k < count - 1) totalW += needsDot(group, start + k, start + k + 1) ? DOT_W : GAP;
-        }
-        float curX = Math.round(x + width - RIGHT_MARGIN - totalW);
+        float curX = Math.round(x + LEFT_MARGIN);
         float curY = Math.round(y + (HEIGHT - ORB) / 2f);
 
         for (int k = 0; k < MAX; k++) {
