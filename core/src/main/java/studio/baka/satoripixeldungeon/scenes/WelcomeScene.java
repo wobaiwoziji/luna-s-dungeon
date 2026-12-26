@@ -18,7 +18,8 @@ import com.watabou.utils.FileUtils;
 
 public class WelcomeScene extends PixelScene {
 
-    private static final int LATEST_UPDATE = SatoriPixelDungeon.v0_7_5;
+    // Luna's Pixel Dungeon: always show the update_intro/update_msg page (never the upstream patch-page text)
+    private static final int LATEST_UPDATE = 99999;
 
     @Override
     public void create() {
