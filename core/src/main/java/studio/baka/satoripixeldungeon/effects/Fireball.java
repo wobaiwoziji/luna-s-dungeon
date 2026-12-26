@@ -20,7 +20,8 @@ public class Fireball extends Component {
     private static final RectF FLAME1 = new RectF(0.50f, 0, 0.75f, 1);
     private static final RectF FLAME2 = new RectF(0.75f, 0, 1.00f, 1);
 
-    private static final int COLOR = 0xFF66FF;
+    // scarlet sparks (was magenta/green) to match the recoloured scarlet flame texture
+    private static final int COLOR = 0xFF3B2A;
 
     private Image bLight;
     private Image fLight;
@@ -84,7 +85,7 @@ public class Fireball extends Component {
 
         if (Random.Float() < Game.elapsed) {
             PixelParticle spark = (PixelParticle) sparks.recycle(PixelParticle.Shrinking.class);
-            spark.reset(x, y, ColorMath.random(COLOR, 0x66FF66), 2, Random.Float(0.5f, 1.0f));
+            spark.reset(x, y, ColorMath.random(COLOR, 0xA01412), 2, Random.Float(0.5f, 1.0f));
             spark.speed.set(
                     Random.Float(-40, +40),
                     Random.Float(-60, +20));
