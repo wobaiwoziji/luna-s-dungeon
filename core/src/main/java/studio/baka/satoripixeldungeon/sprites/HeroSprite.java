@@ -2,12 +2,16 @@ package studio.baka.satoripixeldungeon.sprites;
 
 import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
-import studio.baka.satoripixeldungeon.actors.Actor;
+import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.effects.HeroRing;
+import studio.baka.satoripixeldungeon.effects.HeroRingFx;
+import studio.baka.satoripixeldungeon.effects.HeroSlashFx;
+import studio.baka.satoripixeldungeon.effects.HeroThrustFx;
 import studio.baka.satoripixeldungeon.effects.HeroWeapon;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
+import studio.baka.satoripixeldungeon.tiles.DungeonTilemap;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Camera;
@@ -221,11 +225,34 @@ public class HeroSprite extends CharSprite {
 
     private void showGun(int cell) {
         if (Dungeon.hero.heroClass == HeroClass.MAGE) {
-            // 8-way aimed gun shot; hit flash only when the target tile holds an enemy
-            boolean hitEnemy = cell >= 0 && Dungeon.level != null && cell < Dungeon.level.length()
-                    && Actor.findChar(cell) != null;
-            HeroWeapon.showGun(this, "weapon_mage_gun.png", 5f, 9f, 40f, attackDirection(cell), hitEnemy ? cell : -1);
+            // 8-way aimed gun shot; the blood hit flash is spawned later only if the shot actually hits
+            HeroWeapon.showGun(this, "weapon_mage_gun.png", 5f, 9f, 40f, attackDirection(cell), -1);
         }
+    }
+
+    /** Melee attack landed: spawn the class-specific hit feedback at the enemy's tile. */
+    public void onAttackHit(Char enemy) {
+        if (enemy == null || Dungeon.level == null || Dungeon.hero == null) return;
+        PointF tc = DungeonTilemap.tileCenterToWorld(enemy.pos);
+        float aim = attackDirection(enemy.pos);
+        float screenDeg = enemy.pos % Dungeon.level.width() < Dungeon.hero.pos % Dungeon.level.width()
+                ? 180f - aim : aim;
+        if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
+            HeroSlashFx.impactCross(this, tc.x, tc.y - 2f, screenDeg);
+        } else if (Dungeon.hero.heroClass == HeroClass.MAGE) {
+            HeroSlashFx.impactBlunt(this, tc.x, tc.y - 2f);
+        } else if (Dungeon.hero.heroClass == HeroClass.ROGUE) {
+            HeroThrustFx.impact(this, tc.x, tc.y - 2f);
+        } else if (Dungeon.hero.heroClass == HeroClass.HUNTRESS) {
+            HeroRingFx.impact(this, tc.x, tc.y - 6f);
+        }
+    }
+
+    /** MAGE gun shot landed on an enemy (wand damage / thrown weapon hit): blood splash on its tile. */
+    public void onGunHit(Char enemy) {
+        if (enemy == null || Dungeon.level == null || Dungeon.hero == null) return;
+        PointF tc = DungeonTilemap.tileCenterToWorld(enemy.pos);
+        HeroThrustFx.impact(this, tc.x, tc.y - 2f);
     }
 
     private float attackDirection(int cell) {
@@ -246,25 +273,23 @@ public class HeroSprite extends CharSprite {
     }
 
     private void showWeapon(int cell) {
-        // hit feedback flashes only appear when the target tile actually contains an enemy
-        boolean hitEnemy = cell >= 0 && Dungeon.level != null && cell < Dungeon.level.length()
-                && Actor.findChar(cell) != null;
-        int hitCell = hitEnemy ? cell : -1;
+        // attack animation only; hit feedback is spawned from onAttackHit() once the hit roll succeeds
+        // (so an evaded attack shows no impact effect)
         if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
-            // Alpha's red sword: 8-way directed slash arc + slash hit flash at the target tile
-            HeroWeapon.showDirected(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f, attackDirection(cell), hitCell);
+            // Alpha's red sword: 8-way directed slash arc
+            HeroWeapon.showDirected(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f, attackDirection(cell), -1);
         } else if (Dungeon.hero.heroClass == HeroClass.MAGE) {
-            // Roland's gun-blade: 8-way directed slash arc + crescent hit flash when an enemy is hit
+            // Roland's gun-blade: 8-way directed slash arc
             HeroWeapon.showDirected(this, "weapon_mage.png", 15.5f, 5.5f, 31f, MAGE_HAND_PATH,
-                    attackDirection(cell), hitCell);
+                    attackDirection(cell), -1);
         } else if (Dungeon.hero.heroClass == HeroClass.ROGUE) {
             // spear artwork from the user's picture, pre-scaled to 100x13 and drawn at 0.7 (~70px long)
             // (runtime minification of the 1622x203 source made the weapon vanish due to sparse sampling)
             // grip further along the shaft so the spear sits well back and looks shorter in reach
-            HeroWeapon.showThrust(this, "weapon_rogue.png", 38f, 9f, 43f, 0.7f, attackDirection(cell), hitCell);
+            HeroWeapon.showThrust(this, "weapon_rogue.png", 38f, 9f, 43f, 0.7f, attackDirection(cell), -1);
         } else if (Dungeon.hero.heroClass == HeroClass.HUNTRESS) {
             // spiked ring weapon: spins at the target tile instead of being held in hand
-            HeroRing.show(this, cell, hitEnemy);
+            HeroRing.show(this, cell);
         }
     }
 

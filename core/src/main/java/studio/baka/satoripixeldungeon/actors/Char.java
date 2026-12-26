@@ -7,6 +7,7 @@ import studio.baka.satoripixeldungeon.actors.blobs.Electricity;
 import studio.baka.satoripixeldungeon.actors.blobs.ToxicGas;
 import studio.baka.satoripixeldungeon.actors.buffs.*;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
+import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.HeroSubClass;
 import studio.baka.satoripixeldungeon.items.BrokenSeal;
 import studio.baka.satoripixeldungeon.items.armor.glyphs.AntiMagic;
@@ -16,6 +17,7 @@ import studio.baka.satoripixeldungeon.items.rings.RingOfElements;
 import studio.baka.satoripixeldungeon.items.scrolls.ScrollOfRetribution;
 import studio.baka.satoripixeldungeon.items.scrolls.exotic.ScrollOfPsionicBlast;
 import studio.baka.satoripixeldungeon.items.stones.StoneOfAggression;
+import studio.baka.satoripixeldungeon.items.wands.Wand;
 import studio.baka.satoripixeldungeon.items.wands.WandOfFireblast;
 import studio.baka.satoripixeldungeon.items.wands.WandOfLightning;
 import studio.baka.satoripixeldungeon.items.weapon.enchantments.Blazing;
@@ -29,6 +31,7 @@ import studio.baka.satoripixeldungeon.levels.features.Door;
 import studio.baka.satoripixeldungeon.levels.traps.GrimTrap;
 import studio.baka.satoripixeldungeon.messages.Messages;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
+import studio.baka.satoripixeldungeon.sprites.HeroSprite;
 import studio.baka.satoripixeldungeon.utils.GLog;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.audio.Sample;
@@ -367,6 +370,13 @@ public abstract class Char extends Actor {
         }
         shielded -= dmg;
         HP -= dmg;
+
+        // MAGE gun hit feedback: only when a wand actually damages an enemy
+        if (src instanceof Wand && this != Dungeon.hero && Dungeon.hero != null
+                && Dungeon.hero.heroClass == HeroClass.MAGE
+                && Dungeon.hero.sprite instanceof HeroSprite) {
+            ((HeroSprite) Dungeon.hero.sprite).onGunHit(this);
+        }
 
         if (sprite != null) {
             sprite.showStatus(HP > HT / 2 ?

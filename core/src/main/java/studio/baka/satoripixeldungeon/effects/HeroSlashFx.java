@@ -146,7 +146,7 @@ public class HeroSlashFx {
         add(target, im);
 
         // silver-white and crimson sparks flung from the crossing point
-        int[] colors = {0xFFFFFF, 0xE6F2FC, 0xC4DAEC, 0xF03030, 0x9A0C16};
+        int[] colors = {0xFFFFFF, 0xE6F2FC, 0xC4DAEC, 0xF03038, 0xE0262C, 0xC4141C, 0x9A0C16};
         int count = 8;
         for (int i = 0; i < count; i++) {
             float ang = (float) (Math.PI * 2 * i / count + Random.Float(-0.35f, 0.35f));
@@ -157,6 +157,17 @@ public class HeroSlashFx {
             int color = colors[Random.Int(colors.length)];
             add(target, new HeroTipSpark(cx + Random.Float(-3f, 3f), cy + Random.Float(-3f, 3f),
                     vx, vy, life, color));
+        }
+        // extra crimson blood droplets flung off the cut with a little downward pull
+        int[] blood = {0xF03038, 0xE0262C, 0xC4141C, 0x9A0C16, 0x7E0A12};
+        for (int i = 0; i < 5; i++) {
+            float ang = (float) (Math.PI * 2 * i / 5 + Random.Float(-0.5f, 0.5f));
+            float speed = Random.Float(34f, 82f);
+            float vx = (float) Math.cos(ang) * speed;
+            float vy = (float) Math.sin(ang) * speed + 14f;
+            float life = Random.Float(0.18f, 0.30f);
+            add(target, new HeroTipSpark(cx + Random.Float(-4f, 4f), cy + Random.Float(-4f, 4f),
+                    vx, vy, life, blood[Random.Int(blood.length)]));
         }
     }
 }

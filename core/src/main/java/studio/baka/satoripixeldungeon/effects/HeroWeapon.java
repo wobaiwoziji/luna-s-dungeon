@@ -302,11 +302,6 @@ public class HeroWeapon extends Image {
         } else if (p < 0.18f) {
             hasLastTip = false;
         }
-        // impact star at the target tile when the thrust reaches full reach
-        if (!impactSpawned && p >= 0.42f && (impactX != 0f || impactY != 0f)) {
-            impactSpawned = true;
-            HeroThrustFx.impact(target, impactX, impactY - 2f);
-        }
     }
 
     @Override
@@ -325,14 +320,7 @@ public class HeroWeapon extends Image {
             thrustFx(p);
             return;
         }
-        if (style == STYLE_RECOIL) {
-            // gun shot hit feedback: blood splatter at the target tile when the shot lands on an enemy
-            if (!impactSpawned && p >= 0.14f && (impactX != 0f || impactY != 0f)) {
-                impactSpawned = true;
-                HeroThrustFx.impact(target, impactX, impactY - 2f);
-            }
-            return;
-        }
+        if (style == STYLE_RECOIL) return;
         if (style != STYLE_SWING) return;
         if (p >= SWING_START && p <= SWING_END) {
             if (!hasLastTip) {
@@ -347,16 +335,6 @@ public class HeroWeapon extends Image {
             }
         } else if (p < SWING_START) {
             hasLastTip = false;
-        }
-        // melee slash hit feedback at the target tile around the strike frame
-        if (!impactSpawned && p >= 0.46f && (impactX != 0f || impactY != 0f)) {
-            impactSpawned = true;
-            if (mageBlade) {
-                HeroSlashFx.impactBlunt(target, impactX, impactY - 2f);
-            } else {
-                // Alpha: crossed silver-white double slash with crimson core
-                HeroSlashFx.impactCross(target, impactX, impactY - 2f, slashScreenDeg);
-            }
         }
     }
 

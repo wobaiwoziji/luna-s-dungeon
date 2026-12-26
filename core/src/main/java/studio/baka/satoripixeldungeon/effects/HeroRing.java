@@ -23,19 +23,14 @@ public class HeroRing extends Image {
 
     private final Image backHalf;
     private final float cx, cy;
-    private final boolean hitEnemy;
-    private final CharSprite owner;
-    private boolean impactSpawned;
     private float time;
     private int lastFrame = -1;
 
-    public HeroRing(int cell, boolean hitEnemy, CharSprite owner) {
+    public HeroRing(int cell) {
         super("ring_huntress.png");
         PointF c = DungeonTilemap.tileCenterToWorld(cell);
         cx = c.x;
         cy = c.y - 6f; // raise the ring a few pixels so it wraps the enemy's body, not its feet
-        this.hitEnemy = hitEnemy;
-        this.owner = owner;
         origin.set(0f, 0f);
         // this image = lower half (rows 16..31 of each 32x32 frame)
         frame(0, HALF, CELL, HALF);
@@ -57,11 +52,6 @@ public class HeroRing extends Image {
             return;
         }
         float p = time / DURATION;
-        // hit feedback for Luna: crimson-white halo burst on the enemy as the ring completes its spin
-        if (hitEnemy && !impactSpawned && p >= 0.5f) {
-            impactSpawned = true;
-            HeroRingFx.impact(owner, cx, cy);
-        }
         int f = Math.min(FRAMES - 1, (int) (p * FRAMES));
         if (f != lastFrame) {
             lastFrame = f;
@@ -88,9 +78,9 @@ public class HeroRing extends Image {
         backHalf.y = top;
     }
 
-    public static void show(CharSprite target, int cell, boolean hitEnemy) {
+    public static void show(CharSprite target, int cell) {
         if (target == null || target.parent == null) return;
-        HeroRing r = new HeroRing(cell, hitEnemy, target);
+        HeroRing r = new HeroRing(cell);
         // upper half behind all mobs (and therefore behind the enemy)
         // upper half goes to the floor-level layer so it stays behind enemies (hero lives above mobs now)
         if (GameScene.shadowLayer != null) {
