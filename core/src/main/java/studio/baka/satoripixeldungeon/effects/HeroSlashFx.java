@@ -66,16 +66,17 @@ public class HeroSlashFx {
         }
     }
 
-    /** Roland's gun-blade melee hit: crossed silver-white double slash (X) with a crimson core. */
-    public static void impactMage(final CharSprite target, final float cx, final float cy, float screenDeg) {
-        int idx = (Math.round(screenDeg / 45f) % 8 + 8) % 8;
-        final int frameIdx = idx;
-        Image im = new Image("slash_hit_mage.png") {
-            private static final float MAX_LIFE = 0.22f;
+    /**
+     * Roland's gun-blade melee hit: blunt impact feedback (shockwave ring, thick square-ended
+     * impact cross, debris/dust chunks) - deliberately different from Alpha's cutting slash.
+     */
+    public static void impactBlunt(final CharSprite target, final float cx, final float cy) {
+        // crisp pixel shock impact: held opaque briefly, then quick fade (1:1 scale, no rotation)
+        Image im = new Image("impact_blunt.png") {
+            private static final float MAX_LIFE = 0.24f;
             private float life = 0f;
 
             {
-                frame(frameIdx * 24, 0, 24, 24);
                 origin.set(width / 2f, height / 2f);
                 x = cx - origin.x;
                 y = cy - origin.y;
@@ -96,17 +97,17 @@ public class HeroSlashFx {
         };
         add(target, im);
 
-        // silver-white and crimson sparks flung from the crossing point
-        int[] colors = {0xFFFFFF, 0xE6F2FC, 0xC4DAEC, 0xF03030, 0x9A0C16};
-        int count = 8;
+        // slow heavy thud particles: grey/silver dust & debris chunks flying outward
+        int[] colors = {0xFFFFFF, 0xDCE4EE, 0xB0BECA, 0x7E8A9A, 0x565E6E};
+        int count = 9;
         for (int i = 0; i < count; i++) {
-            float ang = (float) (Math.PI * 2 * i / count + Random.Float(-0.35f, 0.35f));
-            float speed = Random.Float(28f, 78f);
+            float ang = (float) (Math.PI * 2 * i / count + Random.Float(-0.3f, 0.3f));
+            float speed = Random.Float(18f, 52f);   // slower than blade sparks -> heavy blunt feel
             float vx = (float) Math.cos(ang) * speed;
             float vy = (float) Math.sin(ang) * speed;
-            float life = Random.Float(0.14f, 0.26f);
+            float life = Random.Float(0.18f, 0.32f);
             int color = colors[Random.Int(colors.length)];
-            add(target, new HeroTipSpark(cx + Random.Float(-3f, 3f), cy + Random.Float(-3f, 3f),
+            add(target, new HeroTipSpark(cx + Random.Float(-4f, 4f), cy + Random.Float(-4f, 4f),
                     vx, vy, life, color));
         }
     }

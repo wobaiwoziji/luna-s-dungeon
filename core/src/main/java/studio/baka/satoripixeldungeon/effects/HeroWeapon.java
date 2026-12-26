@@ -352,7 +352,7 @@ public class HeroWeapon extends Image {
         if (!impactSpawned && p >= 0.46f && (impactX != 0f || impactY != 0f)) {
             impactSpawned = true;
             if (mageBlade) {
-                HeroSlashFx.impactMage(target, impactX, impactY - 2f, slashScreenDeg);
+                HeroSlashFx.impactBlunt(target, impactX, impactY - 2f);
             } else {
                 HeroSlashFx.impact(target, impactX, impactY - 2f, slashScreenDeg);
             }
