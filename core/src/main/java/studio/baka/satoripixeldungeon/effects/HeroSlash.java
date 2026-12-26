@@ -6,53 +6,53 @@ import com.watabou.utils.PointF;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
 
 /**
- * Thin white crescent slash emitted from the sword tip during the swing.
- * The crescent orbits the grip point with the same angle curve as HeroWeapon,
- * so it appears at the top and sweeps down to the bottom following the blade.
- * Texture: slash_white.png (28x28; arc centre at ARC_CX/ARC_CY, arc opens left).
+ * Thin white crescent that traces the sword tip's swing path.
+ * slash_white.png holds 4 frames of 48x48: the arc grows from a short segment
+ * at the start of the sweep (-130 deg, top) until the full crescent is drawn
+ * at the end of the swing (+50 deg, bottom). Pivot = grip point.
  */
 public class HeroSlash extends Image {
 
-    // must match HeroWeapon's timing so the crescent tracks the blade
-    private static final float TOTAL = 0.33f;
-    private static final float SWING_START = 0.20f;
-    private static final float SWING_END = 0.52f;
-    private static final float FADE_END = 0.68f;
+    private static final float TOTAL = 0.33f;        // same as HeroWeapon
+    private static final float SWING_START = 0.20f;  // windup ends / swing starts
+    private static final float SWING_END = 0.52f;    // swing ends
+    private static final float FADE_END = 0.70f;
 
-    private static final float ARC_CX = 7.5f;
-    private static final float ARC_CY = 14f;
+    private static final int FRAME = 48;
+    private static final float CENTER = 24f;
+    private static final int FRAMES = 4;
 
     private final CharSprite target;
     private final float dir;
     private float time;
+    private int lastFrame = -1;
 
     public HeroSlash(CharSprite target) {
         super("slash_white.png");
         this.target = target;
         dir = target.flipHorizontal ? -1f : 1f;
-        origin.set(ARC_CX, ARC_CY);
+        flipHorizontal = dir < 0;
         alpha(0f);
         time = 0f;
-        follow(0f);
+        frame(0, 0, FRAME, FRAME);
+        lastFrame = 0;
+        follow();
     }
 
-    private void follow(float p) {
+    private void follow() {
         if (target == null) return;
         PointF c = target.center();
         float handX = c.x + dir * 5f;
         float handY = c.y + 5.5f;
-        x = handX - ARC_CX;
-        y = handY - ARC_CY;
-        float deg;
-        if (p < SWING_START) {
-            deg = -110f - (p / SWING_START) * 20f;
-        } else if (p < SWING_END) {
-            deg = -130f + ((p - SWING_START) / (SWING_END - SWING_START)) * 180f;
-        } else {
-            deg = 50f + Math.min(1f, (p - SWING_END) / (SWING_END - SWING_START)) * 20f;
+        x = handX - CENTER;
+        y = handY - CENTER;
+    }
+
+    private void setFrame(int f) {
+        if (f != lastFrame) {
+            frame(f * FRAME, 0, FRAME, FRAME);
+            lastFrame = f;
         }
-        if (dir < 0) deg = 180f - deg;
-        angle = deg;
     }
 
     @Override
@@ -65,12 +65,17 @@ public class HeroSlash extends Image {
             killAndErase();
             return;
         }
-        follow(p);
+        follow();
         if (p < SWING_START) {
             alpha(0f);
-        } else if (p < SWING_END) {
+            return;
+        }
+        if (p < SWING_END) {
+            float q = (p - SWING_START) / (SWING_END - SWING_START);
+            setFrame(Math.min(FRAMES - 1, (int) (q * FRAMES)));
             alpha(1f);
         } else {
+            setFrame(FRAMES - 1);
             alpha(1f - (p - SWING_END) / (FADE_END - SWING_END));
         }
     }
