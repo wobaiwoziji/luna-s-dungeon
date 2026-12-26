@@ -33,6 +33,10 @@ public class HeroWeapon extends Image {
     public static final int STYLE_RECOIL = 1;
     public static final int STYLE_THRUST = 2;
     private final int style;
+    // true: blade texture needs a vertical edge flip when facing right (mage sword);
+    // false: texture is already oriented correctly for the right-facing swing (warrior blade) and
+    //        the left-facing swing is a horizontal mirror of it
+    private final boolean verticalEdgeFlip;
     // thrust direction as a right-facing screen angle: 0 = right, -45 = up-right, +45 = down-right,
     // -135 = up-left, +135 = down-left (computed from hero -> target cell in HeroSprite)
     private final float thrustDeg;
@@ -51,6 +55,7 @@ public class HeroWeapon extends Image {
         this.thrustDeg = thrustDeg;
         if (drawScale != 1f) scale.set(drawScale);
         dir = target.facingLeft() ? -1f : 1f;
+        verticalEdgeFlip = !texture.equals("weapon_warrior.png");
         if (style == STYLE_RECOIL || style == STYLE_THRUST) {
             // gun points right in its texture: mirror it horizontally when facing left
             if (dir < 0) {
@@ -60,14 +65,26 @@ public class HeroWeapon extends Image {
             } else {
                 origin.set(gripX, gripY);
             }
-        } else if (dir > 0) {
-            // facing right: flip the blade across its own long axis so the cutting edge leads
-            // the swing (the left-facing swing, which rotates the texture by 180-deg, is the reference)
-            flipVertical = true;
-            frame(frame());
-            origin.set(gripX, height - gripY);
+        } else if (verticalEdgeFlip) {
+            if (dir > 0) {
+                // facing right: flip the blade across its own long axis so the cutting edge leads
+                // the swing (the left-facing swing, which rotates the texture by 180-deg, is the reference)
+                flipVertical = true;
+                frame(frame());
+                origin.set(gripX, height - gripY);
+            } else {
+                origin.set(gripX, gripY);
+            }
         } else {
-            origin.set(gripX, gripY);
+            // warrior blade: the texture is already oriented for a right-facing swing;
+            // mirror it horizontally for left-facing so the cutting edge stays identical
+            if (dir < 0) {
+                flipHorizontal = true;
+                frame(frame());
+                origin.set(width - gripX, gripY);
+            } else {
+                origin.set(gripX, gripY);
+            }
         }
         time = 0f;
         updatePose(0f);
@@ -160,13 +177,16 @@ public class HeroWeapon extends Image {
         } else {
             deg = 50f + ((p - 0.52f) / 0.48f) * 25f;               // settle: 50 -> 75
         }
+        float swingDeg = deg; // original right-facing swing angle for tip tracking
         if (dir < 0) {
-            deg = 180f - deg;                                      // mirror for left-facing
+            // vertical-flip weapons use a 180-deg rotation for left-facing; horizontally
+            // mirrored weapons simply negate the rotation angle
+            deg = verticalEdgeFlip ? 180f - deg : -deg;
         }
         angle = deg;
         // blade tip position (image rotates around the grip origin)
-        float rad = (float) Math.toRadians(deg);
-        tipX = handX + (float) Math.cos(rad) * tipLen;
+        float rad = (float) Math.toRadians(swingDeg);
+        tipX = handX + dir * (float) Math.cos(rad) * tipLen;
         tipY = handY + (float) Math.sin(rad) * tipLen;
     }
 
