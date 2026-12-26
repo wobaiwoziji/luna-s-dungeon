@@ -249,10 +249,10 @@ public class HeroWeapon extends Image {
         float dxDir = dir * fx, dyDir = fy;
         float screenDeg = dir > 0 ? thrustDeg : 180f - thrustDeg;
 
-        // speed line flashes as the lunge starts, anchored just behind the spear tip
-        if (!streakSpawned && p >= 0.17f) {
+        // V-shaped air-split wedge flashes as the lunge starts, apex just ahead of the spear tip
+        if (!streakSpawned && p >= 0.16f) {
             streakSpawned = true;
-            HeroThrustFx.streak(target, tipX - dxDir * 14f, tipY - dyDir * 14f, screenDeg);
+            HeroThrustFx.streak(target, tipX + dxDir * 6f, tipY + dyDir * 6f, screenDeg);
         }
         // afterimages left behind during the lunge
         if (!ghost1Spawned && p >= 0.20f) {

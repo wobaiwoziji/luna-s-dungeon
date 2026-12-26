@@ -59,18 +59,19 @@ public class HeroThrustFx {
 
     /** Fast cyan speed line starting near the spear tip and shooting forward along the thrust direction. */
     public static void streak(final CharSprite target, final float anchorX, final float anchorY, final float screenDeg) {
+        // V-shaped air-split wedge (apex at the right edge of the texture, local (width-2, height/2)):
+        // its apex sits just ahead of the spear tip and stabs forward along the thrust direction.
         Image s = new Image("thrust_streak.png") {
-            private static final float MAX_LIFE = 0.16f;
+            private static final float MAX_LIFE = 0.20f;
             private float life = 0f;
             private final float rad = (float) Math.toRadians(screenDeg);
 
             {
-                origin.set(0f, height / 2f);
+                origin.set(width - 2f, height / 2f);
                 angle = screenDeg;
-                // razor needle: its point reaches just ahead of the spear tip and shoots forward
-                x = anchorX - 14f * (float) Math.cos(rad);
-                y = anchorY - 14f * (float) Math.sin(rad) - height / 2f;
-                scale.set(0.85f, 1f);
+                x = anchorX - origin.x;
+                y = anchorY - origin.y;
+                scale.set(1f);
                 alpha(1f);
             }
 
@@ -83,12 +84,11 @@ public class HeroThrustFx {
                     return;
                 }
                 float k = life / MAX_LIFE;
-                // stab forward fast, stay pixel-crisp (normal blending, 1:1 vertical scale)
-                float speed = 150f * (1f - 0.4f * k);
+                // stab forward fast, stay pixel-crisp (normal blending, 1:1 scale)
+                float speed = 120f * (1f - 0.45f * k);
                 x += (float) Math.cos(rad) * speed * Game.elapsed;
                 y += (float) Math.sin(rad) * speed * Game.elapsed;
-                scale.set(0.85f + 0.35f * Math.min(1f, k * 2.2f), 1f);
-                alpha(k < 0.5f ? 1f : (1f - k) / 0.5f);
+                alpha(k < 0.55f ? 1f : (1f - k) / 0.45f);
             }
         };
         add(target, s);
