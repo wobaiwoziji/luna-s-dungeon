@@ -70,7 +70,8 @@ public class FoliaTitleBackground extends Component {
         super.layout();
         veil.x = x;
         veil.y = y;
-        veil.scale.set(width, height);
+        // Image.scale multiplies the texture size, so convert the target size to scale factors
+        veil.scale.set(width / veil.width, height / veil.height);
         // start lines distributed across the current size
         for (int i = 0; i < LINE_COUNT; i++) {
             lineY[i] = Random.Float(0f, height + lineLen[i]);
