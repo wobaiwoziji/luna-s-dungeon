@@ -4,10 +4,13 @@
   - `docs/LUNA_MOD_DESIGN.md`（总设计/改动对照/构建命令）
   - `docs/superpowers/specs/2026-12-27-blue-orb-boost-design.md`（蓝球强化设计）
 - **信号球系统已完成**（`actors/hero/SignalOrbs.java`、`ui/SignalOrbBar.java`、`actors/buffs/SignalBoost.java`），
-  规则：命中随机得红/蓝/黄球；物品栏上方一排、**右对齐、从右往左堆积**；最多存 20、显示 12；
+  规则：命中随机得红/蓝/黄球；物品栏上方一排、**右对齐、从右往左堆积（新球加在右端，旧球左移）**；最多存 20、显示 12；
   同色每 3 个一组（按颜色、不要求相邻、从右往左分组）；组与其它球之间白点分隔；点击消 1 个或整组 3 个；
   蓝球 1/2/3 个触发 SignalBoost（保留）。
   **不要重新设计这套系统**，只做用户要求的定点修改；改之前先读代码顶部中文注释。
+- **读注释 + 写注释是硬性要求**：每次改动前先读相关文件顶部中文注释和 `docs/LUNA_MOD_DESIGN.md` 对应章节；
+  改动后同步更新受影响文件的注释（规则/数值/入口/怎么改）以及 `docs/LUNA_MOD_DESIGN.md`（行为或数值变化时），
+  再 commit，确保下一轮会话能直接看懂、不重复设计。
 - 受击反馈特效**只在真实命中时触发**（`Hero.onAttackComplete()` 命中后 → `HeroSprite.onAttackHit()`），
   敌人闪避不触发；不要在攻击动画 `showWeapon()` 里按格子是否有敌人生成命中特效。
 - 美术/贴图生成脚本在 `D:\temp\luna-art\make_*.py`（不在仓库内），改贴图先改脚本再重新生成到
