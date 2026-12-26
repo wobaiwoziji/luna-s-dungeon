@@ -16,6 +16,22 @@ public class vLuna_1_Changes {
         changes.hardlight(Window.TITLE_COLOR);
         changeInfos.add(changes);
 
+        changes = new ChangeInfo("来路与致谢", false, null);
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes.addButton(new ChangeButton(Icons.get(Icons.INFO), "我们基于什么改动",
+                "_-_《露娜的地牢》（Luna's Pixel Dungeon）是以《战双帕弥什》为主题的同人像素地牢 Mod\n" +
+                "_-_直接基于 BBleae 的 Satori's Pixel Dungeon 1.7.4 改造\n" +
+                "   https://github.com/BBleae/satori-pixel-dungeon\n" +
+                "_-_Satori's Pixel Dungeon 基于 00-Evan 的 Shattered Pixel Dungeon\n" +
+                "   https://github.com/00-Evan/shattered-pixel-dungeon\n" +
+                "_-_Shattered Pixel Dungeon 源自 Watabou 的 Pixel Dungeon\n" +
+                "_-_感谢以上原作者与开源社区，本 Mod 的修改与新增内容均在原许可下发布"));
+        changes.addButton(new ChangeButton(Icons.get(Icons.INFO), "本 Mod 仓库",
+                "_-_Luna's Pixel Dungeon 修改版仓库：\n" +
+                "   https://github.com/wobaiwoziji/luna-s-dungeon\n" +
+                "_-_角色、美术、武器与文本改动均在本仓库中持续更新"));
+
         changes = new ChangeInfo("v1.7.4-luna.1", false, null);
         changes.hardlight(Window.TITLE_COLOR);
         changeInfos.add(changes);
