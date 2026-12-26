@@ -10,20 +10,34 @@ import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
 
 /**
- * Alpha's signal orb row, drawn right above the toolbar and left-aligned: orbs stack from
- * left to right with the newest appended at the right end.
- * Shows at most the newest 12 orbs (rightmost); a complete group of 3 same-colour orbs
- * (counted right-to-left, adjacency not required) is separated from other orbs/groups by a
- * small white dot.
+ * 阿尔法的信号球横排 UI（数据与规则在 {@code actors.hero.SignalOrbs}）。
+ *
+ * <p>【布局与交互】
+ * <ul>
+ *   <li>位置：GameScene 中放在工具栏（物品栏）正上方，高度 {@link #HEIGHT}=18；仅 WARRIOR 存活时显示
+ *       （{@link #isActiveHero()}；GameScene.layoutTags 会为它把日志/标签上移同样高度）。</li>
+ *   <li>对齐：左对齐、从左往右堆积；新球在右端（SignalOrbs 末尾）。只显示最新/最右的
+ *       {@code SignalOrbs.MAX_VISIBLE}=12 个；最多存储 20 个。</li>
+ *   <li>分隔白点：按 SignalOrbs.groups() 的组号，相邻两球若“不同组且至少一个成组”就画 2×2 白点
+ *       （{@link #needsDot}），所以组与未成组球之间、组与组之间都有白点。</li>
+ *   <li>贴图：signal_orbs.png（44×14：红/蓝/黄 14×14 三帧 + 白点帧 (42,0,2,2)），
+ *       生成脚本 D:\temp\luna-art\make_signal_orbs.py。</li>
+ *   <li>点击：{@link OrbButton#onClick()} -> SignalOrbs.consumeAt(index) 返回消耗数量 ->
+ *       若点到蓝球则 SignalBoost.activate(hero, 数量)（蓝球强化：1/2/3 级，3 个还给二倍速）。</li>
+ *   <li>刷新：update() 每帧对比 SignalOrbs.revision()，变了就重新 layout；新球会有一个 0.16s 的放大脉冲。</li>
+ * </ul>
+ *
+ * <p>【怎么改】位置改 HEIGHT / 这里的 setRect（GameScene）；球大小改 ORB；间距改 GAP/DOT_W/LEFT_MARGIN；
+ * 分隔规则改 needsDot；点击效果改 OrbButton.onClick；颜色帧顺序与 SignalOrbs.RED/BLUE/YELLOW 对应。
  */
 public class SignalOrbBar extends Component {
 
     public static final int HEIGHT = 18;
 
-    private static final int ORB = 14;
-    private static final int GAP = 1;
-    private static final int DOT_W = 5;
-    private static final int LEFT_MARGIN = 3;
+    private static final int ORB = 14;          // 单个信号球像素尺寸
+    private static final int GAP = 1;           // 相邻球之间的间隙
+    private static final int DOT_W = 5;         // 白点分隔槽宽（2px 白点居中）
+    private static final int LEFT_MARGIN = 3;   // 整排距左边缘
     private static final int MAX = SignalOrbs.MAX_VISIBLE;
 
     private OrbButton[] orbs;
@@ -171,6 +185,8 @@ public class SignalOrbBar extends Component {
             if (orbIndex < 0 || orbIndex >= SignalOrbs.size()) return;
             int color = SignalOrbs.colorAt(orbIndex);
             int consumed = SignalOrbs.consumeAt(orbIndex);
+            // 蓝球：消耗数 1/2/3 -> SignalBoost 等级；3 个额外给 Adrenaline（见 SignalBoost.activate）
+            // 红/黄球目前仅消除，无额外效果；要加效果就在这里按 color 分支
             if (color == SignalOrbs.BLUE) SignalBoost.activate(Dungeon.hero, consumed);
             refresh();
         }

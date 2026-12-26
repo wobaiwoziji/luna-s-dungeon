@@ -8,11 +8,17 @@ import studio.baka.satoripixeldungeon.sprites.CharSprite;
 import studio.baka.satoripixeldungeon.tiles.DungeonTilemap;
 
 /**
- * Huntress weapon: a red/black spiked ring that spins at the target's tile during an attack.
- * ring_huntress.png is a strip of 16 pre-rotated 32x32 frames (one full turn).
- * The ring is split into two halves so the enemy appears to sit inside it:
- *   - upper half is drawn behind the mobs (under the enemy)
- *   - lower half (this Image) is drawn on weaponLayer above the enemy
+ * 露娜（HUNTRESS）的武器攻击动画：红黑环刃在目标格旋转，而不是握在手中。
+ *
+ * <p>素材 ring_huntress.png：16 帧预旋转 32×32 横条（一整圈），由 {@code HeroSprite.showWeapon} 在
+ * 每次近战攻击时调用 {@link #show} 播放，只负责“攻击动作”（命中/闪避都播放）。
+ * 命中反馈（向内切割螺旋）不在这里，见 {@code HeroSprite.onAttackHit} -> {@link HeroRingFx#impact}。
+ *
+ * <p>分两半绘制以让敌人看起来位于环内：
+ *   - 上半图（backHalf，行 0..15）加到 GameScene.shadowLayer（在敌人/角色之后）
+ *   - 下半图（this，行 16..31）加到 GameScene.weaponLayer（在墙和角色之上）
+ * 中心比格子中心高 6px（cy = tileCenter.y - 6）以套住敌人身体；DURATION=0.42s，16 帧完整转一圈。
+ * 若改成别的环刃贴图：保持 32×32 帧、水平排列；调旋转速度改 DURATION，调大小/淡出看 update() 的 s/alpha。
  */
 public class HeroRing extends Image {
 

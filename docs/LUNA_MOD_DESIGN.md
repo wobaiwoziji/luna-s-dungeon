@@ -1,0 +1,210 @@
+# 《露娜的地牢》（Luna's Pixel Dungeon）Mod 设计文档 / 开发交接
+
+> **新会话 / 改代码前必读。** 本仓库不是从零开始：下面的机制都已经设计并实现，**不要重新设计一套**，
+> 只按用户的新要求做定点修改。改之前先看对应文件里的中文注释和 `D:\temp\luna-art\make_*.py` 生成脚本。
+> 改完按第 6 节：重编 APK → 重启桌面 → git commit → 后台重试 push → 回复给完整路径。
+
+## 0. 快速信息
+
+- 仓库：`D:\mywork\luna-s-dungeon`（origin `https://github.com/wobaiwoziji/luna-s-dungeon.git`，公开）
+- 基底：Satori's Pixel Dungeon v1.7.4（Shattered Pixel Dungeon 分支）→ 战双帕弥什主题 mod
+- 显示标题：`Luna's Pixel Dungeon`；版本 `0.1`（`android/build.gradle` appVersionName=0.1、appVersionCode=386；
+  `DesktopLauncher` fallback `"0.1"` / 386）
+- 5 角色（顺序固定）：阿尔法 `WARRIOR`（红长剑）→ 罗兰 `MAGE`（枪刃 + 枪）→ 拉弥亚 `ROGUE`（长矛）→
+  露娜 `HUNTRESS`（红黑环刃）→ 灰鸦指挥官 `MAHOU_SHOUJO`（武器/特效暂未处理）
+- 开发者模式：`Badges.DEV_MODE = true`（`Badges.java`），`SatoriPixelDungeon` 启动时 `Badges.unlockAll()` 全解锁
+- 欢迎/更新页：`WelcomeScene.LATEST_UPDATE = 99999` 强制显示 `update_intro/update_msg`（v0.1 更新说明）
+- 贴图目录：`android/src/main/assets/`；美术/生成脚本与预览：`D:\temp\luna-art\`（不在仓库里）
+- 用户偏好：极简回复、先结论后路径；所有产物/下载放 D 盘；像素特效要小、细、锐利；**受击反馈只在命中时出现**；
+  武器图标/攻击特效不要重新抠图或丢失握把。
+
+## 1. 信号球系统（阿尔法 / WARRIOR）——已完成，勿重做
+
+代码：`actors/hero/SignalOrbs.java`（规则/数据/存档）、`ui/SignalOrbBar.java`（横排 UI + 点击）、
+`actors/buffs/SignalBoost.java`（蓝球强化）。设计规格：`docs/superpowers/specs/2026-12-27-blue-orb-boost-design.md`。
+
+### 1.1 用户原始设计（权威规则）
+
+- 阿尔法**攻击命中敌人**时，随机获得 1 个红 / 蓝 / 黄信号球（被闪避不获得、不加球）。
+- 信号球单独排成**一排，位于物品栏（工具栏）上方**、固定在屏幕底部。
+- 堆积方向按原始需求是**从右往左**堆积；**最多堆积 20 个，屏幕最多只显示 12 个**。
+- **每三个颜色相同的信号球为一组**（“相同”= 颜色相同，**不要求位置相邻**）。
+- **从右往左看**，每 3 个同色分一组：6 个同色 = 两组 3 个；4~5 个同色 = 一组 + 余 1~2 个不成组。
+- **一组信号球与其他信号球之间用小白点隔开**（组与组之间也隔开）。
+- 点击信号球可以消耗：点成组的球 → **直接消掉整组 3 个**；点未成组的球 → 消耗该球（现行蓝球例外见 1.2）。
+- 消除后剩余球按原顺序紧凑重排（不改变相对顺序）。
+
+### 1.2 当前代码实际行为（截至最新提交，改动前先核对 `git log`）
+
+- **对齐/堆积方向**：当前是**左对齐、从左往右堆积，新球加在右端**（`SignalOrbBar` 用 `LEFT_MARGIN`
+  从左算 `curX`；`SignalOrbs` 列表左→右，`ORBS.add` 到末尾）。这是提交 `6a92aed` 从初始的
+  “右对齐、从右往左”改过来的（提交 `eba08eb` 最初是右对齐从右往左）。**若用户要求恢复“从右往左 /
+  右对齐”，改 `SignalOrbBar.refresh()` 的起点即可：`curX = x + width - RIGHT_MARGIN - totalW`，
+  并逆序摆放（或改列表顺序）——先和用户确认方向再动。**
+- **显示窗口**：存储 20 个（满了 `gainRandom()` 返回 -1，不再获得）；仅渲染最新/最右的 12 个
+  （`start = max(0, n - 12)`，更早的左侧球不显示）。12 可被 3 整除，所以可见窗口内分组天然完整。
+- **分组**：`SignalOrbs.groups()` 从右(末尾)往左扫，每种颜色用 `pending[3][2]` 缓存前两个位置，
+  第 3 个到来时三个归为同一组；返回每个球组号（-1=未成组）。不要求相邻。
+- **点击消耗**（`SignalOrbs.consumeAt(index)` 返回消除数量）：
+  - 成组球 → 整组 3 个；
+  - 未成组**蓝球** → 一次消掉全部未成组蓝球（只能有 1 或 2 个），所以单击蓝球总计消耗 1/2/3 个；
+  - 未成组红/黄球 → 只消自己。
+- **蓝球效果（`SignalBoost`）**：`SignalOrbBar.OrbButton.onClick()` 在点到蓝球时调用
+  `SignalBoost.activate(hero, consumed)`：5 回合强化，等级=本次消耗数 1/2/3；强化期间阿尔法每次
+  **近战命中**额外 2 次 `enemy.damage(tier, hero)`（即 +2/4/6，`Hero.onAttackComplete` 命中块调用
+  `SignalBoost.onMeleeHit`）；一次消 3 个蓝球额外获得 `Adrenaline`（二倍速）5 回合。
+  重复触发刷新时长并替换等级。投掷不触发、未命中不触发、主伤害击杀后剩余附伤不再结算。
+- **红/黄球**：目前只有消除，无战斗效果（要加效果在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支，
+  可仿照 `SignalBoost` 新建 Buff）。
+- **UI**：`SignalOrbBar.HEIGHT=18`，放在 `GameScene` 工具栏正上方（`y = toolbar.top() - HEIGHT`，
+  仅 WARRIOR 存活时显示）；`GameScene.layoutTags()` 在 `SignalOrbBar.isActiveHero()` 时把日志/标签
+  上移同样高度。球 14×14，间隙 `GAP=1`，白点槽 `DOT_W=5`（2×2 白点居中），左边距 `LEFT_MARGIN=3`。
+  相邻两球满足 `needsDot = 组号不同 && 至少一个不是 -1` 时画白点。
+- **贴图**：`signal_orbs.png`（44×14：红/蓝/黄各 14×14 三帧 + 白点帧 `(42,0,2,2)`），
+  生成脚本 `D:\temp\luna-art\make_signal_orbs.py`；帧序 = `SignalOrbs.RED=0 / BLUE=1 / YELLOW=2`。
+- **刷新**：`SignalOrbs.revision()` 每次变化自增；`SignalOrbBar.update()` 轮询到变化即 `refresh()`；
+  新球有 0.16s 放大脉冲。
+- **获取钩子（命中才给）**：近战 `Hero.onAttackComplete()` 的 `if (hit && enemy != null)` 块；
+  投掷 `Hero.shoot()` 的 `if (hit)` 块；法杖伤害 `Char.damage()` 中 `src instanceof Wand` 分支。
+- **存档**：键 `signal_orbs`（`int[]` 颜色序列左→右），`Dungeon.saveGame` 调 `SignalOrbs.store`、
+  `loadGame` 调 `restore`（旧档无键自动清空）、`Dungeon.init()` 调 `reset()`。
+
+### 1.3 常见改动对照
+
+| 想改什么 | 改哪里 |
+|---|---|
+| 上限 20 / 显示 12 | `SignalOrbs.MAX_ORBS` / `SignalOrbs.MAX_VISIBLE`（同时看 `SignalOrbBar.MAX`） |
+| 获得概率/颜色权重 | `SignalOrbs.gainRandom()`（当前 `Random.Int(3)` 等概率） |
+| 分组规则（3 个一组、是否要求相邻） | `SignalOrbs.groups()` |
+| 点击消耗规则 | `SignalOrbs.consumeAt()` 与 `SignalOrbBar.OrbButton.onClick()` |
+| 蓝球强化数值/时长/次数 | `SignalBoost.DURATION`、`tier`、`onMeleeHit()` |
+| 白点规则 | `SignalOrbBar.needsDot()` |
+| 排的位置/大小/间距 | `SignalOrbBar.HEIGHT`、`ORB/GAP/DOT_W/LEFT_MARGIN`、`GameScene` 里 `signalOrbs.setRect`、`layoutTags()` 的 `barBottom` |
+| 球贴图/颜色 | 改 `D:\temp\luna-art\make_signal_orbs.py` 重新生成 `signal_orbs.png`（保持 3 帧 14×14 + 白点帧） |
+| 恢复“从右往左/右对齐” | 改 `SignalOrbBar.refresh()` 的 `curX` 与遍历顺序（先确认） |
+| 红/黄球效果 | 新建 Buff（仿 `SignalBoost`），在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支调用 |
+
+### 1.4 信号球提交历史（了解谁改过什么）
+
+- `eba08eb` 初始实现：右对齐、从右往左堆积；同色每 3 个一组（非相邻）；白点分隔；点击消 1 或整组 3。
+- `cebd959` / `4078b26` 蓝球强化 `SignalBoost`（用户在设计文档中确认的方案）+ 未成组蓝球一次清空。
+- `6a92aed` 改为左对齐、从左往右堆积、新球在右端（与初始“从右往左”相反）。
+
+## 2. 攻击动画与命中反馈（4 个已做角色）
+
+**核心原则：受击反馈特效只在真实命中时触发；敌人闪避（`Char.attack` 返回 false）时不触发任何受击特效。**
+攻击动画（武器挥动等）每次攻击都播放，命中特效单独在命中判定成功后生成。
+
+### 2.1 流程
+
+1. 近战：`Hero.actAttack` → `HeroSprite.attack(cell)` → `showWeapon(cell)` **只播武器动作**
+   （`HeroWeapon.showDirected/showThrust` 或 `HeroRing.show`）。
+2. 攻击帧播完：`CharSprite.onComplete(attack)` → `Hero.onAttackComplete()` → `boolean hit = attack(enemy)`
+   （内部 `Char.attack` 掷命中，闪避走 miss 分支返回 false）。
+3. 命中块 `if (hit && enemy != null)`（`Hero.java`）统一触发：
+   - `SignalOrbs.gainRandom()`（阿尔法，信号球）；
+   - `((HeroSprite) sprite).onAttackHit(enemy)`（各角色受击特效，**按 heroClass 分支**）；
+   - `SignalBoost.onMeleeHit(this, enemy)`（阿尔法蓝球强化附伤）。
+4. 远程/投掷：`HeroSprite.zap(cell)` → `showGun(cell)` 只播罗兰枪械 8 向瞄准后坐力动画；
+   命中血溅在真正命中后：法杖 → `Char.damage(dmg, src instanceof Wand)` 钩子 → `onGunHit`；
+   投掷 → `Hero.shoot()` 命中 → `onGunHit`（阿尔法投掷命中同样加球）。
+
+### 2.2 角色 → 攻击动作 / 命中反馈对照
+
+| 角色 | HeroClass | 近战动作（每次攻击） | 命中反馈（仅命中，`HeroSprite.onAttackHit`） | 贴图 | 生成脚本 (`D:\temp\luna-art\`) |
+|---|---|---|---|---|---|
+| 阿尔法 | `WARRIOR` | `weapon_warrior.png` 28×5，grip(6.5,2.5)，tip 21.5，8 向挥砍弧 + 刀尖火花 | `HeroSlashFx.impactCross`：银白交叉双斩 X + 猩红核心 + 血迹/2px 血滴 + 8 颗银白/红火花 + 5 颗暗红血滴粒子（重力 +14），8 方向选帧 | `slash_hit_mage.png`（24×24×8 帧，192×24） | `make_mage_slash_hit.py` |
+| 罗兰（近战） | `MAGE` | `weapon_mage.png` 48×12，grip(15.5,5.5)，tip 31，手部轨迹 `MAGE_HAND_PATH`，8 向 | `HeroSlashFx.impactBlunt`：钝击冲击波 4 段圆弧 + 方头粗十字 + 暖白中心 + 灰白碎块尘埃（慢速），贴图已叠血迹/血丝/20 血滴 | `impact_blunt.png` 31×31 | `make_blunt_hit.py` |
+| 罗兰（远程/投掷） | `MAGE` | `weapon_mage_gun.png` 46×12，grip(5,9)，tip 40，8 向瞄准后坐力（kick 2.2、抬枪 -12°），`HeroWeapon.STYLE_RECOIL` | `HeroSprite.onGunHit` → `HeroThrustFx.impact`：血色溅射 + 14 颗血滴粒子 | `thrust_impact.png` 32×32 | `make_thrust_fx.py` |
+| 拉弥亚 | `ROGUE` | `weapon_rogue.png` 100×13（原 1622×203 预缩小），scale 0.7，grip(38,9)，tip 43，8 向突刺（前刺 0.18~0.46）；V 型空气楔 `thrust_streak.png` 54×19 + 3 层冰蓝残影（0.15s）+ 冰蓝尖端火花 | `HeroThrustFx.impact`：血色溅射 `thrust_impact.png` + 14 颗血滴粒子（0.30s） | `thrust_streak.png`、`thrust_impact.png` | `make_thrust_fx.py` |
+| 露娜 | `HUNTRESS` | `ring_huntress.png` 16 帧 32×32（一整圈），在目标格旋转 0.42s，中心比格子中心高 6px；**上下分两半**：上半进 `shadowLayer`（敌后），下半进 `weaponLayer`（敌前） | `HeroRingFx.impact`：4 帧 31×31 向内切割螺旋（外→内收缩成中心闪光）+ 10 颗向心螺旋火花（0.26s） | `impact_ring.png`（4 帧 124×31） | `make_ring_hit.py` |
+| 灰鸦指挥官 | `MAHOU_SHOUJO` | 暂未做武器动作/特效（`showWeapon` 无分支） | 无 | — | — |
+
+旧版 `HeroSlashFx.impact`（`slash_hit.png` 月牙细斩）当前未被调用，保留备用。
+
+### 2.3 实现要点 / 怎么改
+
+- `HeroSprite.showWeapon(cell)`：按 heroClass 传贴图、grip、tipLen、handPath、方向给 `HeroWeapon`/`HeroRing`。
+  **不要在这里生成命中特效**。`HeroSprite.attackDirection(cell)` 返回“朝右等效屏幕角”
+  （右 0、右下 45、下 90、右上 -45、上 -90；左侧镜像为等效右向角），`HeroWeapon` 内部按
+  `facingLeft()` 做水平翻转/角度取负。`screenDeg = 目标在左 ? 180 - aim : aim`（用于 8 方向斩击选帧）。
+- `HeroSprite.onAttackHit(enemy)`：受击特效中心为 `DungeonTilemap.tileCenterToWorld(enemy.pos)`，
+  y 偏移：斩击/钝击/突刺/枪为 `-2f`，露娜环刃为 `-6f`。新增角色：在这里加 `else if` 分支；
+  新特效方法放到 `HeroSlashFx`/`HeroThrustFx`/`HeroRingFx`（统一 `add()` 到 `GameScene.weaponLayer`），
+  素材放 `assets/`，生成脚本放 `D:\temp\luna-art\`。
+- `HeroWeapon`：`STYLE_SWING`（挥砍弧 -110→-130→+50→+75 三段 + `aimDeg` 旋转 + 刀尖火花）、
+  `STYLE_RECOIL`（枪：`kick=2.2`、`tilt=-12`、节奏 0.12/0.78，沿 `aimDeg` 偏转）、
+  `STYLE_THRUST`（突刺：拉回 0.18、前刺 0.28、回收；`ghost/streak/冰蓝火花` 属于攻击动作，每次攻击都播）。
+  `DURATION=0.33s` 与攻击帧（5 帧 @15fps）对齐。`verticalEdgeFlip = !texture.equals("weapon_warrior.png")`
+  （只有阿尔法红剑不垂直翻转；罗兰枪刃垂直翻转，左向用 180°−角，其他水平镜像）。
+  改手感：改 `updatePose` 的角度/节奏/常量；改 `SPARK_SPACING` 改刀尖火花密度。
+- `HeroRing`：只负责旋转动画（16 帧），命中反馈已拆到 `HeroRingFx`，**不要**在 `HeroRing.update` 里再生成受击特效。
+- `HeroThrustFx.impact` 被拉弥亚近战与罗兰远程枪共用（血溅）；`ghost/streak` 只用于攻击动作。
+- 特效节奏：`HeroSlashFx.impactCross` MAX_LIFE 0.22s；`impactBlunt` 0.24s；`HeroThrustFx.impact` 0.30s；
+  `HeroRingFx.impact` 0.26s。粒子颜色/速度/数量都在对应方法里（`HeroTipSpark` 为方形像素粒子）。
+- 判定必须真实：不要用 `Actor.findChar(cell) != null` 代替命中判定（之前就是按“格子里有敌人”生成，导致闪避也出特效）。
+
+## 3. 图层（`scenes/GameScene.java`）
+
+绘制顺序（从下到上）：地面 tiles → 物品 heaps → `shadowLayer`（英雄影子、露娜环刃上半等）→ `mobs`（敌人）
+→ `raisedTerrain`（高草）→ `heroLayer`（主角，高于高草）→ `walls` / `customWalls` / `wallBlocking`
+（墙遮挡角色）→ `weaponLayer`（武器、斩击/受击特效、环刃下半，位于墙和角色之上）→ 其它 effects / UI。
+
+- 修复记录：`ca4e820` 把 `heroLayer` 提到 `walls` 之前，解决“第一角色图层高于墙”。
+- 露娜环刃上半从 `target.parent.addToBack` 改为进 `shadowLayer`（否则主角在其他敌人上方时上半环会跑到敌人前面）。
+- UI 层：`StatusPane` 顶部、`Toolbar` 底部（物品栏/快捷栏）、`SignalOrbBar` 紧贴 toolbar 上方；
+  `GameScene.layoutTags()` 负责 log/提示标签让位（`barBottom = SignalOrbBar.isActiveHero() ? HEIGHT : 0`）。
+
+## 4. 其它已完成的 mod 内容（简要索引）
+
+- **首页/菜单背景**：`ui/FoliaTitleBackground.java`（Title/Welcome/About/Badges/Changes/Rankings/Start/Surface 都用）：
+  `title_bg_luna.png`（`blue_moon_cover.jpg` 裁 (70,20,530,480)→780×780，模糊 4px）+ `title_bg_veil.png`
+  （暗灰 56%→黑 84% 渐变）+ `#2E3036` 灰黑竖线；慢速放大晃动，baseScale 1.32。
+  脚本：`make_title_bg_cover.py`、`make_veil_gradient.py`。
+- **标题**：`banners.png` 字母暗红、头像上撇号灰色 (154,152,158)/(122,120,127)、闪烁特效猩红；两侧火焰猩红（实色混合叠加两次）。脚本 `make_banner_red.py`、`make_apostrophe_dark.py`。火焰粒子 `effects/Fireball.java`（猩红 0xFF3B2A~0xA01412）。
+- **UI 配色**：`chrome.png` 暗灰框 + 红底；`Window.TITLE_COLOR=0xFFE6E4EA`、`SHPX_COLOR=0xFFC9C7CE`。
+- **BGM**：首页 `Assets.THEMEOFSATORI = "theme_luna.ogg"`（Blue Moon）；按层 `GameScene`：depth 0 `bgm_study.ogg`
+  (LAMIA-part1)，1–4 `bgm_sewers.ogg` (LAMIA-part2)，5 `bgm_boss1.ogg` (LAMIA-part3)，6+ `game.ogg`。
+- **文本**：`messages/actors/actors_zh.properties` 等已改为 PGR 五人设定与选人文本；剧情“古明地觉/觉的书房/觉小姐”
+  → “露娜/露娜小姐”；`AboutScene` 重写（含开发交流群 1091767355）；`vLuna_1_Changes.java` 为 v0.1 changelog（含来路/致谢）。
+  旧设定词（紫/恋/符卡/隙间/半灵/白楼剑/绯想之剑/赫卡提亚/八云紫等约 98 条）待用户指定批量替换，脚本 `D:\temp\luna-art\find_old_lore.py`、`export_texts.py`、`game_texts_old_lore.md`。
+- **武器物品图标**：`weapon_warrior/mage/rogue` 攻击图标改自 `items.png` 索引 96（红剑）/101（罗兰枪刃 X）/100（蓝矛）/98（红黑环），`assignItemRect` 16×16；脚本 `make_weapon_icons.py`。
+  贴图：`weapon_warrior.png`、`weapon_mage.png`、`weapon_mage_gun.png`、`weapon_rogue.png`、`ring_huntress.png`。
+- **5 角色初始**：`HeroClass.java` 各 `init*`；未做：第 5 角色武器/小图标（`MahoStaff` 现共用 `MAGES_STAFF` 图标可接受）。
+
+## 5. 资源 / 脚本清单（`D:\temp\luna-art\`）
+
+- 信号球：`make_signal_orbs.py` → `signal_orbs.png`，预览 `signal_orbs_preview.png`
+- 阿尔法命中：`make_mage_slash_hit.py` → `slash_hit_mage.png`，预览 `slash_hit_mage_preview.png`
+- 罗兰钝击：`make_blunt_hit.py` → `impact_blunt.png`，预览 `impact_blunt_preview.png`
+- 拉弥亚/枪远程：`make_thrust_fx.py` → `thrust_streak.png`、`thrust_impact.png`
+- 露娜：`make_ring_hit.py` → `impact_ring.png`，预览 `impact_ring_preview.png`；`make_ring_strip.py` → `ring_huntress.png`
+- 武器/枪/矛：`make_mage_weapons*.py`、`make_gun_sprite*.py`、`make_spear_*.py`、`make_weapons.py`
+- 标题/UI：`make_title_bg_cover.py`、`make_veil_gradient.py`、`make_banner_red.py`、`make_apostrophe_dark.py`、`make_chrome_red.py`
+- 会话笔记（历史）：`D:\temp\luna-art\SESSION_NOTES.md`
+
+## 6. 构建 / 运行 / 提交
+
+```powershell
+# 构建 APK
+$env:JAVA_HOME='D:\Tools\jdk8'; $env:GRADLE_USER_HOME='D:\caches\gradle';
+$env:ANDROID_HOME='D:\Android\sdk'; $env:ANDROID_SDK_ROOT='D:\Android\sdk'
+& D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :android:assembleDebug --console=plain --no-daemon
+# 产物：D:\mywork\luna-s-dungeon\android\build\outputs\apk\debug\android-debug.apk
+
+# 桌面实测：先杀旧窗口
+Get-Process java -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*Luna*' -or $_.MainWindowTitle -like '*Crash*' } | Stop-Process -Force
+Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop:runDebug --console=plain --no-daemon > D:\temp\luna-art\desktop_runN.log 2>&1"
+# 约 40s 后 Win32 SetWindowPos/SetForegroundWindow 置顶；日志在 D:\temp\luna-art\desktop_run*.log
+```
+
+- git 全路径 `C:\Program Files\Git\cmd\git.exe`；推送需 `GIT_TERMINAL_PROMPT=0` + 循环重试
+  （`-c http.lowSpeedLimit=0 -c http.lowSpeedTime=20`，5s 间隔最多 12 次；网络差时多试）。
+- 每次改完：重编 APK → 重启桌面 → `git add -A && git commit` → 后台重试 push → 回复极简并给完整路径。
+
+## 7. 待办 / 未定
+
+- 信号球：红/黄球效果未定；是否恢复“从右往左/右对齐”待用户确认（当前代码为左对齐从左往右）。
+- 第 5 角色灰鸦指挥官武器/特效/图标未做。
+- 剧情旧设定文本约 98 条待批量替换。
+- 信号球消耗后的通用技能效果（当前仅蓝球强化 `SignalBoost`）。

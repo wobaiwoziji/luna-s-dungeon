@@ -176,7 +176,7 @@ public class Dungeon {
 
 		quickslot.reset();
 		QuickSlotButton.reset();
-		SignalOrbs.reset();
+		SignalOrbs.reset();   // 新开一局清空阿尔法信号球（SignalOrbs 为静态状态，需在 init 重置）
 		
 		depth = -1;
 		gold = 0;
@@ -500,7 +500,7 @@ public class Dungeon {
 			}
 
 			quickslot.storePlaceholders( bundle );
-			SignalOrbs.store( bundle );
+			SignalOrbs.store( bundle );   // 信号球序列写入存档（键 signal_orbs，int[] 颜色）
 
 			Bundle limDrops = new Bundle();
 			LimitedDrops.store( limDrops );
@@ -594,7 +594,7 @@ public class Dungeon {
 		Ring.restore( bundle );
 
 		quickslot.restorePlaceholders( bundle );
-		SignalOrbs.restore( bundle );
+		SignalOrbs.restore( bundle );   // 读档恢复信号球（旧存档无该键时自动清空）
 		
 		if (fullLoad) {
 			

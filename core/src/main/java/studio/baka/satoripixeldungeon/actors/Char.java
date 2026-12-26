@@ -372,7 +372,10 @@ public abstract class Char extends Actor {
         shielded -= dmg;
         HP -= dmg;
 
-        // hit hooks for hero attacks that land (never on an evaded attack)
+        // 法杖实际造成伤害时的命中钩子（src 是 Wand 且受击者不是英雄本人；法杖无闪避判定，造成伤害即命中）：
+        //  - 罗兰(MAGE)：远程枪命中血溅（HeroSprite.onGunHit）
+        //  - 阿尔法(WARRIOR)：命中随机获得 1 个信号球（SignalOrbs.gainRandom）
+        // 注意：伤害被完全免疫(dmg=0)时也会走到这里；如需排除可在条件里加 dmg > 0。
         if (src instanceof Wand && this != Dungeon.hero && Dungeon.hero != null) {
             if (Dungeon.hero.heroClass == HeroClass.MAGE
                     && Dungeon.hero.sprite instanceof HeroSprite) {

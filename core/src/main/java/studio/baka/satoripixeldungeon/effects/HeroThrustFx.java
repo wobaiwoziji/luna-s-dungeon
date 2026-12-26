@@ -7,11 +7,13 @@ import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
 
 /**
- * Visual effects for the rogue's spear thrust:
- *  - icy-blue afterimage ghosts of the spear left behind during the lunge
- *  - a fast cyan speed line flashing along the thrust direction
- *  - a star-shaped impact flash at the target tile
- * All effects are added to GameScene.weaponLayer so they render above walls like the spear itself.
+ * 拉弥亚（ROGUE）长矛突刺相关的特效，分“攻击动作”与“命中反馈”两类：
+ *  - {@link #ghost}：突刺时的冰蓝残影（攻击动作，每次攻击都播放，由 HeroWeapon.thrustFx 调用）；
+ *  - {@link #streak}：V 型空气楔子 thrust_streak.png（54×19，攻击动作，每次攻击都播放）；
+ *  - {@link #impact}：血色溅射 thrust_impact.png（32×32）+ 14 颗血滴粒子 —— 命中反馈，
+ *    只在命中成功后调用：近战由 {@code HeroSprite.onAttackHit}（ROGUE 分支）触发；
+ *    罗兰的远程枪命中（法杖/投掷）也复用本方法（{@code HeroSprite.onGunHit}）。
+ * 所有特效都加到 GameScene.weaponLayer（位于墙/角色之上）。素材脚本：make_thrust_fx.py。
  */
 public class HeroThrustFx {
 

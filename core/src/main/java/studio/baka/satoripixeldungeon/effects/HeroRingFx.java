@@ -7,8 +7,13 @@ import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
 
 /**
- * Luna's ring-weapon hit feedback: a crimson-white halo burst (swirl petals, shock ring and
- * cardinal spikes) with white/red sparks, spawned only when the spinning ring lands on an enemy.
+ * 露娜（HUNTRESS）环刃的命中反馈：红白“向内切割”螺旋（4 帧由外向内收缩，最后汇聚成中心闪光）
+ * + 10 颗向中心螺旋吸入的火花。
+ *
+ * <p>贴图 impact_ring.png：4 帧 × 31×31 横向图集（124×31），脚本 make_ring_hit.py。
+ * 只在环刃命中判定成功后由 {@code HeroSprite.onAttackHit}（HUNTRESS 分支）调用，
+ * 环刃旋转动画本身在 {@link HeroRing}，两者分开，闪避时只转环不触发本特效。
+ * 改效果：改贴图脚本重生成 impact_ring.png；改节奏改 MAX_LIFE / FRAMES；改粒子改 colors 与 speed。
  */
 public class HeroRingFx {
 
@@ -20,6 +25,7 @@ public class HeroRingFx {
         }
     }
 
+    /** 在 (cx, cy) 处播放向内切割爆发；cx/cy 用格子中心 y-6（与环刃中心一致）。 */
     public static void impact(final CharSprite target, final float cx, final float cy) {
         // 4 pre-rendered 31x31 frames: crimson-white spiral cuts shrinking inward toward a centre flash
         Image im = new Image("impact_ring.png") {

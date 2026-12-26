@@ -7,8 +7,19 @@ import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
 
 /**
- * Hit feedback for Alpha's sword slash (only spawned when the attack actually hits an enemy):
- * a crisp white/pink X-shaped slash cut with crimson edges and small red/white sparks.
+ * 近战“命中反馈”特效集合（只在命中判定成功后由 {@code HeroSprite.onAttackHit} 调用，
+ * 敌人闪避时不会触发；所有贴图 1:1 显示、不做运行时旋转/缩放，保持锐利像素）。
+ *
+ * <p>各方法对应角色与素材（素材生成脚本都在 D:\temp\luna-art\）：
+ * <ul>
+ *   <li>{@link #impactCross} — 阿尔法（WARRIOR）：slash_hit_mage.png，24×24 8 帧预旋转交叉斩
+ *       （银白 X + 猩红核心 + 血迹/血滴），脚本 make_mage_slash_hit.py。</li>
+ *   <li>{@link #impactBlunt} — 罗兰（MAGE 近战）：impact_blunt.png，31×31 单帧钝击冲击波+血迹，
+ *       脚本 make_blunt_hit.py。</li>
+ *   <li>{@link #impact} — 旧版月牙细斩痕（slash_hit.png 24×24 8 帧），当前未被调用，保留备用。</li>
+ * </ul>
+ * 所有特效都加到 GameScene.weaponLayer（位于墙/角色之上）；没有 weaponLayer 时退化为加到角色父组。
+ * 想要新特效：在 HeroSprite.onAttackHit 里调用新方法，贴图放 assets，脚本放 D:\temp\luna-art\。
  */
 public class HeroSlashFx {
 
@@ -20,6 +31,7 @@ public class HeroSlashFx {
         }
     }
 
+    /** 旧版月牙斩（slash_hit.png，当前未使用，保留备用）。screenDeg 选帧：0=右，顺时针每 45° 一帧。 */
     public static void impact(final CharSprite target, final float cx, final float cy, float screenDeg) {
         // small flat crescent slash strip: 8 pre-rotated 24x24 frames (0 = right, clockwise every 45 degrees)
         int idx = (Math.round(screenDeg / 45f) % 8 + 8) % 8;
@@ -67,8 +79,9 @@ public class HeroSlashFx {
     }
 
     /**
-     * Roland's gun-blade melee hit: blunt impact feedback (shockwave ring, thick square-ended
-     * impact cross, debris/dust chunks) - deliberately different from Alpha's cutting slash.
+     * 罗兰（MAGE）近战命中：钝击反馈 —— 冲击波圆弧 + 方头粗十字 + 暖白中心 + 灰白碎块尘埃，
+     * 贴图 impact_blunt.png（31×31，已叠加血迹/血丝/血滴），刻意区别于阿尔法的斩击。
+     * 命中才调用（HeroSprite.onAttackHit 的 MAGE 分支）。持续时间 MAX_LIFE=0.24s。
      */
     public static void impactBlunt(final CharSprite target, final float cx, final float cy) {
         // crisp pixel shock impact: held opaque briefly, then quick fade (1:1 scale, no rotation)
@@ -113,8 +126,11 @@ public class HeroSlashFx {
     }
 
     /**
-     * Alpha's slash hit: crossed silver-white double cut (X) with a crimson core, 8 pre-rendered
-     * direction frames, plus silver and red sparks.
+     * 阿尔法（WARRIOR）命中：银白交叉双斩（X 形）+ 猩红核心 + 血迹溅射，8 方向预旋转帧。
+     * 贴图 slash_hit_mage.png（24×24×8 帧，脚本 make_mage_slash_hit.py），叠加：
+     *   - 8 颗银白/猩红火花（colors 数组，速度 28~78）
+     *   - 5 颗额外暗红血滴（带 +14 向下坠的微弱重力感）
+     * screenDeg 选帧：0=右，顺时针每 45° 一帧（左向由调用方镜像）。MAX_LIFE=0.22s。
      */
     public static void impactCross(final CharSprite target, final float cx, final float cy, float screenDeg) {
         int idx = (Math.round(screenDeg / 45f) % 8 + 8) % 8;

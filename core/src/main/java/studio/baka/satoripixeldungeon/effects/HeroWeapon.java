@@ -4,17 +4,28 @@ import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
-import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
-import studio.baka.satoripixeldungeon.tiles.DungeonTilemap;
 
 /**
- * Weapon that only appears while the hero attacks. It is rotated around the
- * hand position to follow the swing of the attack animation, then removed.
- * The texture points to the right (hilt on the left at GRIP_X/GRIP_Y).
- * During the swing phase small white sparks are emitted at the blade tip to
- * trace the tip's path.
+ * 英雄攻击时“手上武器”的动画（近战挥砍 / 枪后坐力 / 长矛突刺），用完即销毁。
+ *
+ * <p>【设计总览 / 改这里之前先看】
+ * <ul>
+ *   <li>本类<b>只负责攻击动作</b>（武器本体轨迹 + 刀尖/枪口火花/残影），<b>不负责命中反馈</b>。
+ *       命中/受击特效统一由 {@code HeroSprite.onAttackHit}/{@code onGunHit} 在命中判定成功后生成，
+ *       所以敌人闪避时这里不会有任何受击特效（不要在这里按“目标格有敌人”生成命中特效，之前就是这么错的）。</li>
+ *   <li>入口：{@code HeroSprite.attack(cell)} → {@code showWeapon(cell)} → 本类 showDirected/showThrust；
+ *       远程 {@code HeroSprite.zap(cell)} → {@code showGun(cell)} → 本类 showGun。</li>
+ *   <li>三种动作风格 {@link #STYLE_SWING} / {@link #STYLE_RECOIL} / {@link #STYLE_THRUST}，
+ *       全部由 {@link #updatePose(float)} 按进度 p（0..1，总时长 {@link #DURATION}=0.33s 与攻击帧同步）计算。</li>
+ *   <li>8 方向：{@code aimDeg}/{@code thrustDeg} 是“朝右时为 0°”的屏幕角度（右下为正、右上为负，见
+ *       {@code HeroSprite.attackDirection}）；朝左时（dir=-1）由本类镜像/取负角处理。</li>
+ *   <li>贴图约定：素材朝右，握把/原点由参数 gripX/gripY 给出，tipLen 是握把到刀尖/枪口/矛尖的长度（像素），
+ *       用于刀尖火花和残影定位。素材不是 warrior 时默认启用 verticalEdgeFlip（刀背/刀刃垂直翻转，见构造器）。</li>
+ *   <li>改手感：挥砍节奏在 updatePose 的 windup/swing/settle 三段角度（-110→-130→+50→+75）；
+ *       枪后坐力 kick=2.2、抬枪 tilt=-12、节奏 0.12/0.78；突刺前刺节奏 0.18/0.46。火花密度看 SPARK_SPACING。</li>
+ * </ul>
  */
 public class HeroWeapon extends Image {
 
@@ -39,36 +50,34 @@ public class HeroWeapon extends Image {
     // false: texture is already oriented correctly for the right-facing swing (warrior blade) and
     //        the left-facing swing is a horizontal mirror of it
     private final boolean verticalEdgeFlip;
-    // Roland's gun-blade uses its own crossed silver slash hit flash instead of Alpha's crimson slash
-    private final boolean mageBlade;
     // thrust direction as a right-facing screen angle: 0 = right, -45 = up-right, +45 = down-right,
     // -135 = up-left, +135 = down-left (computed from hero -> target cell in HeroSprite)
     private final float thrustDeg;
-    // swing-arc aim offset for melee swings (right-facing screen degrees: 0 right, -45 up-right,
-    // -90 up, +45 down-right, +90 down, etc.), so the blade swings toward the target direction
+    // swing-arc / gun aim offset for melee swings (right-facing screen degrees: 0 right, -45 up-right,
+    // -90 up, +45 down-right, +90 down, etc.), so the blade/gun points toward the target direction
     private final float aimDeg;
-    // target tile centre for the thrust impact flash (-1 cell = no flash)
-    private final float impactX, impactY;
-    // screen-space attack direction used to pick the crescent slash frame (0 right, clockwise)
-    private float slashScreenDeg;
-    private boolean streakSpawned, ghost1Spawned, ghost2Spawned, ghost3Spawned, impactSpawned;
+    // one-shot spawn flags for the thrust VFX (speed wedge + 3 afterimages)
+    private boolean streakSpawned, ghost1Spawned, ghost2Spawned, ghost3Spawned;
     private float time;
+    // current blade-tip / muzzle position and previous sample (for trail sparks)
     private float tipX, tipY;
     private float lastTipX, lastTipY;
     private boolean hasLastTip;
 
     public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen,
                       float[] handPath, int style, float drawScale, float thrustDeg) {
-        this(target, texture, gripX, gripY, tipLen, handPath, style, drawScale, thrustDeg, -1);
+        this(target, texture, gripX, gripY, tipLen, handPath, style, drawScale, thrustDeg, 0f);
     }
 
+    /**
+     * @param target   hero sprite the weapon is attached to (pose is computed from target.center())
+     * @param handPath optional hand keyframes {p, offX, offY, ...} for STYLE_SWING (Roland's gun-blade); null = fixed hand
+     * @param style    STYLE_SWING (blade arc) / STYLE_RECOIL (gun) / STYLE_THRUST (spear)
+     * @param thrustDeg STYLE_THRUST direction (right-facing equivalent screen degrees)
+     * @param aimDeg    STYLE_SWING / STYLE_RECOIL direction (right-facing equivalent screen degrees)
+     */
     public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen,
-                      float[] handPath, int style, float drawScale, float thrustDeg, int thrustCell) {
-        this(target, texture, gripX, gripY, tipLen, handPath, style, drawScale, thrustDeg, thrustCell, 0f);
-    }
-
-    public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen,
-                      float[] handPath, int style, float drawScale, float thrustDeg, int thrustCell, float aimDeg) {
+                      float[] handPath, int style, float drawScale, float thrustDeg, float aimDeg) {
         super(texture);
         this.target = target;
         this.tipLen = tipLen;
@@ -76,18 +85,10 @@ public class HeroWeapon extends Image {
         this.style = style;
         this.thrustDeg = thrustDeg;
         this.aimDeg = aimDeg;
-        if (thrustCell >= 0 && Dungeon.level != null) {
-            PointF ip = DungeonTilemap.tileCenterToWorld(thrustCell);
-            impactX = ip.x;
-            impactY = ip.y;
-        } else {
-            impactX = impactY = 0f;
-        }
         if (drawScale != 1f) scale.set(drawScale);
         dir = target.facingLeft() ? -1f : 1f;
-        slashScreenDeg = dir > 0 ? aimDeg : 180f - aimDeg;
+        // only Alpha's blade is already oriented for a right-facing swing; all others (mage sword) flip vertically
         verticalEdgeFlip = !texture.equals("weapon_warrior.png");
-        mageBlade = texture.equals("weapon_mage.png");
         if (style == STYLE_RECOIL || style == STYLE_THRUST) {
             // gun points right in its texture: mirror it horizontally when facing left
             if (dir < 0) {
@@ -261,7 +262,8 @@ public class HeroWeapon extends Image {
         }
     }
 
-    // spear thrust VFX: speed line + icy afterimages + tip sparks + impact flash at the target tile
+    // spear thrust attack VFX (played on every attack, hit or miss): speed wedge + icy afterimages + tip sparks.
+    // NOTE: the blood impact itself is NOT here - HeroSprite.onAttackHit -> HeroThrustFx.impact (hit only).
     private void thrustFx(float p) {
         float arad = (float) Math.toRadians(thrustDeg);
         float fx = (float) Math.cos(arad);
@@ -320,7 +322,7 @@ public class HeroWeapon extends Image {
             thrustFx(p);
             return;
         }
-        if (style == STYLE_RECOIL) return;
+        if (style == STYLE_RECOIL) return;   // gun: pose only; hit blood comes from HeroSprite.onGunHit
         if (style != STYLE_SWING) return;
         if (p >= SWING_START && p <= SWING_END) {
             if (!hasLastTip) {
@@ -363,38 +365,42 @@ public class HeroWeapon extends Image {
     }
 
     /**
-     * Directed melee swing: the swing arc is rotated by aimDeg (right-facing screen degrees:
-     * 0 right, -45 up-right, -90 up, +45 down-right, +90 down; left directions use the mirrored
-     * equivalent angle) and a slash hit flash is spawned at targetCell.
+     * 近战挥砍动画（8 方向）：挥砍弧整体按 aimDeg 旋转（朝右等效屏幕角：0 右、-45 右上、-90 上、
+     * +45 右下、+90 下；左侧目标由 HeroSprite.attackDirection 镜像成等效右向角）。
+     * 只播动作，不生成命中特效；命中特效见 {@code HeroSprite.onAttackHit}。
      */
     public static void showDirected(CharSprite target, String texture, float gripX, float gripY, float tipLen,
-                                    float aimDeg, int targetCell) {
-        showDirected(target, texture, gripX, gripY, tipLen, null, aimDeg, targetCell);
+                                    float aimDeg) {
+        showDirected(target, texture, gripX, gripY, tipLen, null, aimDeg);
     }
 
     public static void showDirected(CharSprite target, String texture, float gripX, float gripY, float tipLen,
-                                    float[] handPath, float aimDeg, int targetCell) {
+                                    float[] handPath, float aimDeg) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath, STYLE_SWING, 1f, 0f, targetCell, aimDeg);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath, STYLE_SWING, 1f, 0f, aimDeg);
         attach(target, w, false);
     }
 
     public static void showGun(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
-        showGun(target, texture, gripX, gripY, tipLen, 0f, -1);
+        showGun(target, texture, gripX, gripY, tipLen, 0f);
     }
 
-    /** Directed gun shot: aims at aimDeg (8-way right-facing equivalent) and spawns a hit flash at targetCell. */
+    /**
+     * 远程枪械后坐力动画（8 方向瞄准）：aimDeg 同上（朝右等效屏幕角），开火时枪口沿 aimDeg 方向偏转。
+     * 只播动作；命中血溅见 {@code HeroSprite.onGunHit}（法杖伤害 / 投掷命中时触发）。
+     */
     public static void showGun(CharSprite target, String texture, float gripX, float gripY, float tipLen,
-                               float aimDeg, int targetCell) {
+                               float aimDeg) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_RECOIL, 1f, 0f, targetCell, aimDeg);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_RECOIL, 1f, 0f, aimDeg);
         attach(target, w, false);
     }
 
+    /** 长矛突刺动画（8 方向）；残影/V 楔子/冰蓝火花是攻击动作本身，命中血溅另由 HeroSprite.onAttackHit 触发。 */
     public static void showThrust(CharSprite target, String texture, float gripX, float gripY, float tipLen,
-                                  float drawScale, float thrustDeg, int cell) {
+                                  float drawScale, float thrustDeg) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_THRUST, drawScale, thrustDeg, cell);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_THRUST, drawScale, thrustDeg);
         attach(target, w, true);
     }
 }

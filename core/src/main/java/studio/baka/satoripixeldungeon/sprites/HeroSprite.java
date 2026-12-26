@@ -179,6 +179,14 @@ public class HeroSprite extends CharSprite {
         play(fly);
     }
 
+    /*
+     * 攻击流程总览（改攻击 / 命中反馈先看这里）：
+     *  1) 玩家发起近战：Hero.actAttack -> sprite.attack(cell) -> 这里播放攻击帧并调用 showWeapon(cell)，
+     *     只生成“武器挥动/突刺/环刃旋转”的攻击动画；
+     *  2) 攻击帧播完：CharSprite.onComplete(attack) -> Hero.onAttackComplete() -> Hero.attack(enemy) 做命中判定；
+     *  3) 只有命中判定成功（hit == true）才调用 onAttackHit(enemy) 生成受击特效；敌人闪避时什么都不生成。
+     * 因此新增角色受击特效时，请在 onAttackHit(enemy) 里加分支，不要在 showWeapon 里按目标格判断。
+     */
     @Override
     public void attack(int cell) {
         super.attack(cell);
@@ -201,6 +209,12 @@ public class HeroSprite extends CharSprite {
             1.00f, 5.25f, 8.25f,
     };
 
+    /*
+     * 远程/投掷流程：法杖 Wand.zap 与投掷 Item.cast 都会调用 sprite.zap(cell)。
+     * showGun 只播 Roland 的 8 方向枪械后坐力动画；枪口血溅命中特效在真正造成伤害/命中时才触发：
+     *   - 法杖：Char.damage(dmg, src instanceof Wand) -> HeroSprite.onGunHit
+     *   - 投掷：Hero.shoot(enemy, wep) 命中 -> HeroSprite.onGunHit
+     */
     @Override
     public void zap(int cell) {
         super.zap(cell);
@@ -223,18 +237,29 @@ public class HeroSprite extends CharSprite {
         super.onComplete(anim);
     }
 
+    /** Roland's ranged gun recoil animation, aimed 8-way along the target direction. */
     private void showGun(int cell) {
         if (Dungeon.hero.heroClass == HeroClass.MAGE) {
-            // 8-way aimed gun shot; the blood hit flash is spawned later only if the shot actually hits
-            HeroWeapon.showGun(this, "weapon_mage_gun.png", 5f, 9f, 40f, attackDirection(cell), -1);
+            // weapon_mage_gun.png 46x12：grip(5,9)，枪口 tipLen=40；命中血溅不在动画里生成
+            HeroWeapon.showGun(this, "weapon_mage_gun.png", 5f, 9f, 40f, attackDirection(cell));
         }
     }
 
-    /** Melee attack landed: spawn the class-specific hit feedback at the enemy's tile. */
+    /**
+     * 近战命中成功时调用（由 Hero.onAttackComplete 在 attack(enemy)==true 后触发），在敌人所在格
+     * 生成该角色的受击反馈。敌人闪避（attack 返回 false）时不会调用，所以闪避不触发受击特效。
+     * 各角色对应特效（贴图 + 生成脚本见 docs/LUNA_MOD_DESIGN.md）：
+     *   WARRIOR 阿尔法 -> HeroSlashFx.impactCross  （slash_hit_mage.png，银白交叉斩 + 血滴）
+     *   MAGE    罗兰   -> HeroSlashFx.impactBlunt   （impact_blunt.png，钝击冲击波 + 血迹）
+     *   ROGUE   拉弥亚 -> HeroThrustFx.impact       （thrust_impact.png，血色溅射 + 血滴粒子）
+     *   HUNTRESS 露娜  -> HeroRingFx.impact         （impact_ring.png，4 帧向内切割螺旋）
+     * 新增角色：在这里加一个 else if 分支即可；特效实现建议放在对应 Fx 类里（统一加到 weaponLayer）。
+     */
     public void onAttackHit(Char enemy) {
         if (enemy == null || Dungeon.level == null || Dungeon.hero == null) return;
         PointF tc = DungeonTilemap.tileCenterToWorld(enemy.pos);
         float aim = attackDirection(enemy.pos);
+        // 屏幕角度：朝左的目标镜像 180-aim，用来选 8 方向斩击帧（帧 0=右，顺时针每 45° 一帧）
         float screenDeg = enemy.pos % Dungeon.level.width() < Dungeon.hero.pos % Dungeon.level.width()
                 ? 180f - aim : aim;
         if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
@@ -244,21 +269,27 @@ public class HeroSprite extends CharSprite {
         } else if (Dungeon.hero.heroClass == HeroClass.ROGUE) {
             HeroThrustFx.impact(this, tc.x, tc.y - 2f);
         } else if (Dungeon.hero.heroClass == HeroClass.HUNTRESS) {
+            // 环刃中心本来就比格子中心高 6px（见 HeroRing 构造器），命中反馈沿用同一中心
             HeroRingFx.impact(this, tc.x, tc.y - 6f);
         }
     }
 
-    /** MAGE gun shot landed on an enemy (wand damage / thrown weapon hit): blood splash on its tile. */
+    /**
+     * 罗兰远程枪命中成功时调用（法杖实际造成伤害：Char.damage 的 Wand 分支；投掷武器命中：Hero.shoot）。
+     * 只在真正命中时在敌人格生成血溅（thrust_impact.png + 血滴粒子），射空/被闪避不触发。
+     */
     public void onGunHit(Char enemy) {
         if (enemy == null || Dungeon.level == null || Dungeon.hero == null) return;
         PointF tc = DungeonTilemap.tileCenterToWorld(enemy.pos);
         HeroThrustFx.impact(this, tc.x, tc.y - 2f);
     }
 
+    /**
+     * 主角 -> 目标格的 8 方向“朝右等效屏幕角”：右=0、右下=45、下=90、右上=-45、上=-90；
+     * 左侧目标镜像为右向等效角（左=0、左上=-45、左下=45），由 HeroWeapon 内部根据 facingLeft() 做镜像/取负。
+     * 新增武器/特效方向时统一用此函数取方向。
+     */
     private float attackDirection(int cell) {
-        // direction from the hero to the target cell, as a right-facing equivalent screen angle:
-        // 0 right, 180 left, -90 up, 90 down, -45 up-right, 45 down-right, -45 up-left, 45 down-left.
-        // For left-hemisphere targets HeroWeapon mirrors the motion (handled there via dir < 0).
         if (Dungeon.level == null || Dungeon.hero == null) return 0f;
         int w = Dungeon.level.width();
         int fx = Dungeon.hero.pos % w, fy = Dungeon.hero.pos / w;
@@ -272,25 +303,28 @@ public class HeroSprite extends CharSprite {
         return a;
     }
 
+    /**
+     * 近战攻击动作（只播武器动画，不生成命中特效；命中反馈统一走 onAttackHit）。
+     * 参数为贴图、握把 gripX/gripY、握把到尖端 tipLen（像素）、可选手部轨迹 handPath、以及方向。
+     * 贴图均在 android/src/main/assets/，生成/修改脚本在 D:\temp\luna-art\。
+     */
     private void showWeapon(int cell) {
-        // attack animation only; hit feedback is spawned from onAttackHit() once the hit roll succeeds
-        // (so an evaded attack shows no impact effect)
+        float aim = attackDirection(cell);
         if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
-            // Alpha's red sword: 8-way directed slash arc
-            HeroWeapon.showDirected(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f, attackDirection(cell), -1);
+            // 阿尔法红剑 weapon_warrior.png 28x5，grip(6.5,2.5)，tipLen=21.5，8 方向挥砍弧
+            HeroWeapon.showDirected(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f, aim);
         } else if (Dungeon.hero.heroClass == HeroClass.MAGE) {
-            // Roland's gun-blade: 8-way directed slash arc
-            HeroWeapon.showDirected(this, "weapon_mage.png", 15.5f, 5.5f, 31f, MAGE_HAND_PATH,
-                    attackDirection(cell), -1);
+            // 罗兰枪刃 weapon_mage.png 48x12，grip(15.5,5.5)，tipLen=31，手部轨迹 MAGE_HAND_PATH
+            HeroWeapon.showDirected(this, "weapon_mage.png", 15.5f, 5.5f, 31f, MAGE_HAND_PATH, aim);
         } else if (Dungeon.hero.heroClass == HeroClass.ROGUE) {
-            // spear artwork from the user's picture, pre-scaled to 100x13 and drawn at 0.7 (~70px long)
-            // (runtime minification of the 1622x203 source made the weapon vanish due to sparse sampling)
-            // grip further along the shaft so the spear sits well back and looks shorter in reach
-            HeroWeapon.showThrust(this, "weapon_rogue.png", 38f, 9f, 43f, 0.7f, attackDirection(cell), -1);
+            // 拉弥亚长矛 weapon_rogue.png 100x13（原图 1622x203 预缩小，绘制比例 0.7≈70px）
+            // 运行时直接缩小大图会因稀疏采样消失，所以必须用预缩小贴图；grip(38,9) 让矛身握得靠后显短
+            HeroWeapon.showThrust(this, "weapon_rogue.png", 38f, 9f, 43f, 0.7f, aim);
         } else if (Dungeon.hero.heroClass == HeroClass.HUNTRESS) {
-            // spiked ring weapon: spins at the target tile instead of being held in hand
+            // 露娜红黑环刃：不在手上，而是在目标格旋转（ring_huntress.png 16 帧 32x32，上下两半分层）
             HeroRing.show(this, cell);
         }
+        // MAHOU_SHOUJO（灰鸦指挥官）暂未做武器攻击动画/特效
     }
 
     public void read() {

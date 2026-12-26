@@ -176,6 +176,14 @@ public class GameScene extends PixelScene {
         healthIndicators = new Group();
         emoicons = new Group();
 
+        /*
+         * 绘制图层顺序（从下到上，add 顺序即绘制顺序；改角色/墙/武器遮挡时看这里）：
+         *   地面 tiles → 物品 heaps → shadowLayer(影子；露娜环刃上半、英雄影子) → mobs(敌人)
+         *   → raisedTerrain(高草) → heroLayer(主角；在高草之上、墙之下)
+         *   → walls / customWalls / wallBlocking(墙会遮住主角) → weaponLayer(武器/斩击/受击特效，在墙和角色之上)
+         *   → effects / UI 等。
+         * 2026-12 修复：原先 heroLayer 在 walls 之后导致主角压在墙上；现在 heroLayer 提到 walls 之前。
+         */
         shadowLayer = new Group();
         add(shadowLayer);
 

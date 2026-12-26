@@ -313,7 +313,9 @@ public class Hero extends Char {
         Invisibility.dispel();
         belongings.weapon = equipped;
 
-        // MAGE's gun blood impact only when a thrown weapon actually hits (not when evaded)
+        // 投掷武器命中钩子（被闪避时 hit=false 不触发）：
+        //  - 阿尔法：同样随机获得 1 个信号球
+        //  - 罗兰(MAGE)：枪口血溅受击反馈（动画在 Item.cast -> HeroSprite.zap -> showGun，血溅只在这里命中后生成）
         if (hit) {
             if (heroClass == HeroClass.WARRIOR) SignalOrbs.gainRandom();
             if (heroClass == HeroClass.MAGE && sprite instanceof HeroSprite) {
@@ -1601,7 +1603,11 @@ public class Hero extends Char {
 
         boolean hit = attack(enemy);
 
-        // hit feedback only on a landed hit; an evaded attack spawns nothing
+        // --- 近战命中后的统一钩子（只在这里判 hit；敌人在 Char.attack 里闪避时 hit=false，全部跳过）---
+        // 1) 阿尔法：命中随机获得 1 个红/蓝/黄信号球（SignalOrbs，UI 在 SignalOrbBar）
+        // 2) 角色对应的受击反馈特效（HeroSprite.onAttackHit：阿尔法叉斩/罗兰钝击/拉弥亚血溅/露娜内切）
+        // 3) 阿尔法蓝球强化附伤（SignalBoost：强化期间额外 2 次 tier 点伤害）
+        // 新增“命中时触发”的效果请加在这个 if (hit && enemy != null) 块里，不要在攻击动画里按格子判断。
         if (hit && enemy != null) {
             if (heroClass == HeroClass.WARRIOR) SignalOrbs.gainRandom();
             if (sprite instanceof HeroSprite) ((HeroSprite) sprite).onAttackHit(enemy);
