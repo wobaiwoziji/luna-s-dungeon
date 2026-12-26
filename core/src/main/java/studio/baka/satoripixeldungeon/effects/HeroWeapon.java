@@ -354,7 +354,8 @@ public class HeroWeapon extends Image {
             if (mageBlade) {
                 HeroSlashFx.impactBlunt(target, impactX, impactY - 2f);
             } else {
-                HeroSlashFx.impact(target, impactX, impactY - 2f, slashScreenDeg);
+                // Alpha: crossed silver-white double slash with crimson core
+                HeroSlashFx.impactCross(target, impactX, impactY - 2f, slashScreenDeg);
             }
         }
     }
