@@ -21,8 +21,9 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
     protected ShadowBox shadow;
     protected NinePatch chrome;
 
-    public static final int TITLE_COLOR = 0xFFFF44;
-    public static final int SHPX_COLOR = 0x33BB33;
+    // white-grey titles/links (were yellow/green) to match the dark-grey + red window chrome
+    public static final int TITLE_COLOR = 0xFFE6E4EA;
+    public static final int SHPX_COLOR = 0xFFC9C7CE;
 
     public Window() {
         this(0, 0, 0, Objects.requireNonNull(Chrome.get(Chrome.Type.WINDOW)));
