@@ -49,7 +49,7 @@ public class DesktopLauncher {
 		try {
 			Game.versionCode = Integer.parseInt(DesktopLauncher.class.getPackage().getImplementationVersion());
 		} catch (NumberFormatException e) {
-			Game.versionCode = 385;
+			Game.versionCode = 386;
 		}
 		
 		new LwjglApplication(new SatoriPixelDungeon(new DesktopPlatformSupport()), config);

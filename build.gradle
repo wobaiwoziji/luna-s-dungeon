@@ -15,7 +15,7 @@ allprojects {
         appPackageName = 'studio.baka.satorispixeldungeon'
 
         // keep the internal versionCode above previous saves (384) so old saves don't trigger the "newer version" warning
-        appVersionCode = 385
+        appVersionCode = 386
         appVersionName = '0.1'
 
         appAndroidCompileSDK = 29
