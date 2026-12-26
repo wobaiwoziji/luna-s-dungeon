@@ -16,28 +16,31 @@ import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
  * <ul>
  *   <li>位置：GameScene 中放在工具栏（物品栏）正上方，高度 {@link #HEIGHT}=18；仅 WARRIOR 存活时显示
  *       （{@link #isActiveHero()}；GameScene.layoutTags 会为它把日志/标签上移同样高度）。</li>
- *   <li>对齐/堆积（用户确认的方案：“右对齐、固定12格向右填”）：整排始终占屏幕<b>右侧固定 12 格</b>宽
- *       （{@link #BANK_W} = 12×12−2 = 142px，贴右边缘 {@link #RIGHT_MARGIN}=3）；可见球从这 12 格的
- *       <b>最左一格开始，从左往右依次填充</b>（第 1 个球在 bank 最左格，新球加在已有球的右边，
- *       旧球位置不动）；球少时整排不会贴住右边缘。只显示最新/最右的 {@code SignalOrbs.MAX_VISIBLE}=12 个
- *       （超过 12 个时窗口右移：最旧的可见球被挤出，剩余球左移补齐）；最多存储 20 个。
- *       注意：6a92aed 的左对齐、以及之前贴右边缘从右往左推的版本都已被用户否掉，现在是固定 12 格 bank。</li>
+ *   <li>对齐/堆积（用户确认的最终方案）：<b>整排右对齐</b>，占屏幕<b>右侧固定 12 格</b>区域
+ *       （{@link #BANK_W}=142px，右边缘距屏幕 {@link #RIGHT_MARGIN}=3）；<b>新球在左、老球在右</b>：
+ *       老球贴着右边缘不动，新球出现在已有堆的左侧（空出的最左格），并有从左往右滑动到位的动画
+ *       （OrbButton 的 slide：-34px → 0，约 0.18s）。球少时整排仍靠右（最老的球在右边缘），
+ *       不占满 12 格。只显示最新的 {@code SignalOrbs.MAX_VISIBLE}=12 个（SignalOrbs 列表 0..11，
+ *       0=最新/最左，11=最右/最老）；超过 12 个后更老的球隐藏但不丢失（列表 12 之后），消耗后自动补入；
+ *       最多存储 20 个。注意不要再改成左对齐或“新球推老球左移”。</li>
  *   <li>尺寸：球 10×10（{@link #ORB}），格距 {@link #SLOT}=12（球间 2px 空位正好放 2×2 白点）。
  *       选 10px 是因为 uiCamera 宽度只有约 154~160（桌面 160），12 个 14px 球会放不下。</li>
- *   <li>分隔白点：按 SignalOrbs.groups() 的组号，相邻两球若“不同组且至少一个成组”就在两格之间的 2px
- *       空位画 2×2 白点（{@link #needsDot}），所以组与未成组球之间、组与组之间都有白点。</li>
+ *   <li>分隔白点：按 SignalOrbs.groups() 的组号（从右/老往左/新扫描分组），相邻两球若“不同组且至少
+ *       一个成组”就在两格之间的 2px 空位画 2×2 白点（{@link #needsDot}）。</li>
  *   <li>贴图：signal_orbs.png（32×10：红/蓝/黄 10×10 三帧 + 白点帧 (30,0,2,2)），
  *       生成脚本 D:\temp\luna-art\make_signal_orbs.py。</li>
  *   <li>点击：{@link OrbButton#onClick()} -> SignalOrbs.consumeAt(index) 返回消耗数量 ->
  *       若点到蓝球则 SignalBoost.activate(hero, 数量)（蓝球强化：1/2/3 级，3 个还给二倍速）。
- *       消耗后剩余球从 bank 最左格重新向右紧凑填充。</li>
- *   <li>刷新：update() 每帧对比 SignalOrbs.revision()，变了就重新 layout；新球会有一个 0.16s 的放大脉冲。</li>
+ *       消耗后剩余球重新右对齐紧凑排列（老的仍在右，新球在左）。</li>
+ *   <li>刷新：update() 每帧对比 SignalOrbs.revision()，变了就重新 layout；新球播放左→右滑动 + 0.16s
+ *       放大脉冲。</li>
  * </ul>
  *
  * <p>【怎么改】位置改 HEIGHT / 这里的 setRect（GameScene）；球大小改 ORB 并同步重生成贴图
  * （make_signal_orbs.py 的 N/ORB）；格距改 SLOT（需 ≥ ORB+2 才能容纳白点）；边距改 RIGHT_MARGIN；
  * 分隔规则改 needsDot；点击效果改 OrbButton.onClick；颜色帧顺序与 SignalOrbs.RED/BLUE/YELLOW 对应。
- * 布局见 refresh() 的 bankLeft + k*SLOT（固定 12 格，向右填，勿改回左对齐或贴右推挤）。
+ * 布局见 refresh()：count=min(n,12)，firstSlot=12-count，第 k 个可见球（k=0 最新）放 firstSlot+k 格，
+ * 即“新在左、老在右、整排靠右”；滑动动画在 OrbButton.SLIDE_DIST/SLIDE_TIME 与 update()。
  */
 public class SignalOrbBar extends Component {
 
@@ -99,29 +102,31 @@ public class SignalOrbBar extends Component {
         boolean gained = lastCount >= 0 && n > lastCount;
         lastCount = n;
 
-        int start = Math.max(0, n - SignalOrbs.MAX_VISIBLE);
-        int count = n - start;
+        // SignalOrbs 列表 左→右 = 新→老：index 0 最新；可见最新的 min(n,12) 个（下标 0..count-1）。
+        // 右对齐固定 12 格 bank：占用的格子为 [firstSlot .. 11]，k=0（最新）在 firstSlot（左），
+        // k=count-1（这 12 个里最老）在 11 格（右边缘）→ 新球在左、老球在右、整排靠右。
+        // n<=12 时 firstSlot=12-n（球少时不占满，最老的球仍贴右边缘）；n>12 时 firstSlot=0。
+        // 新球（k=0）出现时 OrbButton 播放 -SLIDE_DIST → 0 的滑动（从左向右滑入堆中）。
+        int count = Math.min(n, SignalOrbs.MAX_VISIBLE);
+        int firstSlot = MAX - count;
         int[] group = SignalOrbs.groups();
 
-        // “右对齐、固定12格向右填”：bank 为屏幕右侧固定 12 格区域（宽 BANK_W，右边缘距屏幕 RIGHT_MARGIN）。
-        // 可见球（start..n-1，旧的在前/左，新的在后/右）从 bank 最左格 k=0 开始依次向右摆放：
-        // 新球出现在已有球右侧、旧球不动；球少时整排停在 bank 左侧，不贴右边缘。
-        // 超过 12 个时 start 右移，窗口跟随最新 12 个，消耗后剩余球从最左格重新紧凑填充。
         float bankLeft = Math.round(x + Math.max(0f, width - RIGHT_MARGIN - BANK_W));
         float curY = Math.round(y + (HEIGHT - ORB) / 2f);
 
         for (int k = 0; k < MAX; k++) {
             if (k < count) {
-                int idx = start + k;
+                int idx = k;                      // 列表下标 = 可见顺序（0 最新/最左）
+                int slot = firstSlot + k;
                 OrbButton b = orbs[k];
-                b.setOrb(idx, SignalOrbs.colorAt(idx), gained && k == count - 1);
+                b.setOrb(idx, SignalOrbs.colorAt(idx), gained && k == 0);
                 b.setSize(ORB, ORB);
-                b.setPos(Math.round(bankLeft + k * SLOT), curY);
+                b.setPos(Math.round(bankLeft + slot * SLOT), curY);
                 b.visible = true;
                 if (k < count - 1 && needsDot(group, idx, idx + 1)) {
                     Image d = dots[k];
-                    // 白点放在第 k 格与第 k+1 格之间的 2px 空位里
-                    d.x = Math.round(bankLeft + k * SLOT + ORB);
+                    // 白点放在第 slot 格与第 slot+1 格之间的 2px 空位里
+                    d.x = Math.round(bankLeft + slot * SLOT + ORB);
                     d.y = Math.round(curY + (ORB - d.height) / 2f);
                     d.visible = true;
                 } else {
@@ -144,6 +149,10 @@ public class SignalOrbBar extends Component {
         private Image icon;
         private int orbIndex = -1;
         private float pulse = 0f;
+        // 新球入场滑动：图标先在真实格位左侧 SLIDE_DIST 像素处，再从左往右滑到格位（slide -> 0）
+        private static final float SLIDE_DIST = 34f;   // 起始左偏移（约 3 格）
+        private static final float SLIDE_TIME = 0.18f; // 滑到位所需秒数
+        private float slide = 0f;                      // <=0：当前相对格位的左偏移（px）
 
         @Override
         protected void createChildren() {
@@ -164,9 +173,14 @@ public class SignalOrbBar extends Component {
         }
 
         void setOrb(int index, int color, boolean newOrb) {
+            if (index != orbIndex && !newOrb) slide = 0f; // 复用按钮给别的球时不要带着旧滑动
             orbIndex = index;
             icon.frame(color * ORB, 0, ORB, ORB);
-            if (newOrb) pulse = 0.16f;
+            if (newOrb) {
+                // 新球：从左侧滑入 + 轻微放大脉冲（先从格位左边开始，向右滑到格位）
+                pulse = 0.16f;
+                slide = -SLIDE_DIST;
+            }
         }
 
         @Override
@@ -177,6 +191,11 @@ public class SignalOrbBar extends Component {
                 float s = pulse > 0f ? 1f + 0.35f * (pulse / 0.16f) : 1f;
                 icon.scale.set(s);
             }
+            if (slide < 0f) {
+                // 匀速从左往右滑到格位（负偏移 -> 0）
+                slide = Math.min(0f, slide + (SLIDE_DIST / SLIDE_TIME) * Game.elapsed);
+            }
+            if (icon != null) icon.x = x + slide;
         }
 
         @Override

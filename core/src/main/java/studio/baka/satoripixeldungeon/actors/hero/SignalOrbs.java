@@ -15,10 +15,11 @@ import java.util.Arrays;
  *   <li>获取：阿尔法攻击<b>命中</b>敌人时随机获得 1 个球（各 1/3 概率）：
  *       近战 {@code Hero.onAttackComplete}、投掷 {@code Hero.shoot}、法杖伤害 {@code Char.damage}；
  *       被闪避不获得。见 {@link #gainRandom()}。</li>
- *   <li>存储：列表按显示顺序“左→右”存放（旧的在前/左，新的 {@code add} 到末尾/右）；
- *       UI 为“右对齐、固定 12 格向右填”（见 SignalOrbBar：屏幕右侧固定 12 格区域，可见球从最左一格开始
- *       从左往右填，新球加在已有球右侧、旧球不动；球少时不贴右边缘）。最多 {@link #MAX_ORBS}=20 个，
- *       满了不再获得；屏幕只显示最新的 {@link #MAX_VISIBLE}=12 个（更早的球隐藏但不丢失，前面的消耗后会自动补进来）。</li>
+ *   <li>存储：列表按显示顺序“左→右”存放：<b>新球在左（index 0），老球在右（末尾）</b>；新球
+ *       {@code ORBS.add(0, color)} 插到最左。UI 右对齐（见 SignalOrbBar）：整排占屏幕右侧固定 12 格，
+ *       最老的球贴在右边缘不动，新球出现在堆的左侧并<b>从左往右滑动</b>堆到右边。
+ *       最多 {@link #MAX_ORBS}=20 个，满了不再获得；屏幕只显示最新的 {@link #MAX_VISIBLE}=12 个
+ *       （列表 0..11，更老的球隐藏但不丢失，前面的消耗后会自动补进来）。</li>
  *   <li>分组：<b>按颜色</b>，不要求位置相邻；<b>从右往左</b>扫描，每种颜色每 3 个成一组。
  *       例如 6 个同色球 = 两组（每组 3 个）；4~5 个同色 = 一组 + 左侧余下 1~2 个不成组。
  *       见 {@link #groups()}（返回每个球所属组号，-1=未成组）。</li>
@@ -51,7 +52,7 @@ public class SignalOrbs {
 
     private static final String KEY = "signal_orbs";
 
-    // 左 -> 右；末尾（右端）是最新获得的球
+    // 显示顺序 左 -> 右 = 新 -> 老：index 0 是最新球（最左），末尾是最老球（最右，贴屏幕右边缘）
     private static final ArrayList<Integer> ORBS = new ArrayList<>();
     // incremented on every change so SignalOrbBar can cheaply detect when to rebuild its layout
     private static int revision = 0;
@@ -73,28 +74,29 @@ public class SignalOrbs {
         revision++;
     }
 
-    /** Adds one random-colour orb at the right end; returns its colour, or -1 when full. */
+    /** 新球插入最左端（index 0，新球在左、老球在右）；返回颜色，满了返回 -1。 */
     public static int gainRandom() {
         if (ORBS.size() >= MAX_ORBS) return -1;
         int color = Random.Int(3);
-        ORBS.add(color);
+        ORBS.add(0, color);
         revision++;
         return color;
     }
 
     public static void gain(int color) {
         if (ORBS.size() >= MAX_ORBS) return;
-        ORBS.add(Math.max(RED, Math.min(YELLOW, color)));
+        ORBS.add(0, Math.max(RED, Math.min(YELLOW, color)));
         revision++;
     }
 
     /**
-     * Group id for each stored orb (left -> right), or -1 when the orb is not part of a complete
-     * triple. "Same" means the same colour: scanning right-to-left, every 3 orbs of one colour
-     * form a group (they need not be adjacent); the rightmost 3 of that colour go first, then
-     * the next 3, and so on. 6 same-colour orbs therefore yield two groups of 3.
+     * Group id for each stored orb (left -> right，即新 -> 老), or -1 when the orb is not part of
+     * a complete triple. "Same" means the same colour: scanning right-to-left (老 -> 新), every 3
+     * orbs of one colour form a group (they need not be adjacent); the rightmost (oldest) 3 of
+     * that colour go first, then the next 3, and so on. 6 same-colour orbs therefore yield two
+     * groups of 3.
      *
-     * <p>实现：从右(末尾)往左扫，每种颜色用 pending 缓存已遇到的前两个位置，第 3 个到来时三者
+     * <p>实现：从右(末尾=最老)往左扫，每种颜色用 pending 缓存已遇到的前两个位置，第 3 个到来时三者
      * 归入同一递增的 group id；剩余 1~2 个保持 -1。UI 据此在“组与非同组球”之间画白色小点。
      */
     public static int[] groups() {
