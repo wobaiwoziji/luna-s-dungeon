@@ -38,10 +38,11 @@ public class HeroSprite extends CharSprite {
         updateArmor();
 
         scale.set(HERO_SCALE);
-        // use the simple ellipse shadow added below instead of the squashed silhouette
-        renderShadow = false;
 
         link(Dungeon.hero);
+
+        // link() re-enables the default squashed-silhouette shadow; use the ellipse shadow below instead
+        renderShadow = false;
 
         if (ch.isAlive())
             idle();
