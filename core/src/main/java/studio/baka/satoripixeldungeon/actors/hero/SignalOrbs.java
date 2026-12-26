@@ -22,17 +22,19 @@ import java.util.Arrays;
  *       隐藏不显示</b>（最多隐藏 8 个）。在可见行消耗球后，隐藏的新球从最左格<b>从左往右滑动填充</b>
  *       （见 SignalOrbBar：按球 id 记录上一帧位置，移动/入场时播放向右滑动）。
  *       {@link #idAt(int)} 是球的稳定 id（仅运行时，用于 UI 滑动动画定位；存档只存颜色）。</li>
- *   <li>分组：<b>按颜色</b>，不要求位置相邻；<b>从右往左</b>扫描，每种颜色每 3 个成一组；
- *       三连分完后若该颜色还剩 2 个，<b>这 2 个同色球也算一组（二连组）</b>；只剩 1 个则不成组。
- *       例如：2 个同色 = 一个二连组；3 个 = 一个三连组；4 个 = 三连组 + 1 个散球；5 个 = 三连组 + 二连组；
- *       6 个 = 两个三连组。见 {@link #groups()}（返回每个球所属组号，-1=未成组）；
- *       UI 白点分隔规则：组（三连组或二连组）与其他非同组球之间画白色小点。</li>
+ *   <li>分组：看的是<b>位置上相邻连在一起的同色球</b>（不相邻的同色球不归为一组），并且<b>从右往左</b>判定：
+ *       从最右(最老)的球开始往左扫描，遇到连续同色的一段，从该段<b>右端</b>起每 3 个成一组（三连组）；
+ *       三连取完后这段左边若还剩 2 个同色相邻球 → 这 2 个也算一组（二连组）；只剩 1 个则不成组。
+ *       例（左→右）：RRR = 三连组；RR = 二连组；RRRR = 三连组 + 左侧 1 散球；RRRRR = 右侧三连组 +
+ *       左侧二连组；RRRRRR = 右侧三连组 + 左侧三连组；R B R B R = 各自散球，无组、无白点。
+ *       见 {@link #groups()}（返回每个球所属组号，-1=未成组）。</li>
+ *   <li>白点：同组球之间没有白点；一组的<b>左/右边界</b>若还有下一颗非同组的球（或另一组），就在边界处画
+ *       小白点（从右往左判定，UI {@code needsDot}：组号不同且至少一方成组）。</li>
  *   <li>点击消耗（见 {@link #consumeAt(int)}）：
  *       <ul>
  *         <li>点到成组的球 → 整组一起消掉（三连组消 3 个、二连组消 2 个）；</li>
- *         <li>点到未成组的蓝球 → 消掉所有未成组蓝球（按分组规则只剩 1 个），单击蓝球消耗数仍为 1/2/3
- *             （三连 3 / 二连 2 / 单球 1）；返回消耗数供 SignalBoost 定强化等级；</li>
- *         <li>点到未成组的红/黄球 → 只消掉该球。</li>
+ *         <li>点到未成组的散球（红/蓝/黄任意色）→ 只消掉该球（1 个）。蓝球单击消耗数因此仍为 1/2/3
+ *             （三连 3 / 二连 2 / 单球 1），返回消耗数供 SignalBoost 定强化等级；</li>
  *       </ul>
  *       消除后剩余球保持原顺序紧凑排列（右对齐、最老的在右边缘）。</li>
  *   <li>效果：蓝球消耗后由 SignalOrbBar 调 {@code SignalBoost.activate(hero, 消耗数)}：
@@ -108,57 +110,52 @@ public class SignalOrbs {
 
     /**
      * Group id for each stored orb (left -> right，即新 -> 老), or -1 when the orb is not part of
-     * any group. "Same" means the same colour; groups do not need to be adjacent. Scanning
-     * right-to-left (老 -> 新): every 3 orbs of one colour form a group (the oldest 3 first, then
-     * the next 3, ...); after all triples are taken, a leftover pair (2 orbs of one colour) is
-     * ALSO a group (二连组); a single leftover orb stays ungrouped (-1).
-     * Examples: 2 same = one pair group; 3 = one triple; 4 = triple + single; 5 = triple + pair;
-     * 6 = two triples.
+     * any group. Grouping is over <b>adjacent runs of the same colour</b> (same colour but
+     * separated by another colour does NOT join a group) and is decided <b>right-to-left</b>:
+     * scan from the right end; for each contiguous same-colour run, take triples of 3 from the
+     * run's RIGHT end (oldest side) first; if 2 adjacent same-colour orbs remain on the left end
+     * of that run, they form a pair group (二连组); a single leftover stays ungrouped (-1).
      *
-     * <p>实现：从右(末尾=最老)往左扫，每种颜色用 pending 缓存已遇到的前两个位置，第 3 个到来时三者
-     * 归入同一递增的 group id；扫描结束每个颜色若还剩 2 个 pending，这两个也归为一组（二连组）；
-     * 剩 1 个保持 -1。UI 据此在“组与非同组球/其他组”之间画白色小点。
+     * <p>例（左→右）：RRR=三连组；RR=二连组；RRRR=三连组(右3)+左1散球；RRRRR=三连组(右3)+二连组(左2)；
+     * RRRRRR=右三连组+左三连组；R B R B R=全散球无组。UI 据此在组的左/右边界（与下一颗非同组球之间）
+     * 画白色小点，同组内与散球之间不画点。
      */
     public static int[] groups() {
         int n = ORBS.size();
         int[] group = new int[n];
         Arrays.fill(group, -1);
-        int[][] pending = new int[3][2];
-        int[] count = new int[3];
         int gid = 0;
-        for (int i = n - 1; i >= 0; i--) {
+        int i = n - 1;                       // 从右(末尾=最老)往左扫描
+        while (i >= 0) {
             int color = ORBS.get(i);
-            if (count[color] < 2) {
-                pending[color][count[color]++] = i;
-            } else {
-                group[pending[color][0]] = group[pending[color][1]] = group[i] = gid++;
-                count[color] = 0;
+            int left = i;
+            while (left >= 0 && ORBS.get(left) == color) left--;   // 连续同色段 = (left, i]
+            int p = i;                                            // 从该段右端起每 3 个一组
+            while (p - left >= 3) {
+                group[p] = group[p - 1] = group[p - 2] = gid++;
+                p -= 3;
             }
-        }
-        // 剩余 2 个同色球也算一组（二连组）；剩余 1 个不成组
-        for (int c = 0; c < 3; c++) {
-            if (count[c] == 2) {
-                group[pending[c][0]] = group[pending[c][1]] = gid++;
+            if (p - left == 2) {                                  // 段左端若还剩 2 个相邻同色球 -> 二连组
+                group[p] = group[p - 1] = gid++;
             }
+            i = left;
         }
         return group;
     }
 
     /**
      * Click on the orb at list index. A grouped orb removes its whole group: 3 for a triple
-     * (三连组) or 2 for a pair (二连组). An ungrouped blue orb removes every ungrouped blue orb
-     * (by the grouping rule only 1 can remain ungrouped when no pair exists), so a single blue
-     * click still consumes 1/2/3 orbs (pair=2, triple=3, lone=1); any other ungrouped orb removes
-     * just itself.
+     * (三连组) or 2 for a pair (二连组，相邻的两个同色球). Any ungrouped orb (any colour,
+     * including blue) removes just itself (1). Because pairs are groups, a blue click consumes
+     * 1/2/3 orbs (lone=1, pair=2, triple=3).
      *
      * @return number of orbs removed (0 for an invalid index) —— 蓝球用它作为 SignalBoost 的强化等级
      */
     public static int consumeAt(int index) {
         if (index < 0 || index >= ORBS.size()) return 0;
-        int color = ORBS.get(index);
         int[] group = groups();
         if (group[index] != -1) {
-            // 成组：消掉该组全部成员（三连组 3 个 / 二连组 2 个；颜色必然相同）
+            // 成组：消掉该组全部成员（三连组 3 个 / 二连组 2 个；颜色必然相同且相邻）
             int gid = group[index];
             int removed = 0;
             for (int k = ORBS.size() - 1; k >= 0; k--) {
@@ -171,19 +168,7 @@ public class SignalOrbs {
             revision++;
             return removed;
         }
-        if (color == BLUE) {
-            // 未成组的蓝球（按分组规则此时只剩 1 个散球；2 个蓝球已是二连组走上面的分支）
-            int removed = 0;
-            for (int k = ORBS.size() - 1; k >= 0; k--) {
-                if (group[k] == -1 && ORBS.get(k) == BLUE) {
-                    ORBS.remove(k);
-                    IDS.remove(k);
-                    removed++;
-                }
-            }
-            revision++;
-            return removed;
-        }
+        // 散球：只消掉被点击的这一颗（蓝球单击消耗 1 个 -> SignalBoost 1 级）
         ORBS.remove(index);
         IDS.remove(index);
         revision++;
