@@ -50,14 +50,16 @@ public class FoliaTitleBackground extends Component {
         add(veil);
 
         for (int i = 0; i < LINE_COUNT; i++) {
-            lines[i] = new ColorBlock(1, 1, 0xFFFFFFFF);
+            // grey-black streaks (like shadows / memory glimmers) instead of bright white ones
+            int grey = 0xFF2E3036;
+            lines[i] = new ColorBlock(1, 1, grey);
             add(lines[i]);
             lineX[i] = Random.Float();
             lineY[i] = Random.Float();
-            lineLen[i] = Random.Float(24f, 150f);
+            lineLen[i] = Random.Float(24f, 170f);
             lineSpeed[i] = Random.Float(4f, 16f) * (Random.Int(4) == 0 ? -0.6f : 1f);
             linePhase[i] = Random.Float(0f, 6.28f);
-            lineAlpha[i] = Random.Float(0.10f, 0.42f);
+            lineAlpha[i] = Random.Float(0.18f, 0.55f);
             lineWidth[i] = Random.Float() < 0.75f ? 1f : 2f;
         }
         time = Random.Float(0f, 100f);
