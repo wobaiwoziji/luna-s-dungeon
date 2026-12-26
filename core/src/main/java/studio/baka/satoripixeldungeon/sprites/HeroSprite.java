@@ -237,8 +237,8 @@ public class HeroSprite extends CharSprite {
         } else if (Dungeon.hero.heroClass == HeroClass.MAGE) {
             HeroWeapon.show(this, "weapon_mage.png", 15.5f, 5.5f, 31f, MAGE_HAND_PATH);
         } else if (Dungeon.hero.heroClass == HeroClass.ROGUE) {
-            // spear sprite is 80x16; draw at 0.62 and thrust toward the target (incl. diagonals)
-            HeroWeapon.showThrust(this, "weapon_rogue.png", 20f, 11f, 37f, 0.62f, rogueThrustAngle(cell));
+            // slender 88x11 spear drawn at 0.8 (about 70px long) and thrust toward the target
+            HeroWeapon.showThrust(this, "weapon_rogue.png", 22f, 7f, 53f, 0.8f, rogueThrustAngle(cell));
         }
     }
 
