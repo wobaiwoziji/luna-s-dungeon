@@ -22,13 +22,14 @@ public class HeroWeapon extends Image {
 
     private static final float SWING_START = 0.20f;
     private static final float SWING_END = 0.52f;
-    private static final float EMIT_INTERVAL = 0.010f;
+    private static final float SPARK_SPACING = 1.3f;   // px between sparks along the tip path
 
     private final CharSprite target;
     private final float dir;
     private float time;
-    private float emitTimer;
     private float tipX, tipY;
+    private float lastTipX, lastTipY;
+    private boolean hasLastTip;
 
     public HeroWeapon(CharSprite target, String texture) {
         super(texture);
@@ -36,7 +37,6 @@ public class HeroWeapon extends Image {
         dir = target.flipHorizontal ? -1f : 1f;
         origin.set(GRIP_X, GRIP_Y);
         time = 0f;
-        emitTimer = 0f;
         updatePose(0f);
     }
 
@@ -66,13 +66,20 @@ public class HeroWeapon extends Image {
         tipY = handY + (float) Math.sin(rad) * TIP_LEN;
     }
 
-    private void emitSparks() {
+    private void emitAlong(float x0, float y0, float x1, float y1) {
         if (parent == null) return;
-        float life = Random.Float(0.20f, 0.34f);
-        float vx = Random.Float(-14f, 14f);
-        float vy = Random.Float(-14f, 14f);
-        HeroTipSpark s = new HeroTipSpark(tipX, tipY, vx, vy, life);
-        parent.add(s);
+        float dx = x1 - x0, dy = y1 - y0;
+        float dist = (float) Math.sqrt(dx * dx + dy * dy);
+        int n = Math.max(1, Math.round(dist / SPARK_SPACING));
+        for (int i = 0; i < n; i++) {
+            float t = (i + 0.5f) / n;
+            float px = x0 + dx * t + Random.Float(-0.6f, 0.6f);
+            float py = y0 + dy * t + Random.Float(-0.6f, 0.6f);
+            float vx = Random.Float(-5f, 5f);
+            float vy = Random.Float(-5f, 5f);
+            float life = Random.Float(0.22f, 0.32f);
+            parent.add(new HeroTipSpark(px, py, vx, vy, life));
+        }
     }
 
     @Override
@@ -88,11 +95,18 @@ public class HeroWeapon extends Image {
         updatePose(p);
         alpha(p < 0.85f ? 1f : 1f - (p - 0.85f) / 0.15f);
         if (p >= SWING_START && p <= SWING_END) {
-            emitTimer -= Game.elapsed;
-            while (emitTimer <= 0f) {
-                emitSparks();
-                emitTimer += EMIT_INTERVAL;
+            if (!hasLastTip) {
+                hasLastTip = true;
+                lastTipX = tipX;
+                lastTipY = tipY;
+                emitAlong(tipX, tipY, tipX, tipY);
+            } else {
+                emitAlong(lastTipX, lastTipY, tipX, tipY);
+                lastTipX = tipX;
+                lastTipY = tipY;
             }
+        } else if (p < SWING_START) {
+            hasLastTip = false;
         }
     }
 
