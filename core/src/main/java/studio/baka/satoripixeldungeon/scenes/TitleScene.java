@@ -33,9 +33,10 @@ public class TitleScene extends PixelScene {
         int w = Camera.main.width;
         int h = Camera.main.height;
 
-        Archs archs = new Archs();
-        archs.setSize(w, h);
-        add(archs);
+        // Folia-style "流光" background: hazy zoomed illustration + drifting vertical light streaks
+        FoliaTitleBackground bg = new FoliaTitleBackground();
+        bg.setSize(w, h);
+        add(bg);
 
         Image title = BannerSprites.get(BannerSprites.Type.PIXEL_DUNGEON);
         add(title);
