@@ -173,10 +173,11 @@ public class ItemSpriteSheet {
 	public static final int DAGGER          = WEP_TIER1+4;
 	public static final int MAGES_STAFF     = WEP_TIER1+5;
 	static{
-		assignItemRect(WORN_SHORTSWORD, 13, 13);
-		assignItemRect(GLOVES,          12, 16);
-		assignItemRect(DAGGER,          12, 13);
-		assignItemRect(MAGES_STAFF,     15, 16);
+		// Luna's Pixel Dungeon: the four starter weapon icons use the full 16x16 cell art
+		assignItemRect(WORN_SHORTSWORD, 16, 16);
+		assignItemRect(GLOVES,          16, 16);
+		assignItemRect(DAGGER,          16, 16);
+		assignItemRect(MAGES_STAFF,     16, 16);
 	}
 
 	private static final int WEP_TIER2      =                               xy(9, 7);   //8 slots
