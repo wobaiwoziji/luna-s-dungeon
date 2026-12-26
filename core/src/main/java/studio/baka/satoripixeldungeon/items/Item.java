@@ -71,7 +71,8 @@ public class Item implements Bundlable {
             item.quantity = 0;
             return item;
         } catch (Exception e) {
-            SatoriPixelDungeon.reportException(e);
+            // non-static inner items (e.g. SpiritBow.SpiritArrow) cannot be recreated via
+            // newInstance(); skip the quickslot placeholder instead of crashing with an error
             return null;
         }
     }
