@@ -4,6 +4,7 @@ import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
+import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
 
 /**
@@ -222,23 +223,32 @@ public class HeroWeapon extends Image {
         show(target, texture, gripX, gripY, tipLen, handPath, 1f);
     }
 
+    private static void attach(CharSprite target, HeroWeapon w, boolean topLayer) {
+        // topLayer weapons go into GameScene.weaponLayer (above walls) so they may overlap walls
+        if (topLayer && GameScene.weaponLayer != null) {
+            GameScene.weaponLayer.add(w);
+        } else {
+            target.parent.addToFront(w);
+        }
+    }
+
     public static void show(CharSprite target, String texture, float gripX, float gripY, float tipLen,
                             float[] handPath, float drawScale) {
         if (target == null || target.parent == null) return;
         HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath, STYLE_SWING, drawScale, 0f);
-        target.parent.addToFront(w);
+        attach(target, w, false);
     }
 
     public static void showGun(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
         if (target == null || target.parent == null) return;
         HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_RECOIL, 1f, 0f);
-        target.parent.addToFront(w);
+        attach(target, w, false);
     }
 
     public static void showThrust(CharSprite target, String texture, float gripX, float gripY, float tipLen,
                                   float drawScale, float thrustDeg) {
         if (target == null || target.parent == null) return;
         HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_THRUST, drawScale, thrustDeg);
-        target.parent.addToFront(w);
+        attach(target, w, true);
     }
 }

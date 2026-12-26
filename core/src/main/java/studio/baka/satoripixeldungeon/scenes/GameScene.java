@@ -70,6 +70,7 @@ public class GameScene extends PixelScene {
     private Group traps;
     private Group heaps;
     private Group mobs;
+    public static Group weaponLayer;
     private Group emitters;
     private Group effects;
     private Group gases;
@@ -187,6 +188,10 @@ public class GameScene extends PixelScene {
 
         wallBlocking = new WallBlockingTilemap();
         add(wallBlocking);
+
+        // layer above walls/customWalls for hero weapons that are allowed to overlap walls
+        weaponLayer = new Group();
+        add(weaponLayer);
 
         add(emitters);
         add(effects);
