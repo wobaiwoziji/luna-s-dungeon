@@ -84,14 +84,15 @@ public class FoliaTitleBackground extends Component {
         time += Game.elapsed;
 
         // slow Ken-Burns zoom + gentle sway/drift + a tiny rotation wobble
-        float baseScale = Math.max(width / cover.width, height / cover.height) * 1.36f;
-        float zoom = 1f + 0.085f * (float) Math.sin(time * 0.17f) + 0.04f * (float) Math.sin(time * 0.09f + 1.3f);
-        float dx = width * 0.075f * (float) Math.sin(time * 0.16f) + width * 0.035f * (float) Math.sin(time * 0.07f + 0.7f);
-        float dy = height * 0.035f * (float) Math.cos(time * 0.13f) + height * 0.012f * (float) Math.sin(time * 0.055f + 2.1f);
+        // subtle amplitude as before, but a faster rhythm so the sway is clearly noticeable
+        float baseScale = Math.max(width / cover.width, height / cover.height) * 1.32f;
+        float zoom = 1f + 0.055f * (float) Math.sin(time * 0.30f) + 0.03f * (float) Math.sin(time * 0.17f + 1.3f);
+        float dx = 14f * (float) Math.sin(time * 0.26f) + 8f * (float) Math.sin(time * 0.13f + 0.7f);
+        float dy = 10f * (float) Math.cos(time * 0.21f) + 5f * (float) Math.sin(time * 0.10f + 2.1f);
         cover.scale.set(baseScale * zoom, baseScale * zoom);
         cover.x = x + width / 2f + dx - cover.width / 2f;
         cover.y = y + height / 2f + dy - cover.height / 2f;
-        cover.angle = 3.2f * (float) Math.sin(time * 0.085f);
+        cover.angle = 1.8f * (float) Math.sin(time * 0.15f);
 
         // thin vertical light streaks drifting down (or up) and slowly breathing in opacity
         float h = height;
