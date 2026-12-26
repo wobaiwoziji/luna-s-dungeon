@@ -27,23 +27,26 @@ public class HeroWeapon extends Image {
     // optional hand path keyframes {p, offX, offY, ...} in stage pixels relative to the sprite centre;
     // offX is mirrored by facing direction. null keeps the fixed hand offset.
     private final float[] handPath;
-    // gun mode: the weapon does not swing; it is held forward and kicks back with a small muzzle rise
-    private final boolean recoilMode;
+    // weapon motion styles: blade swing arc, gun recoil kick, spear forward thrust
+    public static final int STYLE_SWING = 0;
+    public static final int STYLE_RECOIL = 1;
+    public static final int STYLE_THRUST = 2;
+    private final int style;
     private float time;
     private float tipX, tipY;
     private float lastTipX, lastTipY;
     private boolean hasLastTip;
 
     public HeroWeapon(CharSprite target, String texture, float gripX, float gripY, float tipLen,
-                      float[] handPath, boolean recoilMode, float drawScale) {
+                      float[] handPath, int style, float drawScale) {
         super(texture);
         this.target = target;
         this.tipLen = tipLen;
         this.handPath = handPath;
-        this.recoilMode = recoilMode;
+        this.style = style;
         if (drawScale != 1f) scale.set(drawScale);
         dir = target.facingLeft() ? -1f : 1f;
-        if (recoilMode) {
+        if (style == STYLE_RECOIL || style == STYLE_THRUST) {
             // gun points right in its texture: mirror it horizontally when facing left
             if (dir < 0) {
                 flipHorizontal = true;
@@ -84,7 +87,26 @@ public class HeroWeapon extends Image {
     private void updatePose(float p) {
         if (target == null) return;
         PointF c = target.center();
-        if (recoilMode) {
+        if (style == STYLE_THRUST) {
+            // spear thrust: small pullback, fast lunge forward, then recover; spear stays level
+            float f;
+            if (p < 0.18f) {
+                f = -(p / 0.18f) * 0.35f;
+            } else if (p < 0.46f) {
+                f = -0.35f + ((p - 0.18f) / 0.28f) * 1.35f;
+            } else {
+                f = 1f - Math.min(1f, (p - 0.46f) / 0.54f);
+            }
+            float handX = c.x + dir * (5f + 8f * f);
+            float handY = c.y + 5.5f;
+            x = handX - origin.x;
+            y = handY - origin.y;
+            angle = 0f;
+            tipX = handX + dir * tipLen;
+            tipY = handY;
+            return;
+        }
+        if (style == STYLE_RECOIL) {
             // quick kick back + muzzle rise, then settle; hand offset matches the gun-holding arm frame
             float k;
             if (p < 0.12f) {
@@ -167,7 +189,7 @@ public class HeroWeapon extends Image {
         float p = time / DURATION;
         updatePose(p);
         alpha(p < 0.85f ? 1f : 1f - (p - 0.85f) / 0.15f);
-        if (recoilMode) return;
+        if (style != STYLE_SWING) return;
         if (p >= SWING_START && p <= SWING_END) {
             if (!hasLastTip) {
                 hasLastTip = true;
@@ -195,13 +217,19 @@ public class HeroWeapon extends Image {
     public static void show(CharSprite target, String texture, float gripX, float gripY, float tipLen,
                             float[] handPath, float drawScale) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath, false, drawScale);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, handPath, STYLE_SWING, drawScale);
         target.parent.addToFront(w);
     }
 
     public static void showGun(CharSprite target, String texture, float gripX, float gripY, float tipLen) {
         if (target == null || target.parent == null) return;
-        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, true, 1f);
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_RECOIL, 1f);
+        target.parent.addToFront(w);
+    }
+
+    public static void showThrust(CharSprite target, String texture, float gripX, float gripY, float tipLen, float drawScale) {
+        if (target == null || target.parent == null) return;
+        HeroWeapon w = new HeroWeapon(target, texture, gripX, gripY, tipLen, null, STYLE_THRUST, drawScale);
         target.parent.addToFront(w);
     }
 }
