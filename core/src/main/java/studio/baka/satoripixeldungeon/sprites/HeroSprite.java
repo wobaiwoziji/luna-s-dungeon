@@ -264,7 +264,7 @@ public class HeroSprite extends CharSprite {
             HeroWeapon.showThrust(this, "weapon_rogue.png", 38f, 9f, 43f, 0.7f, attackDirection(cell), hitCell);
         } else if (Dungeon.hero.heroClass == HeroClass.HUNTRESS) {
             // spiked ring weapon: spins at the target tile instead of being held in hand
-            HeroRing.show(this, cell);
+            HeroRing.show(this, cell, hitEnemy);
         }
     }
 
