@@ -6,13 +6,21 @@ import com.watabou.utils.PointF;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
 
 /**
- * Thin white crescent slash shown in front of the warrior during the sword swing.
- * Texture: slash_white.png (28x28, thin arc opening toward the hero).
+ * Thin white crescent slash emitted from the sword tip during the swing.
+ * The crescent orbits the grip point with the same angle curve as HeroWeapon,
+ * so it appears at the top and sweeps down to the bottom following the blade.
+ * Texture: slash_white.png (28x28; arc centre at ARC_CX/ARC_CY, arc opens left).
  */
 public class HeroSlash extends Image {
 
-    private static final float DELAY = 0.045f;
-    private static final float DURATION = 0.20f;
+    // must match HeroWeapon's timing so the crescent tracks the blade
+    private static final float TOTAL = 0.33f;
+    private static final float SWING_START = 0.20f;
+    private static final float SWING_END = 0.52f;
+    private static final float FADE_END = 0.68f;
+
+    private static final float ARC_CX = 7.5f;
+    private static final float ARC_CY = 14f;
 
     private final CharSprite target;
     private final float dir;
@@ -22,7 +30,7 @@ public class HeroSlash extends Image {
         super("slash_white.png");
         this.target = target;
         dir = target.flipHorizontal ? -1f : 1f;
-        flipHorizontal = dir < 0;
+        origin.set(ARC_CX, ARC_CY);
         alpha(0f);
         time = 0f;
         follow(0f);
@@ -31,8 +39,20 @@ public class HeroSlash extends Image {
     private void follow(float p) {
         if (target == null) return;
         PointF c = target.center();
-        x = c.x + dir * (3f + p * 4f) - width / 2f;
-        y = c.y + 2f - height / 2f;
+        float handX = c.x + dir * 5f;
+        float handY = c.y + 5.5f;
+        x = handX - ARC_CX;
+        y = handY - ARC_CY;
+        float deg;
+        if (p < SWING_START) {
+            deg = -110f - (p / SWING_START) * 20f;
+        } else if (p < SWING_END) {
+            deg = -130f + ((p - SWING_START) / (SWING_END - SWING_START)) * 180f;
+        } else {
+            deg = 50f + Math.min(1f, (p - SWING_END) / (SWING_END - SWING_START)) * 20f;
+        }
+        if (dir < 0) deg = 180f - deg;
+        angle = deg;
     }
 
     @Override
@@ -40,18 +60,19 @@ public class HeroSlash extends Image {
         super.update();
         if (parent == null) return;
         time += Game.elapsed;
-        float t = time - DELAY;
-        if (t >= DURATION) {
+        float p = time / TOTAL;
+        if (p >= FADE_END) {
             killAndErase();
             return;
         }
-        if (t < 0) {
-            alpha(0f);
-            return;
-        }
-        float p = t / DURATION;
         follow(p);
-        alpha(p < 0.45f ? 1f : 1f - (p - 0.45f) / 0.55f);
+        if (p < SWING_START) {
+            alpha(0f);
+        } else if (p < SWING_END) {
+            alpha(1f);
+        } else {
+            alpha(1f - (p - SWING_END) / (FADE_END - SWING_END));
+        }
     }
 
     public static void show(CharSprite target) {
