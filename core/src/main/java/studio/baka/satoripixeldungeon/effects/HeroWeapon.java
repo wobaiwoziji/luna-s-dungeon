@@ -38,12 +38,12 @@ public class HeroWeapon extends Image {
         this.tipLen = tipLen;
         this.handPath = handPath;
         dir = target.facingLeft() ? -1f : 1f;
-        if (dir < 0) {
-            // mirror the texture horizontally instead of rotating it by 180-deg, otherwise the
-            // blade's cutting edge ends up on the wrong side (hitting with the back of the blade)
-            flipHorizontal = true;
+        if (dir > 0) {
+            // facing right: flip the blade across its own long axis so the cutting edge leads
+            // the swing (the left-facing swing, which rotates the texture by 180-deg, is the reference)
+            flipVertical = true;
             frame(frame());
-            origin.set(width - gripX, gripY);
+            origin.set(gripX, height - gripY);
         } else {
             origin.set(gripX, gripY);
         }
@@ -89,11 +89,13 @@ public class HeroWeapon extends Image {
         } else {
             deg = 50f + ((p - 0.52f) / 0.48f) * 25f;               // settle: 50 -> 75
         }
-        // left-facing uses the horizontally mirrored texture: the same swing rotates the other way
-        angle = dir < 0 ? -deg : deg;
+        if (dir < 0) {
+            deg = 180f - deg;                                      // mirror for left-facing
+        }
+        angle = deg;
         // blade tip position (image rotates around the grip origin)
         float rad = (float) Math.toRadians(deg);
-        tipX = handX + dir * (float) Math.cos(rad) * tipLen;
+        tipX = handX + (float) Math.cos(rad) * tipLen;
         tipY = handY + (float) Math.sin(rad) * tipLen;
     }
 
