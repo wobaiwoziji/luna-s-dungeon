@@ -21,8 +21,11 @@
   点击蓝球还有额外世界特效 `effects.SignalCrackFx.show()`：自机周围地面裂痕（`signal_crack.png` 加在
   `shadowLayer`）+ 白色粒子（`weaponLayer`），约 1 秒后消失（散球/二连/三连都触发，与 SignalBoost 独立）。
   点击黄球有额外世界特效 `effects.SignalSlashFx.show()`：自机周围白色剑气（`signal_slash_ring.png` 扩散环、
-  `signal_slash_wave.png` 月牙斩、`signal_slash_star.png` 前方黄白星爆、`signal_slash_streak.png` 残留细弧、
+  `signal_slash_wave.png` 月牙斩、`signal_slash_star.png` 前方白色星爆、`signal_slash_streak.png` 残留细弧、
   纯白色/冰白火花（特效只用白色，不要用黄色）；全部在 `weaponLayer`，约 1.1 秒后消失；素材脚本 `make_yellow_slash_fx.py`）。
+  点击黄球还会调用 `effects.YellowOrbDash.use()`：瞬身到敌人身后（身后是墙/不可站立则与敌人交换位置），
+  过程中自机滑动 + 挥剑动画（`hero.sprite.attack(cell, callback)`，不造成伤害），消耗 1 回合；目标优先
+  `QuickSlotButton.lastTarget`，否则视野内最近敌人；没有可见敌人则只播特效不移动。
   **不要重新设计这套系统**，只做用户要求的定点修改；改之前先读代码顶部中文注释。
 - **读注释 + 写注释是硬性要求**：每次改动前先读相关文件顶部中文注释和 `docs/LUNA_MOD_DESIGN.md` 对应章节；
   改动后同步更新受影响文件的注释（规则/数值/入口/怎么改）以及 `docs/LUNA_MOD_DESIGN.md`（行为或数值变化时），

@@ -129,6 +129,19 @@
   - 素材脚本 `make_yellow_slash_fx.py`（生成 4 张 png，预览 `prev_signal_slash_*.png`）；
     改法：时长/大小改 `TimedFx` 构造参数（delay/dur/s0/s1/rotDeg/fadeStart）与 `SignalSlashFx.DURATION`；
     粒子数量/颜色看 show() 末尾循环。
+- **黄球位移“瞬身斩”**（`effects/YellowOrbDash.java`，用户需求：用黄球移动到敌人身后；身后是墙则与敌人
+  交换位置；过程要有移动动画 + 挥剑动画）。`SignalOrbBar.onClick` 点到黄球时在 `SignalSlashFx.show()` 后调用
+  `YellowOrbDash.use()`：
+  - 目标敌人：优先 `QuickSlotButton.lastTarget`（活着、ENEMY、在 `heroFOV` 内），否则视野内最近 ENEMY 怪物；
+    没有可见敌人则只播剑气和点击反馈，不移动（黄球照常消耗）。
+  - 身后格：`sign(enemy - hero)` 方向越过敌人一格；若在界内且 `!solid && passable && Actor.findChar==null`
+    → 自机滑到身后格（敌人不动）；否则（墙/不可站立/越界/被占）→ 与敌人交换位置。
+  - 动画：移动用 `Slide`/`SwapSlide`（`Visual` 子类，smoothstep 缓动，时长 clamp(距离*0.055s, 0.18s, 0.34s)）；
+    挥剑用 `hero.sprite.attack(target.pos, () -> hero.sprite.idle())` —— 播放攻击帧 + `showWeapon` 的
+    8 方向红剑挥砍/刀尖火花，但走带 callback 的重载所以**不会触发 `onAttackComplete`，不造成伤害**。
+  - 结算：`hero.move(dest)`（交换时 `hero.move(enemyPos); enemy.move(heroPos)`）+ `occupyCell` +
+    `Dungeon.observe()` + `GameScene.updateFog()` + `Camera.main.panFollow` + `hero.spendAndNext(1f)`（耗 1 回合）。
+    入口有 `hero.isAlive() && hero.ready` 保护；要加伤害就把 `attack(target.pos, cb)` 换成真正的攻击流程。
 - **UI**：`SignalOrbBar.HEIGHT=18`，放在 `GameScene` 工具栏正上方（`y = toolbar.top() - HEIGHT`，
   仅 WARRIOR 存活时显示）；`GameScene.layoutTags()` 在 `SignalOrbBar.isActiveHero()` 时把日志/标签
   上移同样高度。球 10×10（`ORB=10`），格距 `SLOT=12`（球间 2px 空位正好放 2×2 白点），右边距
