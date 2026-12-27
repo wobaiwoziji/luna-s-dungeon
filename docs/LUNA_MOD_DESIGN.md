@@ -74,11 +74,12 @@
   - 因此单击蓝球消耗数仍为 1/2/3（三连 3 / 二连 2 / 单球 1），对应 `SignalBoost` 强化等级 1/2/3。
     （注意：按相邻连续分组后，未成组蓝球可能有多颗互不相邻的散球，点哪颗只消哪颗，不再一次清空所有
     未成组蓝球。）
-- **蓝球效果（`SignalBoost`）**：`SignalOrbBar.OrbButton.onClick()` 在点到蓝球时调用
-  `SignalBoost.activate(hero, consumed)`：5 回合强化，等级=本次消耗数 1/2/3；强化期间阿尔法每次
-  **近战命中**额外 2 次 `enemy.damage(tier, hero)`（即 +2/4/6，`Hero.onAttackComplete` 命中块调用
-  `SignalBoost.onMeleeHit`）；一次消 3 个蓝球额外获得 `Adrenaline`（二倍速）5 回合。
-  重复触发刷新时长并替换等级。投掷不触发、未命中不触发、主伤害击杀后剩余附伤不再结算。
+- **蓝球效果（`SignalBoost`，用户 2026-12-28 重做）**：`SignalOrbBar.OrbButton.onClick()` 在点到蓝球时调用
+  `SignalBoost.activate(hero, consumed)`：消耗蓝球进入**强化状态** 5 回合；若三消（consumed==3）同时获得
+  `Adrenaline`（二倍速）5 回合。强化期间阿尔法每次**近战命中**按消球数额外附加 **2 次**伤害，每次为攻击伤害
+  `hero.damageRoll()` 的 **4%/8%/12%**（消 1/2/3 个；`PCT_PER_TIER=0.04f`，`EXTRA_HITS=2`，
+  `round(base * tier * 0.04)`，base>0 最低 1，base==0 时 damage(0)；`Hero.onAttackComplete` 命中块调用
+  `SignalBoost.onMeleeHit`）。重复触发刷新时长并替换等级。投掷不触发、未命中不触发、主伤害击杀后剩余附伤不再结算。
 - **红/黄球效果**：
   - **红球（伤害/击飞机制）**：`actors/hero/RedOrbAttack.java`，点击红球时
     `SignalOrbBar.onClick` 在 `SignalRedSlashFx.show()` 后调用 `RedOrbAttack.use(consumed)`：
@@ -125,7 +126,7 @@
        （`SwordArmor.DURATION=6f`，重复释放刷新回 6 回合；免疫攻击 `Hero.damage` 直接 return，
        `Hero.add` 拦截 Paralysis/Vertigo，`WandOfBlastWave.throwChar` 跳过英雄 = 免疫攻击/麻痹/眩晕/击退），
        **类似投掷物品可选择攻击对象**：优先 `QuickSlotButton.lastTarget`，否则视野内最近可见敌人（`SignalRedSlashFx.pickTarget(hero, 99)`），发射**单个较小的白色月牙剑气**直线飞向目标格（`effects/SwordQiFx.launchAt`，素材 `signal_slash_wave.png`，缩放 0.28→0.36 约 27→35px 宽，`SPEED=380px/s`，有移动动画）；无可见敌人时朝面向方向直飞 6 格（撞墙前停，`launchForward`）；
-       **一个剑气只能攻击一个敌人**：沿路径到达第一个存活 ENEMY 时先触发受击反馈（`HeroSprite.onAttackHit(mob)`，战士为 impactCross）再结算伤害，随即命中消失（不穿透、不伤害后面的敌人）；路径上没有敌人则飞到终点消失（终点兜底判定）；**每个被消耗的剑意球各造成一次 200% 攻击伤害**
+       **一个剑气只能攻击一个敌人**：沿路径到达第一个存活 ENEMY 时先触发受击反馈（`HeroSprite.onAttackHit(mob)`，战士为 impactCross）再结算伤害，随即命中消失（不穿透、不伤害后面的敌人）；路径上没有敌人则飞到终点消失（终点兜底判定）；**每个被消耗的剑意球各造成一次 200% 攻击伤害**；**强化状态（SignalBoost）下消除剑意球额外释放 `EXTRA_QI_COUNT=2` 段剑气**，每段按消球数 1/2/3 造成 **8%/16%/24%** 攻击伤害（`EXTRA_QI_PCT_PER_ORB=0.08f`，`round(base*consumed*0.08)`，base>0 最低 1），错峰 0.08s/0.16s 发射，每段同样只命中路径上第一个敌人并带受击反馈
        （`DMG_PCT=2.0f`，`round(hero.damageRoll()*2.0)`，base>0 最低 1；base==0 时 damage(0)）；消耗 1 回合。
   - **回合消耗（所有颜色统一）**：每次点击消耗信号球都占用 **1 回合**（无论红/蓝/黄、消 1/2/3 个）。
     `OrbButton.onClick()` 开头要求 `hero.isAlive() && hero.ready`（未就绪时点击无效，避免免费消耗）；
@@ -234,7 +235,7 @@
 | 获得概率/颜色权重 | `SignalOrbs.gainRandom()`（当前 `Random.Int(3)` 等概率） |
 | 分组规则（相邻连续同色、从右往左：3 个一组 + 段左端余 2 个为二连组） | `SignalOrbs.groups()`（按连续同色段扫描，`p-left==2` 二连组分支） |
 | 点击消耗规则 | `SignalOrbs.consumeAt()` 与 `SignalOrbBar.OrbButton.onClick()` |
-| 蓝球强化数值/时长/次数 | `SignalBoost.DURATION`、`tier`、`onMeleeHit()` |
+| 蓝球强化数值/时长/次数 | `SignalBoost.DURATION`、`tier`、`PCT_PER_TIER=0.04f`（4/8/12%）、`EXTRA_HITS=2`、`onMeleeHit()`；额外剑气见 `SwordIntent.EXTRA_QI_COUNT=2` / `EXTRA_QI_PCT_PER_ORB=0.08f`（8/16/24%） |
 | 白点规则 | `SignalOrbBar.needsDot()` |
 | 排的位置/大小/间距 | `SignalOrbBar.HEIGHT`、`ORB/SLOT/RIGHT_MARGIN/BANK_W`、`GameScene` 里 `signalOrbs.setRect`、`layoutTags()` 的 `barBottom` |
 | 球贴图/颜色 | 改 `D:\temp\luna-art\make_signal_orbs.py` 重新生成 `signal_orbs.png`（保持 3 帧 10×10 + 白点帧 (30,4,2,2)；改尺寸要同步 ORB/SLOT） |

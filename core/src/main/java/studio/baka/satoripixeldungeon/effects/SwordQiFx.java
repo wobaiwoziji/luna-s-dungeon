@@ -64,6 +64,11 @@ public class SwordQiFx {
      * 直线路径沿 {@link Ballistica} 取格，飞行到目标格中心；经过路径上每个存活 ENEMY 时回调 listener。
      */
     public static void launchAt(Hero hero, int targetCell, HitListener listener) {
+        launchAt(hero, targetCell, listener, 0f);
+    }
+
+    /** 同上，延迟 delay 秒后出现（强化状态消除剑意球时额外剑气用错峰发射）。 */
+    public static void launchAt(Hero hero, int targetCell, HitListener listener, float delay) {
         if (hero == null || hero.sprite == null || Dungeon.level == null) return;
         if (targetCell < 0 || targetCell >= Dungeon.level.length() || targetCell == hero.pos) return;
         Group layer = GameScene.weaponLayer != null ? GameScene.weaponLayer : hero.sprite.parent;
@@ -84,7 +89,7 @@ public class SwordQiFx {
             PointF cc = DungeonTilemap.tileCenterToWorld(cell);
             cells.add(makeCell(cell, from, cc.x, cc.y, ex - from.x, ey - from.y));
         }
-        spawn(layer, from.x, from.y - 2f, ex, ey, cells, listener, false);
+        spawn(layer, from.x, from.y - 2f, ex, ey, cells, listener, false, delay);
     }
 
     /**
@@ -92,6 +97,11 @@ public class SwordQiFx {
      * 直飞最多 {@link #FORWARD_TILES} 格（撞墙/不可通行格前停止）。
      */
     public static void launchForward(Hero hero, HitListener listener) {
+        launchForward(hero, listener, 0f);
+    }
+
+    /** 同上，延迟 delay 秒后出现。 */
+    public static void launchForward(Hero hero, HitListener listener, float delay) {
         if (hero == null || hero.sprite == null || Dungeon.level == null) return;
         Group layer = GameScene.weaponLayer != null ? GameScene.weaponLayer : hero.sprite.parent;
         if (layer == null) return;
@@ -120,7 +130,7 @@ public class SwordQiFx {
             PointF cc = DungeonTilemap.tileCenterToWorld(c.cell);
             makeCellInPlace(c, from, cc.x, cc.y, ex - from.x, ey - from.y);
         }
-        spawn(layer, from.x, from.y - 2f, ex, ey, cells, listener, true);
+        spawn(layer, from.x, from.y - 2f, ex, ey, cells, listener, true, delay);
     }
 
     private static Cell makeCell(int cell, PointF from, float cx, float cy, float dx, float dy) {
@@ -140,7 +150,7 @@ public class SwordQiFx {
     }
 
     private static void spawn(Group layer, float sx, float sy, float ex, float ey,
-                              ArrayList<Cell> cells, HitListener listener, boolean horizontal) {
+                              ArrayList<Cell> cells, HitListener listener, boolean horizontal, float delay) {
         float dx = ex - sx;
         float dy = ey - sy;
         float dist = (float) Math.hypot(dx, dy);
@@ -151,7 +161,7 @@ public class SwordQiFx {
         // 起点向飞行方向挪 6px，避免月牙压在自机身上；各格投影距离相应减 6px
         float ux = dx / dist, uy = dy / dist;
         for (Cell c : cells) c.proj = Math.max(0f, c.proj - 6f);
-        layer.add(new Crescent(sx + ux * 6f, sy + uy * 6f, ex, ey, dur, rot, cells, listener));
+        layer.add(new Crescent(sx + ux * 6f, sy + uy * 6f, ex, ey, dur, rot, cells, listener, delay));
     }
 
     /** 单个白色月牙：直线飞到终点；路径上每格敌人到达时触发一次命中回调，末端淡出。 */
@@ -162,10 +172,12 @@ public class SwordQiFx {
         private final HitListener listener;
         private final boolean[] fired;
         private float life = 0f;
+        private float delay;
 
         Crescent(float sx, float sy, float ex, float ey, float dur, float rotDeg,
-                 ArrayList<Cell> cells, HitListener listener) {
+                 ArrayList<Cell> cells, HitListener listener, float delay) {
             super("signal_slash_wave.png");
+            this.delay = delay;
             this.start = new PointF(sx, sy);
             this.end = new PointF(ex, ey);
             this.dur = dur;
@@ -185,6 +197,11 @@ public class SwordQiFx {
         public void update() {
             super.update();
             if (parent == null) return;
+            if (delay > 0f) {
+                delay -= Game.elapsed;
+                alpha(0f);   // 延迟期间隐藏，到点出现
+                return;
+            }
             life += Game.elapsed;
             float p = Math.min(1f, life / dur);
             // 线性飞行（开始不加速，保证到达靶子的时机准确）

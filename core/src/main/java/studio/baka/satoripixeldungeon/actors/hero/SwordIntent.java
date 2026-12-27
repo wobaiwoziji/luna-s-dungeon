@@ -7,6 +7,7 @@ import com.watabou.utils.PointF;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.Actor;
 import studio.baka.satoripixeldungeon.actors.buffs.Buff;
+import studio.baka.satoripixeldungeon.actors.buffs.SignalBoost;
 import studio.baka.satoripixeldungeon.actors.buffs.SwordArmor;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
 import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
@@ -32,8 +33,12 @@ import studio.baka.satoripixeldungeon.sprites.HeroSprite;
  *       否则视野内最近可见敌人（{@code SignalRedSlashFx.pickTarget(hero, 99)}），发射单个<b>白色月牙剑气</b>
  *       直线飞向目标格（{@link SwordQiFx#launchAt}，素材 signal_slash_wave.png，约 27→35px 宽）；
  *       没有可见敌人则朝面向方向直飞最多 {@link SwordQiFx#FORWARD_TILES}=6 格（撞墙前停止，{@link SwordQiFx#launchForward}）；
- *       经过路径上的每个敌人时先触发<b>受击反馈</b>（{@code HeroSprite.onAttackHit(mob)}，战士为 impactCross）
- *       再结算伤害；
+ *       经过路径上的第一个敌人时先触发<b>受击反馈</b>（{@code HeroSprite.onAttackHit(mob)}，战士为 impactCross）
+ *       再结算伤害（一个剑气只打一个敌人）；</li>
+ *   <li>强化状态下消除剑意球（SignalBoost 存在时）：额外释放 {@link #EXTRA_QI_COUNT}=2 段剑气，
+ *       每段按消球数 1/2/3 造成 <b>8%/16%/24%</b> 攻击伤害
+ *       （{@code round(hero.damageRoll() * consumed * EXTRA_QI_PCT_PER_ORB)}，base&gt;0 最低 1），
+ *       错峰 0.08s/0.16s 发射，每段同样只命中路径上第一个敌人并带受击反馈；
  *       每个被消耗的剑意球造成一次 {@link #DMG_PCT}=200% 伤害（{@code round(hero.damageRoll() * 2.0)}，
  *       base>0 最低 1；base==0 时 damage(0) 显示 0），共 consumed 次独立伤害；</li>
  *   <li>释放剑气动作：{@link #attack} 调 {@code hero.sprite.attack(cell, () -> hero.sprite.idle())} 播放挥剑动画
@@ -54,6 +59,16 @@ public class SwordIntent {
 
     /** 后撤动画时长（秒），格式与 YellowOrbDash 最短滑动时长一致。 */
     public static final float BACKSTEP_TIME = 0.18f;
+
+    /**
+     * 强化状态（SignalBoost）下消除剑意球额外释放的剑气段数（用户需求 2026-12-28）：
+     * 额外剑气每段按消球数造成 8%/16%/24% 攻击伤害，见 {@link #EXTRA_QI_PCT_PER_ORB}。
+     */
+    public static final int EXTRA_QI_COUNT = 2;
+    /** 强化状态额外剑气每段伤害：消球数 1/2/3 → 8%/16%/24%（consumed * 0.08）。 */
+    public static final float EXTRA_QI_PCT_PER_ORB = 0.08f;
+    /** 额外剑气错开发射的间隔（秒），与主剑气形成多段视觉。 */
+    private static final float EXTRA_QI_STAGGER = 0.08f;
 
     /**
      * 消除剑意球时调用：给英雄挂 6 回合霸体 {@link SwordArmor}（免疫攻击/麻痹/眩晕/击退），对目标释放剑气；
@@ -105,6 +120,29 @@ public class SwordIntent {
             SwordQiFx.launchAt(hero, target.pos, listener);
         } else {
             SwordQiFx.launchForward(hero, listener);
+        }
+
+        // 强化状态（SignalBoost）下消除剑意球：额外释放剑气（用户需求 2026-12-28）。
+        // 每段额外剑气按消球数造成 8%/16%/24% 攻击伤害（round(base * consumed * 0.08)，base>0 最低 1），
+        // 同样只命中路径上第一个敌人并触发受击反馈；错峰发射（EXTRA_QI_STAGGER）便于看清多段。
+        if (hero.buff(SignalBoost.class) != null) {
+            float extraPct = Math.max(1, Math.min(3, consumed)) * EXTRA_QI_PCT_PER_ORB;
+            final int extraDmg = base <= 0 ? 0 : Math.max(1, Math.round(base * extraPct));
+            for (int i = 0; i < EXTRA_QI_COUNT; i++) {
+                float delay = EXTRA_QI_STAGGER * (i + 1);
+                SwordQiFx.HitListener extraListener = mob -> {
+                    if (mob == null || !mob.isAlive()) return;
+                    if (hero.sprite instanceof HeroSprite) {
+                        ((HeroSprite) hero.sprite).onAttackHit(mob);
+                    }
+                    mob.damage(extraDmg, hero);
+                };
+                if (target != null) {
+                    SwordQiFx.launchAt(hero, target.pos, extraListener, delay);
+                } else {
+                    SwordQiFx.launchForward(hero, extraListener, delay);
+                }
+            }
         }
     }
 
