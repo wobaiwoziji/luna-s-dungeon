@@ -119,7 +119,9 @@
        （`actors/buffs/SwordState.java`，`DURATION=6f`；到期 `detach()` 调 `SignalOrbs.exitSwordState()`：
        剩余剑意球还原为随机普通球、blueTripleReady 清零，需重新“蓝球三消 + 任意三消”才能再进）；
        剑意状态期间普通攻击命中获得的球（`gainRandom`/`gain`）也固定为剑意球；状态随存档保存；
-    3) 点击剑意球（散球 1 / 二连 2 / 三连 3）→ `SwordIntent.attack(consumed)`：给英雄挂 **6 回合**霸体 `SwordArmor`
+    3) 点击剑意球（散球 1 / 二连 2 / 三连 3）→ `SwordIntent.attack(consumed)`：先播挥剑动作
+       （`hero.sprite.attack(cell, () -> hero.sprite.idle())`，朝目标格/面向方向，不触发 `onAttackComplete`），
+       同时给英雄挂 **6 回合**霸体 `SwordArmor`
        （`SwordArmor.DURATION=6f`，重复释放刷新回 6 回合；免疫攻击 `Hero.damage` 直接 return，
        `Hero.add` 拦截 Paralysis/Vertigo，`WandOfBlastWave.throwChar` 跳过英雄 = 免疫攻击/麻痹/眩晕/击退），
        释放剑气（`SignalRedSlashFx.showAtCell` 斩击特效）攻击目标（`SignalRedSlashFx.pickTarget(hero, 5)`，

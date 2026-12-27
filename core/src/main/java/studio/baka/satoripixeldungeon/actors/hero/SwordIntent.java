@@ -29,6 +29,8 @@ import studio.baka.satoripixeldungeon.scenes.GameScene;
  *       {@code SignalRedSlashFx.pickTarget(hero, 5)} 与 {@code showAtCell} 斩击特效）；
  *       每个被消耗的剑意球造成一次 {@link #DMG_PCT}=200% 伤害（{@code round(hero.damageRoll() * 2.0)}，
  *       base>0 最低 1；base==0 时 damage(0) 显示 0），共 consumed 次独立伤害；</li>
+ *   <li>释放剑气动作：{@link #attack} 调 {@code hero.sprite.attack(cell, () -> hero.sprite.idle())} 播放挥剑动画
+ *       （目标存在朝目标格，否则朝面向方向前 1 格；不触发 onAttackComplete，不额外造成普通攻击）；</li>
  *   <li>释放剑气期间“霸体”：{@link #attack} 给英雄挂 {@link SwordArmor} <b>6 回合</b>
  *       （{@link SwordArmor#DURATION}=6f）——免疫攻击（Hero.damage 直接 return）、Paralysis / Vertigo
  *       （Hero.add 拦截）与击退（WandOfBlastWave.throwChar 跳过英雄）；重复释放刷新回 6 回合。</li>
@@ -63,6 +65,19 @@ public class SwordIntent {
 
         int hits = Math.max(1, Math.min(3, consumed));
         Mob target = SignalRedSlashFx.pickTarget(hero, ATTACK_RANGE);
+        // 释放剑气时播放挥剑动作：HeroSprite.attack(cell, callback) 会播攻击帧 + showWeapon 方向挥砍，
+        // 结束后回 idle；走 callback 重载不触发 onAttackComplete（不额外结算普通攻击/命中特效）。
+        // 同 YellowOrbDash.use 的用法。
+        if (hero.sprite != null) {
+            if (target != null) {
+                hero.sprite.attack(target.pos, () -> hero.sprite.idle());
+            } else {
+                int swingCell = hero.pos + (hero.sprite.facingLeft() ? -1 : 1);
+                if (swingCell >= 0 && swingCell < Dungeon.level.length()) {
+                    hero.sprite.attack(swingCell, () -> hero.sprite.idle());
+                }
+            }
+        }
         if (target != null) {
             SignalRedSlashFx.showAtCell(target.pos);
             int base = hero.damageRoll();
