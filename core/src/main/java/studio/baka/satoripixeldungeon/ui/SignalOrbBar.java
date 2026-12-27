@@ -15,6 +15,7 @@ import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.RedOrbAttack;
 import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
+import studio.baka.satoripixeldungeon.actors.hero.SwordIntent;
 import studio.baka.satoripixeldungeon.effects.HeroTipSpark;
 import studio.baka.satoripixeldungeon.effects.SignalCrackFx;
 import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
@@ -51,8 +52,13 @@ import java.util.Map;
  *       白点（{@link #needsDot}）：同组（三连组/二连组）内部无白点；其余相邻球之间都有白点——
  *       组的左/右边界有下一颗球（无论散球还是另一组）就画点，两个相邻散球（各自算独立单位）之间
  *       也画点。参考图示例 [B][BBB][Y][RR][BBB] → B·BBB·Y·RR·BBB。</li>
- *   <li>贴图：signal_orbs.png（32×10：红/蓝/黄 10×10 三帧 + 白点帧在 (30,4,2,2)），
+ *   <li>贴图：signal_orbs.png（42×10：红/蓝/黄/剑意球 10×10 四帧 + 白点帧在 (40,4,2,2)）；
+ *       剑意球 = 白色月牙剑气（用户指定），帧索引 3，颜色常量 SignalOrbs.SWORD；
  *       生成脚本 D:\temp\luna-art\make_signal_orbs.py（白点位图在 sheet 第 4~5 行，frame 必须带 y=4）。</li>
+ *   <li>核心被动“剑意状态”（详见 SignalOrbs / SwordIntent）：先三消一次蓝球（consumed==3 且 BLUE）→
+ *       blueTripleReady；之后任意一次三消（任意颜色 consumed==3）→ SwordIntent.backstep() 后撤 1 格 +
+ *       SignalOrbs.enterSwordState()（现有球全转剑意球 + 额外 2 个剑意球；之后普通攻击获得的球也是剑意球）；
+ *       点击剑意球 → SwordIntent.attack(consumed) 释放剑气，每个球 200% 伤害，期间霸体（SwordArmor）。</li>
  *   <li>红球额外特效与机制：点击红球（散球/二连/三连）后调用 {@code effects.SignalRedSlashFx.show()}：
  *       在目标敌人处（无可见敌人则自机前方）爆发多方向白色斩击光束 signal_red_beam.png + 白/紫星爆
  *       signal_red_burst.png + 猩红弧斩 signal_red_arc.png + 白/猩红/暗红火花，约 1 秒后消失（weaponLayer）；
@@ -113,8 +119,8 @@ public class SignalOrbBar extends Component {
         dots = new Image[MAX];
         for (int i = 0; i < MAX; i++) {
             dots[i] = new Image("signal_orbs.png");
-            // 白点帧在贴图最右端、垂直居中：(30,4,2,2)。之前写成 (30,0,2,2) 采到透明行，导致白点一直没显示！
-            dots[i].frame(3 * ORB, (ORB - 2) / 2, 2, 2);
+            // 白点帧在贴图最右端、垂直居中：4 个球帧（红/蓝/黄/剑意球）之后 (40,4,2,2)
+            dots[i].frame(4 * ORB, (ORB - 2) / 2, 2, 2);
             dots[i].visible = false;
             add(dots[i]);
         }
@@ -221,6 +227,7 @@ public class SignalOrbBar extends Component {
             {0xFFD6D0, 0xFF6A5E, 0xF03038, 0xC4141C},   // 红球粒子色（浅 → 深）
             {0xD6ECFF, 0x7EB8FF, 0x3E8CFF, 0x1E5AD0},   // 蓝球
             {0xFFF2C0, 0xFFE066, 0xFFC83A, 0xD89A1A},   // 黄球
+            {0xFFFFFF, 0xE6F0FF, 0xBFD4F2, 0x8FA8CC},   // 剑意球（白色月牙剑气）
     };
 
     /**
@@ -260,7 +267,7 @@ public class SignalOrbBar extends Component {
         }
     }
 
-    /** 颜色 -> 专用点击音效（红 SND_RED_ORB / 蓝 SND_BLUE_ORB / 黄 SND_YELLOW_ORB）。 */
+    /** 颜色 -> 专用点击音效（红 SND_RED_ORB / 蓝 SND_BLUE_ORB / 黄 SND_YELLOW_ORB；剑意球复用红色音效）。 */
     private static String orbSfx(int color) {
         if (color == SignalOrbs.BLUE) return Assets.SND_BLUE_ORB;
         if (color == SignalOrbs.YELLOW) return Assets.SND_YELLOW_ORB;
@@ -270,7 +277,7 @@ public class SignalOrbBar extends Component {
     /** 在一颗球周围喷 count 颗同色系粒子（每 4 颗里有 1 颗纯白）。 */
     private void spawnOrbSparks(float cx, float cy, int color, int count,
                                 float minSp, float maxSp, float minLife, float maxLife) {
-        int[] pal = ORB_PALETTE[Math.max(0, Math.min(2, color))];
+        int[] pal = ORB_PALETTE[Math.max(0, Math.min(3, color))];
         for (int i = 0; i < count; i++) {
             float ang = (float) (Math.PI * 2 * i / count + Random.Float(-0.45f, 0.45f));
             float sp = Random.Float(minSp, maxSp);
@@ -292,7 +299,7 @@ public class SignalOrbBar extends Component {
             if (i % 2 == 0) {
                 col = (i % 4 == 0) ? 0xFFFFFF : 0xFFF2D0;
             } else {
-                int[] pal = ORB_PALETTE[Random.Int(3)];
+                int[] pal = ORB_PALETTE[Random.Int(4)];
                 col = pal[Random.Int(pal.length)];
             }
             add(new HeroTipSpark(cx + Random.Float(-4f, 4f), cy + Random.Float(-3f, 3f),
@@ -447,8 +454,25 @@ public class SignalOrbBar extends Component {
             }
 
             int consumed = SignalOrbs.consumeAt(orbIndex);
+
+            // 核心被动“剑意状态”（用户需求，数据状态见 SignalOrbs，战斗见 SwordIntent）：
+            // 1) 先三消一次蓝色信号球（consumed==3 且 color==BLUE）→ blueTripleReady=true；
+            // 2) 之后任意一次三消（任意颜色、consumed==3，包括再次蓝色三消）→ 后撤 + 进入剑意状态：
+            //    现有全部信号球转化为剑意球 + 额外 2 个剑意球；之后普通攻击获得的球也都是剑意球；
+            // 3) 剑意状态永久（本局重开 reset 才清），不再重复触发。
+            boolean swordTrigger = consumed >= 3 && !SignalOrbs.isSwordState() && SignalOrbs.isBlueTripleReady();
+            if (consumed >= 3 && color == SignalOrbs.BLUE && !SignalOrbs.isSwordState()) {
+                SignalOrbs.setBlueTripleReady(true);
+            }
+            boolean deferredTurn = false;
+            if (swordTrigger) {
+                SignalOrbs.enterSwordState();
+                // 后撤 1 格（0.18s 滑动）；失败（墙/被占/越界）则原地进入剑意状态，回合仍由下方延迟结算
+                deferredTurn = SwordIntent.backstep();
+                refresh();
+            }
+
             // 蓝球：消耗数 1/2/3 -> SignalBoost 等级；3 个额外给 Adrenaline（见 SignalBoost.activate）
-            // 红/黄球目前仅消除，无额外效果；要加效果就在这里按 color 分支
             if (color == SignalOrbs.BLUE) SignalBoost.activate(Dungeon.hero, consumed);
             refresh();
             // 点击反馈：单球 / 成组各自的粒子 + 光环 + 音效（三色各用专用音效）
@@ -462,12 +486,15 @@ public class SignalOrbBar extends Component {
             // 蓝球额外特效：自机周围地面裂痕 + 白色粒子，1 秒后消失（见 effects.SignalCrackFx）
             if (color == SignalOrbs.BLUE) SignalCrackFx.show();
             // 黄球额外特效：自机周围白色剑气（扩散环 + 月牙斩 + 星爆 + 残留剑光 + 火花），约 1.1 秒（见 effects.SignalSlashFx）
-            boolean deferredTurn = false;
             if (color == SignalOrbs.YELLOW) {
                 SignalSlashFx.show();
                 // 黄球位移：瞬身到敌人身后；身后是墙则与敌人交换位置；全程滑动 + 挥剑动画（见 effects.YellowOrbDash）
                 // 启动成功时回合消耗由 YellowOrbDash 在滑到位后结算，避免这里重复扣回合
-                deferredTurn = YellowOrbDash.use(consumed);
+                deferredTurn = YellowOrbDash.use(consumed) || deferredTurn;
+            }
+            // 剑意球：释放剑气攻击目标（范围 5 格内最近可见敌人），每个球 200% 伤害，释放期间霸体（见 SwordIntent）
+            if (color == SignalOrbs.SWORD) {
+                SwordIntent.attack(consumed);
             }
             // 消耗信号球占用 1 回合（所有颜色都一样）。
             // 红/蓝/无位移黄球：先在 0.18s 内 hero.busy() 硬直（与黄球瞬身最短时长一致，期间不可操作），

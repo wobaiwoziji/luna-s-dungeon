@@ -7,8 +7,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 /**
- * 第一角色阿尔法（WARRIOR）的“信号球”数据层（红 / 蓝 / 黄三色）。
- * UI 在 {@code ui.SignalOrbBar}，蓝色信号球的战斗收益在 {@code actors.buffs.SignalBoost}。
+ * 第一角色阿尔法（WARRIOR）的“信号球”数据层（红 / 蓝 / 黄三色 + 剑意状态后的剑意球 SWORD=3）。
+ * UI 在 {@code ui.SignalOrbBar}，蓝色信号球的战斗收益在 {@code actors.buffs.SignalBoost}，
+ * 核心被动“剑意状态”的战斗部分在 {@code actors.hero.SwordIntent} / {@code actors.buffs.SwordArmor}：
+ * 三消蓝球（blueTripleReady）后再任意三消 → enterSwordState() 全部转剑意球 + 2 个剑意球，
+ * 此后 gainRandom/gain 获得的球固定为 SWORD；点击剑意球释放 200% 剑气并短暂霸体。
  *
  * <p>【规则（改之前先看，当前版本以代码为准）】
  * <ul>
@@ -52,11 +55,21 @@ public class SignalOrbs {
     public static final int RED = 0;
     public static final int BLUE = 1;
     public static final int YELLOW = 2;
+    /** 剑意球（核心被动“三消蓝球 + 任意三消”进入剑意状态后的特殊球；图标帧索引 3）。 */
+    public static final int SWORD = 3;
 
     public static final int MAX_ORBS = 20;
     public static final int MAX_VISIBLE = 12;
 
     private static final String KEY = "signal_orbs";
+    private static final String KEY_SWORD_STATE = "sword_state";
+    private static final String KEY_BLUE_TRIPLE_READY = "blue_triple_ready";
+
+    // 核心被动状态（随存档保存）：
+    //  blueTripleReady: 已经三消过 3 个蓝球，等待“再一次任意三消（消 3 个同色球）”触发剑意状态
+    //  swordState: 已进入剑意状态（永久，直到本局重开）：所有现有球转成剑意球(SWORD)，之后普通攻击获得的球也都是剑意球
+    private static boolean blueTripleReady = false;
+    private static boolean swordState = false;
 
     // 显示顺序 左 -> 右 = 新 -> 老：index 0 是最新球（最左；超出 12 个时在左侧隐藏），
     // 末尾是最老球（最右，贴屏幕右边缘）。可见的是末尾 12 个。
@@ -88,13 +101,53 @@ public class SignalOrbs {
         ORBS.clear();
         IDS.clear();
         nextId = 0;
+        blueTripleReady = false;
+        swordState = false;
         revision++;
     }
 
-    /** 新球插入最左端（index 0，新球在左、老球在右；满 12 显示时新球进左侧隐藏堆，不顶掉老球）；满了返回 -1。 */
+    public static boolean isSwordState() {
+        return swordState;
+    }
+
+    public static boolean isBlueTripleReady() {
+        return blueTripleReady;
+    }
+
+    public static void setBlueTripleReady(boolean ready) {
+        if (blueTripleReady != ready) {
+            blueTripleReady = ready;
+            revision++;
+        }
+    }
+
+    /**
+     * 进入剑意状态（核心被动触发时由 SignalOrbBar 调用）：
+     * 现有全部信号球转化为剑意球（SWORD），并在最左端额外获得 2 个剑意球（受 MAX_ORBS=20 上限约束）；
+     * 清除 blueTripleReady，置 swordState=true。进入后 gainRandom/gain 获得的球也都是剑意球。
+     */
+    public static void enterSwordState() {
+        swordState = true;
+        blueTripleReady = false;
+        // 现有全部信号球转化为剑意球（保留各自的稳定 id，UI 只换图标不重排/不触发滑动）
+        for (int i = 0; i < ORBS.size(); i++) {
+            ORBS.set(i, SWORD);
+        }
+        // 额外获得 2 个剑意球（新球插最左；满 20 个则不再增加）
+        for (int i = 0; i < 2; i++) {
+            if (ORBS.size() < MAX_ORBS) {
+                ORBS.add(0, SWORD);
+                IDS.add(0, nextId++);
+            }
+        }
+        revision++;
+    }
+
+    /** 新球插入最左端（index 0，新球在左、老球在右；满 12 显示时新球进左侧隐藏堆，不顶掉老球）；满了返回 -1。
+     *  剑意状态下获得的球固定为剑意球（SWORD）。 */
     public static int gainRandom() {
         if (ORBS.size() >= MAX_ORBS) return -1;
-        int color = Random.Int(3);
+        int color = swordState ? SWORD : Random.Int(3);
         ORBS.add(0, color);
         IDS.add(0, nextId++);
         revision++;
@@ -103,7 +156,8 @@ public class SignalOrbs {
 
     public static void gain(int color) {
         if (ORBS.size() >= MAX_ORBS) return;
-        ORBS.add(0, Math.max(RED, Math.min(YELLOW, color)));
+        int c = swordState ? SWORD : Math.max(RED, Math.min(YELLOW, color));
+        ORBS.add(0, c);
         IDS.add(0, nextId++);
         revision++;
     }
@@ -179,16 +233,20 @@ public class SignalOrbs {
         int[] arr = new int[ORBS.size()];
         for (int i = 0; i < arr.length; i++) arr[i] = ORBS.get(i);
         bundle.put(KEY, arr);
+        bundle.put(KEY_SWORD_STATE, swordState);
+        bundle.put(KEY_BLUE_TRIPLE_READY, blueTripleReady);
     }
 
     public static void restore(Bundle bundle) {
         ORBS.clear();
         IDS.clear();
         nextId = 0;
+        swordState = bundle.contains(KEY_SWORD_STATE) && bundle.getBoolean(KEY_SWORD_STATE);
+        blueTripleReady = bundle.contains(KEY_BLUE_TRIPLE_READY) && bundle.getBoolean(KEY_BLUE_TRIPLE_READY);
         int[] arr = bundle.getIntArray(KEY);
         if (arr != null) {
             for (int v : arr) {
-                if (v >= RED && v <= YELLOW && ORBS.size() < MAX_ORBS) {
+                if (v >= RED && v <= SWORD && ORBS.size() < MAX_ORBS) {
                     ORBS.add(v);
                     IDS.add(nextId++);
                 }

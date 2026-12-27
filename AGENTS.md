@@ -54,7 +54,15 @@
   敌人闪避不触发；不要在攻击动画 `showWeapon()` 里按格子是否有敌人生成命中特效。
 - 美术/贴图生成脚本在 `D:\temp\luna-art\make_*.py`（不在仓库内），改贴图先改脚本再重新生成到
   `android/src/main/assets/`；所有产物放 D 盘。
-- 信号球贴图 `signal_orbs.png` 是 32×10：红/蓝/黄 10×10 三帧 + 白点 2×2 在第 4~5 行（frame 用 `(30,4,2,2)`，
-  勿写成 y=0，否则白点透明不显示）。
+- 信号球贴图 `signal_orbs.png` 是 42×10：红/蓝/黄/剑意球 10×10 四帧 + 白点 2×2 在第 4~5 行（frame 用 `(40,4,2,2)`，
+  勿写成 y=0，否则白点透明不显示）。剑意球为白色月牙剑气（用户指定），帧索引 3。
+- **核心被动·剑意状态**（用户需求）：先三消一次**蓝色**信号球（三连组 consumed==3）→ `SignalOrbs.blueTripleReady`；
+  之后**任意一次三消**（任意颜色 consumed==3）→ `SwordIntent.backstep()` 后撤 1 格（0.18s；落点不合法则不后退）
+  + `SignalOrbs.enterSwordState()`：现有全部球转化为剑意球（`SWORD=3`）+ 额外 2 个剑意球（上限 20）；
+  剑意状态本局永久（`SignalOrbs.reset()` 才清），之后普通攻击获得的球（`gainRandom`/`gain`）也固定为剑意球；
+  状态随存档保存（`sword_state`、`blue_triple_ready`）。点击剑意球 → `SwordIntent.attack(consumed)`：
+  挂 `SwordArmor` 1 回合霸体（`Hero.add` 拦截 Paralysis/Vertigo，`WandOfBlastWave.throwChar` 跳过英雄），
+  释放剑气（`SignalRedSlashFx.showAtCell`）攻击 5 格内最近可见敌人，每个被消耗的剑意球造成一次 **200%**
+  （`DMG_PCT=2.0f`，base>0 最低 1；无目标只播自机前方特效），消耗 1 回合。入口在 `SignalOrbBar.onClick`。
 - 改完必须：重编 APK → 重启桌面实测 → `git commit` → 后台重试 push → 回复给完整路径。
   细节见 `docs/LUNA_MOD_DESIGN.md` 第 6 节。

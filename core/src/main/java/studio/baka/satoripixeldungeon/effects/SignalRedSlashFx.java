@@ -88,6 +88,23 @@ public class SignalRedSlashFx {
         }
     }
 
+    /** 在指定格子处播一份斩击特效（剑意球释放剑气时复用）。 */
+    public static void showAtCell(int cell) {
+        if (Dungeon.hero == null || Dungeon.level == null || Dungeon.hero.sprite == null) return;
+        Group layer = GameScene.weaponLayer != null ? GameScene.weaponLayer : Dungeon.hero.sprite.parent;
+        if (layer == null) return;
+        PointF tc = DungeonTilemap.tileCenterToWorld(cell);
+        spawnAt(layer, tc.x, tc.y - 3f);
+    }
+
+    /** 在世界坐标 (tx,ty) 处播一份斩击特效（剑意球无目标时在自机前方播）。 */
+    public static void showAtWorld(float tx, float ty) {
+        if (Dungeon.hero == null || Dungeon.hero.sprite == null) return;
+        Group layer = GameScene.weaponLayer != null ? GameScene.weaponLayer : Dungeon.hero.sprite.parent;
+        if (layer == null) return;
+        spawnAt(layer, tx, ty);
+    }
+
     /** 在 (tx,ty) 处生成一份完整的红球斩击特效（6 光束 + 2 星爆 + 5 猩红弧斩 + 30 火花）。 */
     private static void spawnAt(Group layer, float tx, float ty) {
         // 1) 多方向白色斩击光束（淡紫蓝辉光）

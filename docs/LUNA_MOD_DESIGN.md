@@ -109,6 +109,20 @@
     **83.33% / 166.67% / 250%**（按消球数 consumed 1/2/3；原 250/500/750 的三分之一，`PCT_PER_ORB = 2.5f / 3f`，
     `round(hero.damageRoll() * consumed * (2.5/3))`，base>0 时最低 1；base==0 时 damage(0)）。
     无可见目标时不位移、不造成伤害（只播剑气）。
+  - **核心被动·剑意状态**（用户需求，数据 SignalOrbs 状态位 + 战斗 ctors/hero/SwordIntent.java：
+    SignalOrbBar.OrbButton.onClick 里判定）：
+    1) 先三消一次**蓝色**信号球（一次点击消耗 3 个同色蓝球，consumed==3 且 color==BLUE）→ SignalOrbs.setBlueTripleReady(true)；
+    2) 之后**任意一次三消**（任意颜色，consumed==3，包括再次蓝色三消）→ SwordIntent.backstep() 后撤 1 格
+       （面向反方向 0.18s 滑动，落点越界/墙/不可通行/被占则不后退）+ SignalOrbs.enterSwordState()：
+       现有全部信号球转化为**剑意球**（SWORD=3，图标白色月牙剑气），最左额外获得 2 个剑意球（上限 20）；
+       清除 blueTripleReady、swordState=true（本局永久，Dungeon.init() 的 SignalOrbs.reset() 才清）；
+       进入后普通攻击命中获得的球（gainRandom/gain）也固定为剑意球；状态随存档保存（sword_state/lue_triple_ready）；
+    3) 点击剑意球（散球 1 / 二连 2 / 三连 3）→ SwordIntent.attack(consumed)：给英雄挂 SwordArmor 1 回合霸体
+       （Hero.add 拦截 Paralysis/Vertigo，WandOfBlastWave.throwChar 跳过英雄 = 免疫麻痹/眩晕/击退），
+       释放剑气（SignalRedSlashFx.showAtCell 斩击特效）攻击目标（SignalRedSlashFx.pickTarget(hero, 5)，
+       5 格内最近可见敌人，无目标则只播自机前方特效）；**每个被消耗的剑意球各造成一次 200% 攻击伤害**
+       （DMG_PCT=2.0f，
+ound(hero.damageRoll()*2.0)，base>0 最低 1；base==0 时 damage(0)）；消耗 1 回合。
   - **回合消耗（所有颜色统一）**：每次点击消耗信号球都占用 **1 回合**（无论红/蓝/黄、消 1/2/3 个）。
     `OrbButton.onClick()` 开头要求 `hero.isAlive() && hero.ready`（未就绪时点击无效，避免免费消耗）；
     红/蓝/无位移目标的黄球：先 `hero.busy()` 并在 `TURN_SETTLE_DELAY=0.18s` 硬直（与黄球瞬身最短时长一致，

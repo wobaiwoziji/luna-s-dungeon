@@ -1398,6 +1398,12 @@ public class Hero extends Char {
         if (buff(TimekeepersHourglass.timeStasis.class) != null)
             return;
 
+        // 剑意·霸体（SwordArmor）：释放剑气期间免疫麻痹 / 眩晕控制
+        if (buff(studio.baka.satoripixeldungeon.actors.buffs.SwordArmor.class) != null
+                && (buff instanceof Paralysis || buff instanceof Vertigo)) {
+            return;
+        }
+
         super.add(buff);
 
         if (sprite != null) {
