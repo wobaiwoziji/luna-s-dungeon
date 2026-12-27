@@ -19,9 +19,11 @@ import studio.baka.satoripixeldungeon.mechanics.Ballistica;
  *       QuickSlotButton.lastTarget，否则视野内最近 ENEMY 敌人）；没有可见敌人 → 不结算伤害（特效仍播）。</li>
  *   <li>基础伤害 = {@code hero.damageRoll()}（当前武器/徒手的一次攻击伤害骰，含力量/狂怒等常规加成）。</li>
  *   <li>伤害百分比：1 消 = 25%，2 消 = 50%，3 消 = 75%（{@code round(base * pct)}，四舍五入）。</li>
- *   <li>三消（3 个红球）：先结算 75%，再<b>额外</b>结算一次 75% 伤害（两次独立 damage 调用，共 150%，
- *       会显示两次伤害数字），然后若目标仍存活则把目标<b>击飞</b>（沿自机→敌人方向击退
- *       {@link #KNOCK_POWER}=2 格，复用 {@link WandOfBlastWave#throwChar} 的击退/撞墙机制）。</li>
+ *   <li>三消（3 个红球）：<b>先击飞</b>目标（沿自机→敌人方向击退 {@link #KNOCK_POWER}=2 格，复用
+ *       {@link WandOfBlastWave#throwChar} 的击退/撞墙机制；目标此刻一定还活着，之后伤害即使致死也会被
+ *       打飞出去），再结算 75% 伤害并<b>额外</b>结算一次 75% 伤害（两次独立 damage 调用，共 150%，
+ *       会显示两次伤害数字）。击飞轨迹用 Repulsion 符文同款构造：目标格向远离自机的 8 方向取下一格做
+ *       Ballistica 目标（MAGIC_BOLT），目标身后是墙/无空位时抛掷距离为 0 自动不移动。</li>
  *   <li>伤害来源记为 Hero（保留击杀/经验归属）；不经过敌人 drRoll 闪避（红球攻击必中，闪避只属于普通攻击）。</li>
  * </ul>
  * 改数值：百分比看 {@link #damagePercent(int)}；额外伤害看 {@link #EXTRA_TRIPLE_PCT}；击飞距离改 {@link #KNOCK_POWER}。
@@ -51,6 +53,12 @@ public class RedOrbAttack {
         int base = hero.damageRoll();
         if (base < 0) base = 0;
 
+        // 三消：先击飞（此刻目标必然还活着；之后伤害即使把它打死也照常结算、动画也会把它打飞出去）。
+        // 之前是先结算完两段伤害再击飞，导致目标常被 75%+75% 打死而看不到击飞、或轨迹构造出错。
+        if (consumed >= 3 && target.isAlive()) {
+            knockAway(hero, target);
+        }
+
         // 1/2/3 消 -> 25%/50%/75%
         int dmg = Math.round(base * damagePercent(consumed));
         if (dmg > 0) target.damage(dmg, hero);
@@ -61,30 +69,26 @@ public class RedOrbAttack {
                 int extra = Math.round(base * EXTRA_TRIPLE_PCT);
                 if (extra > 0) target.damage(extra, hero);
             }
-            // 并将目标击飞（沿自机 -> 敌人方向击退）
-            if (target.isAlive()) {
-                knockAway(hero, target);
-            }
         }
     }
 
-    /** 沿自机 -> 敌人方向把目标击退 KNOCK_POWER 格（与 Elastic 附魔相同的 Ballistica 轨迹构造）。 */
+    /**
+     * 沿自机 -> 敌人方向把目标击退 KNOCK_POWER 格。
+     * 用 Repulsion 符文同款构造：目标格向远离自机的 8 方向取下一格作为 Ballistica 目标
+     * （路径从 target.pos 开始，MAGIC_BOLT 在墙/其他角色处停下），再由 WandOfBlastWave.throwChar 执行击退
+     * （墙后没空位时 dist=0 自动不移动；BOSS 距离减半、IMMOVABLE 无效）。
+     */
     private static void knockAway(Hero hero, Char target) {
-        // 自机 -> 目标，并延伸过目标（STOP_TARGET 的 collisionPos 是目标，path 末尾是更远的格子）
-        Ballistica trajectory = new Ballistica(hero.pos, target.pos, Ballistica.STOP_TARGET);
-        int last = trajectory.path.get(trajectory.path.size() - 1);
-        if (last == target.pos) {
-            // 极少数情况（例如目标紧贴墙）STOP_TARGET 没延伸出去：直接用 8 方向 sign 方向补一个远离自机的格
-            int w = Dungeon.level.width();
-            int dx = Integer.signum(target.pos % w - hero.pos % w);
-            int dy = Integer.signum(target.pos / w - hero.pos / w);
-            int dest = target.pos + dy * w + dx;
-            if (dx == 0 && dy == 0) return;
-            if (dest < 0 || dest >= Dungeon.level.length()) return;
-            trajectory = new Ballistica(hero.pos, dest, Ballistica.PROJECTILE);
-        } else {
-            trajectory = new Ballistica(trajectory.collisionPos, last, Ballistica.PROJECTILE);
-        }
+        int w = Dungeon.level.width();
+        int h = Dungeon.level.height();
+        int tx = target.pos % w, ty = target.pos / w;
+        int sx = Integer.signum(tx - (hero.pos % w));
+        int sy = Integer.signum(ty - (hero.pos / w));
+        if (sx == 0 && sy == 0) return;
+        int ox = tx + sx, oy = ty + sy;
+        if (ox < 0 || ox >= w || oy < 0 || oy >= h) return;   // 目标已在边界、身后出界 -> 无法击飞
+        int opposite = oy * w + ox;
+        Ballistica trajectory = new Ballistica(target.pos, opposite, Ballistica.MAGIC_BOLT);
         WandOfBlastWave.throwChar(target, trajectory, KNOCK_POWER);
     }
 }
