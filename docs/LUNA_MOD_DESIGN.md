@@ -101,8 +101,9 @@
     目标 = `SignalRedSlashFx.pickTarget(hero)`（可见敌人）；自机沿直线突击穿过沿途敌人到目标身后
     （身后是墙/不可站立则与目标交换位置），滑到位/交换完成后对**沿途所有 ENEMY 敌人**（自机→落点直线
     `Ballistica.WONT_STOP` 到落点为止的格，去重，并保证主目标在内；落点为敌人原格时也在路径内）各造成一次伤害：
-    **250% / 500% / 750%**（按消球数 consumed 1/2/3；`PCT_PER_ORB = 2.5f`，`round(hero.damageRoll() * consumed * 2.5)`，
-    base>0 时最低 1；base==0 时 damage(0)）。无可见目标时不位移、不造成伤害（只播剑气）。
+    **83.33% / 166.67% / 250%**（按消球数 consumed 1/2/3；原 250/500/750 的三分之一，`PCT_PER_ORB = 2.5f / 3f`，
+    `round(hero.damageRoll() * consumed * (2.5/3))`，base>0 时最低 1；base==0 时 damage(0)）。
+    无可见目标时不位移、不造成伤害（只播剑气）。
   - **回合消耗（所有颜色统一）**：每次点击消耗信号球都占用 **1 回合**（无论红/蓝/黄、消 1/2/3 个）。
     `OrbButton.onClick()` 开头要求 `hero.isAlive() && hero.ready`（未就绪时点击无效，避免免费消耗）；
     红/蓝/无位移目标的黄球：先 `hero.busy()` 并在 `TURN_SETTLE_DELAY=0.18s` 硬直（与黄球瞬身最短时长一致，
@@ -215,8 +216,8 @@
 | 排的位置/大小/间距 | `SignalOrbBar.HEIGHT`、`ORB/SLOT/RIGHT_MARGIN/BANK_W`、`GameScene` 里 `signalOrbs.setRect`、`layoutTags()` 的 `barBottom` |
 | 球贴图/颜色 | 改 `D:\temp\luna-art\make_signal_orbs.py` 重新生成 `signal_orbs.png`（保持 3 帧 10×10 + 白点帧 (30,4,2,2)；改尺寸要同步 ORB/SLOT） |
 | 对齐/堆积方向（当前：右对齐，新球在左、老球在右，满12后新球左侧隐藏，消耗后隐藏球左→右滑动补位） | `SignalOrbs.gainRandom/gain`（`add(0, ...)`）、`SignalOrbs.idAt`；`SignalOrbBar.refresh()` 的 `start=n-count`/`firstSlot+k`/`prevPos` + `OrbButton.startSlide`（`SLIDE_DIST/SLIDE_SPEED`）；用户已确认，勿改左对齐/新右旧左/新球顶老球 |
-| 红球伤害/击飞 | `actors/hero/RedOrbAttack.java`：`PCT_PER_ORB=0.25`（1/2/3 消 = 25/50/75%）、`EXTRA_TRIPLE_PCT=0.75`、`KNOCK_POWER=2`；入口 `RedOrbAttack.use(consumed)` |
-| 黄球位移 | `effects/YellowOrbDash.java`（`use()`）；剑气 `effects/SignalSlashFx.java` |
+| 红球伤害/击飞 | `actors/hero/RedOrbAttack.java`：`PCT_PER_ORB=0.25`（1/2/3 消 = 25/50/75%，base>0 最低 1）、`EXTRA_TRIPLE_PCT=0.75`、`KNOCK_POWER=1`；入口 `RedOrbAttack.use(consumed)` |
+| 黄球位移/伤害 | `effects/YellowOrbDash.java`（`use(consumed)`，`PCT_PER_ORB = 2.5f/3f` 即 1/2/3 消 = 83.33/166.67/250%，原 250/500/750 的 1/3）；剑气 `effects/SignalSlashFx.java` |
 | 其它颜色新效果 | 新建 Buff（仿 `SignalBoost`）或 effects 类，在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支调用 |
 
 ### 1.4 信号球提交历史（了解谁改过什么）

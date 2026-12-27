@@ -55,14 +55,18 @@ public class YellowOrbDash {
     private static final float SLIDE_MIN = 0.18f;
     private static final float SLIDE_MAX = 0.34f;
 
-    /** 黄球路径伤害百分比：按消球数 1/2/3 -> 250% / 500% / 750%（每次消耗为该值的 250%）。 */
-    public static final float PCT_PER_ORB = 2.5f;
+    /**
+     * 黄球路径伤害百分比：按消球数 1/2/3 -> 每次消耗为 250%（原版）；用户要求数值改为原来的三分之一：
+     * 1/2/3 消 = 83.33% / 166.67% / 250%（即 2.5f / 3f 每次消耗，合计为原 250/500/750 的 1/3）。
+     */
+    public static final float PCT_PER_ORB = 2.5f / 3f;
 
     /**
      * 点击黄色信号球时调用：移动到敌人身后；身后不可站立则与敌人交换位置，全程带滑动 + 挥剑动画。
      *
      * 机制（用户需求）：向前突击并穿过途径的敌人，对沿途所有目标造成按消球数的伤害
-     * 250% / 500% / 750%（基础 = hero.damageRoll()，每次消耗 = base * consumed * 2.5，四舍五入、base&gt;0 时最低 1）。
+     * 83.33% / 166.67% / 250%（原 250%/500%/750% 的三分之一；基础 = hero.damageRoll()，
+     * 每次消耗 = base * consumed * (2.5/3)，四舍五入、base&gt;0 时最低 1）。
      * 位移结束时（SwapSlide/Slide 到位后）才结算路径伤害，再 spendAndNext 扣回合。
      *
      * @param consumed 本次点击消耗的黄球数（1/2/3）
@@ -146,7 +150,7 @@ public class YellowOrbDash {
         return list;
     }
 
-    /** 结算黄球路径伤害：按 consumed 1/2/3 -> 250%/500%/750% * hero.damageRoll()，对每个沿途目标伤害一次。 */
+    /** 结算黄球路径伤害：按 consumed 1/2/3 -> 83.33%/166.67%/250% * hero.damageRoll()，对每个沿途目标伤害一次。 */
     private static void damageVictims(Hero hero, int consumed, List<Char> victims) {
         if (hero == null || victims == null || victims.isEmpty()) return;
         int base = hero.damageRoll();

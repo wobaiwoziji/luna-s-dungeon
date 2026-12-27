@@ -65,7 +65,7 @@ import java.util.Map;
  *       残留细弧剑光 signal_slash_streak.png + 白色/冰白火花，纯白不用黄），约 1.1 秒后消失（weaponLayer）；
  *       同时调用 {@code effects.YellowOrbDash.use(consumed)}：向前突击到敌人身后（穿过沿途敌人；身后是墙/
  *       不可站立则与敌人交换位置），过程有自机滑动动画 + 挥剑动画，滑到位后对沿途所有敌人造成
- *       250%/500%/750% 伤害（按消耗数 1/2/3），消耗 1 回合。</li>
+ *       83.33%/166.67%/250% 伤害（按消耗数 1/2/3；原 250/500/750 的三分之一），消耗 1 回合。</li>
  *   <li>点击：{@link OrbButton#onClick()} -> SignalOrbs.consumeAt(index) 返回消耗数量 ->
  *       若点到蓝球则 SignalBoost.activate(hero, 数量)（蓝球强化：1/2/3 级，3 个还给二倍速）。
  *       消耗后剩余球重新右对齐紧凑排列（老的仍在右，隐藏的新球从左侧补入显示）。
