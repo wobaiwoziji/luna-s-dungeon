@@ -81,6 +81,14 @@
   重复触发刷新时长并替换等级。投掷不触发、未命中不触发、主伤害击杀后剩余附伤不再结算。
 - **红/黄球**：目前只有消除，无战斗效果（要加效果在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支，
   可仿照 `SignalBoost` 新建 Buff）。
+- **点击反馈**（`SignalOrbBar.playClickFeedback`，特效加在 SignalOrbBar 自身 → 继承 uiCamera 的 UI 坐标）：
+  - 单球（散球）：球周围 8 颗同色/白色 `HeroTipSpark` 粒子 + 一圈小白环（`orb_ring.png`，`RingFx`，
+    0.18s 从 0.35→0.85 放大淡出）+ 轻音效 `SND_CLICK`(0.7, 1.05~1.2) + `SND_DEWDROP`(0.5, 1.35~1.5)。
+  - 成组（二连/三连）：组内每颗可见被消球周围各 5 颗同色粒子 + 组中心 10 颗放射粒子 + 组中心较大白环
+    （二连 0.24s/1.4x，三连 0.30s/1.8x）+ `SND_DEWDROP`(0.9, 三连 1.05 / 二连 1.2) +
+    `SND_EVOKE`(0.45, 1.3~1.45)。
+  - 粒子色板 `ORB_PALETTE`（红/蓝/黄各 4 级浅→深），`spawnOrbSparks` / `spawnBurstSparks` 控制数量/速度/寿命。
+  - 新资源 `orb_ring.png`（16×16 白环，脚本 `D:\temp\luna-art\make_orb_ring.py`）。
 - **UI**：`SignalOrbBar.HEIGHT=18`，放在 `GameScene` 工具栏正上方（`y = toolbar.top() - HEIGHT`，
   仅 WARRIOR 存活时显示）；`GameScene.layoutTags()` 在 `SignalOrbBar.isActiveHero()` 时把日志/标签
   上移同样高度。球 10×10（`ORB=10`），格距 `SLOT=12`（球间 2px 空位正好放 2×2 白点），右边距
@@ -214,6 +222,7 @@
 - 拉弥亚/枪远程：`make_thrust_fx.py` → `thrust_streak.png`、`thrust_impact.png`
 - 露娜：`make_ring_hit.py` → `impact_ring.png`，预览 `impact_ring_preview.png`；`make_ring_strip.py` → `ring_huntress.png`
 - 武器/枪/矛：`make_mage_weapons*.py`、`make_gun_sprite*.py`、`make_spear_*.py`、`make_weapons.py`
+- 信号球点击反馈：`make_orb_ring.py` → `orb_ring.png`（16×16 白环），预览 `orb_ring_preview.png`
 - 标题/UI：`make_title_bg_cover.py`、`make_veil_gradient.py`、`make_banner_red.py`、`make_apostrophe_dark.py`、`make_chrome_red.py`
 - 会话笔记（历史）：`D:\temp\luna-art\SESSION_NOTES.md`
 

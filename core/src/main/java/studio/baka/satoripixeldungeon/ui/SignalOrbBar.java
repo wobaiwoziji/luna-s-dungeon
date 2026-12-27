@@ -2,14 +2,20 @@ package studio.baka.satoripixeldungeon.ui;
 
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
+import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Button;
 import com.watabou.noosa.ui.Component;
+import com.watabou.utils.Random;
+import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.buffs.SignalBoost;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
+import studio.baka.satoripixeldungeon.effects.HeroTipSpark;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -41,7 +47,9 @@ import java.util.Map;
  *       生成脚本 D:\temp\luna-art\make_signal_orbs.py（白点位图在 sheet 第 4~5 行，frame 必须带 y=4）。</li>
  *   <li>点击：{@link OrbButton#onClick()} -> SignalOrbs.consumeAt(index) 返回消耗数量 ->
  *       若点到蓝球则 SignalBoost.activate(hero, 数量)（蓝球强化：1/2/3 级，3 个还给二倍速）。
- *       消耗后剩余球重新右对齐紧凑排列（老的仍在右，隐藏的新球从左侧补入显示）。</li>
+ *       消耗后剩余球重新右对齐紧凑排列（老的仍在右，隐藏的新球从左侧补入显示）。
+ *       点击反馈（粒子 + 光环 + 音效）在 {@link #playClickFeedback}：单球小反馈（同色粒子+小白环+轻音效），
+ *       成组点击每颗被消球粒子 + 组中心放射粒子 + 大白环 + 较响音效。</li>
  *   <li>刷新：update() 每帧对比 SignalOrbs.revision()，变了就调用 refresh()；进入可见行或换格位的球播放
  *       左→右滑动（新进场的还带 0.16s 放大脉冲）。</li>
  * </ul>
@@ -180,6 +188,119 @@ public class SignalOrbBar extends Component {
         return !(group[a] != -1 && group[a] == group[b]);
     }
 
+    // ===================== 点击信号球的反馈特效（粒子 + 光环 + 音效） =====================
+    // 单球点击（散球）：点所在的 orb 周围爆 8 颗同色/白色小粒子 + 一圈很小的白环 + 轻音效（SND_CLICK+轻 SND_DEWDROP）。
+    // 成组点击（二连组/三连组）：组内每颗可见球周围各 5 颗同色粒子 + 组中心 10 颗放射粒子 +
+    //   组中心较大的白色扩散光环（三连组更大）+ 较响音效（SND_DEWDROP + SND_EVOKE）。
+    // 粒子用 effects.HeroTipSpark（3×3 白色 spark_white.png，颜色用 hardlight 染色），
+    // 光环用 orb_ring.png（16×16 白环，脚本 D:\temp\luna-art\make_orb_ring.py）。
+    // 所有特效都 add 到 SignalOrbBar 自身（继承 uiCamera，UI 坐标），由 Group.update 自动驱动并在寿命结束后自杀。
+    // 要改手感：改 playClickFeedback 里的粒子数量/速度/寿命、RingFx 的时长与 scale，或换音效常量。
+    private static final int[][] ORB_PALETTE = {
+            {0xFFD6D0, 0xFF6A5E, 0xF03038, 0xC4141C},   // 红球粒子色（浅 → 深）
+            {0xD6ECFF, 0x7EB8FF, 0x3E8CFF, 0x1E5AD0},   // 蓝球
+            {0xFFF2C0, 0xFFE066, 0xFFC83A, 0xD89A1A},   // 黄球
+    };
+
+    /** 点击反馈入口：pts 为本次被消耗的可见球 {cx, cy, color}；grouped=是否成组点击；consumed=实际消耗个数(1/2/3)。 */
+    void playClickFeedback(List<float[]> pts, boolean grouped, int consumed) {
+        if (pts.isEmpty()) return;
+        float sumX = 0f, sumY = 0f;
+        for (float[] p : pts) {
+            sumX += p[0];
+            sumY += p[1];
+        }
+        float cx = sumX / pts.size();
+        float cy = sumY / pts.size();
+
+        if (grouped) {
+            boolean triple = consumed >= 3;
+            // 组中心扩散光环：三连组更大更久一点
+            add(new RingFx(cx, cy, 0xFFFFFF, triple ? 0.30f : 0.24f, 0.45f, triple ? 1.8f : 1.4f));
+            // 每颗被消球周围各喷同色粒子
+            for (float[] p : pts) {
+                spawnOrbSparks(p[0], p[1], (int) p[2], 5, 26f, 66f, 0.18f, 0.30f);
+            }
+            // 组中心向外放射的一圈亮粒子（白色为主 + 少量三色）
+            spawnBurstSparks(cx, cy, 10, 34f, 84f, 0.20f, 0.34f);
+            Sample.INSTANCE.play(Assets.SND_DEWDROP, 0.9f, triple ? 1.05f : 1.2f);
+            Sample.INSTANCE.play(Assets.SND_EVOKE, 0.45f, triple ? 1.3f : 1.45f);
+        } else {
+            // 单球：球周围一圈小粒子 + 很小的白环 + 轻音效
+            spawnOrbSparks(cx, cy, (int) pts.get(0)[2], 8, 20f, 56f, 0.16f, 0.28f);
+            add(new RingFx(cx, cy, 0xFFFFFF, 0.18f, 0.35f, 0.85f));
+            Sample.INSTANCE.play(Assets.SND_CLICK, 0.7f, Random.Float(1.05f, 1.2f));
+            Sample.INSTANCE.play(Assets.SND_DEWDROP, 0.5f, Random.Float(1.35f, 1.5f));
+        }
+    }
+
+    /** 在一颗球周围喷 count 颗同色系粒子（每 4 颗里有 1 颗纯白）。 */
+    private void spawnOrbSparks(float cx, float cy, int color, int count,
+                                float minSp, float maxSp, float minLife, float maxLife) {
+        int[] pal = ORB_PALETTE[Math.max(0, Math.min(2, color))];
+        for (int i = 0; i < count; i++) {
+            float ang = (float) (Math.PI * 2 * i / count + Random.Float(-0.45f, 0.45f));
+            float sp = Random.Float(minSp, maxSp);
+            int col = (i % 4 == 0) ? 0xFFFFFF : pal[Random.Int(pal.length)];
+            // 稍微向上偏一点（-8）让粒子像被“弹”出来，而不是纯平面扩散
+            add(new HeroTipSpark(cx + Random.Float(-3f, 3f), cy + Random.Float(-3f, 3f),
+                    (float) Math.cos(ang) * sp, (float) Math.sin(ang) * sp - 8f,
+                    Random.Float(minLife, maxLife), col));
+        }
+    }
+
+    /** 组中心的放射粒子：一半白色/暖白，一半随机三色。 */
+    private void spawnBurstSparks(float cx, float cy, int count,
+                                  float minSp, float maxSp, float minLife, float maxLife) {
+        for (int i = 0; i < count; i++) {
+            float ang = (float) (Math.PI * 2 * i / count + Random.Float(-0.4f, 0.4f));
+            float sp = Random.Float(minSp, maxSp);
+            int col;
+            if (i % 2 == 0) {
+                col = (i % 4 == 0) ? 0xFFFFFF : 0xFFF2D0;
+            } else {
+                int[] pal = ORB_PALETTE[Random.Int(3)];
+                col = pal[Random.Int(pal.length)];
+            }
+            add(new HeroTipSpark(cx + Random.Float(-4f, 4f), cy + Random.Float(-3f, 3f),
+                    (float) Math.cos(ang) * sp, (float) Math.sin(ang) * sp - 10f,
+                    Random.Float(minLife, maxLife), col));
+        }
+    }
+
+    /** 点击光环：从 startScale 扩散到 endScale 并淡出（orb_ring.png 白环，默认白色）。 */
+    private static class RingFx extends Image {
+        private final float dur;
+        private final float s0, s1;
+        private float life = 0f;
+
+        RingFx(float cx, float cy, int color, float dur, float s0, float s1) {
+            super("orb_ring.png");
+            if (color != 0xFFFFFF) hardlight(color);
+            origin.set(width / 2f, height / 2f);
+            x = cx - width / 2f;
+            y = cy - height / 2f;
+            this.dur = dur;
+            this.s0 = s0;
+            this.s1 = s1;
+            scale.set(s0);
+        }
+
+        @Override
+        public void update() {
+            super.update();
+            life += Game.elapsed;
+            if (life >= dur) {
+                killAndErase();
+                return;
+            }
+            float p = life / dur;
+            float s = s0 + (s1 - s0) * p;
+            scale.set(s);
+            alpha(1f - p * p);
+        }
+    }
+
     private class OrbButton extends Button {
 
         private Image icon;
@@ -215,6 +336,15 @@ public class SignalOrbBar extends Component {
         /** 当前最终格位的 x（Component.x 是 protected，外部类通过此方法读取）。 */
         float finalX() {
             return x;
+        }
+
+        /** 球心 UI 坐标（用于点击反馈的粒子/光环定位）。 */
+        float orbCenterX() {
+            return x + ORB / 2f;
+        }
+
+        float orbCenterY() {
+            return y + ORB / 2f;
         }
 
         /** 设定一次水平滑动：从相对格位 offset 处开始均匀滑回 0（负=从左往右滑）。 */
@@ -262,11 +392,31 @@ public class SignalOrbBar extends Component {
         protected void onClick() {
             if (orbIndex < 0 || orbIndex >= SignalOrbs.size()) return;
             int color = SignalOrbs.colorAt(orbIndex);
+            int[] group = SignalOrbs.groups();
+            boolean grouped = group[orbIndex] != -1;
+
+            // 消耗前先记下本次会被消掉的“可见球”位置与颜色，用于点击反馈（隐藏球不在屏上不参与特效）
+            List<float[]> pts = new ArrayList<>();
+            if (grouped) {
+                int gid = group[orbIndex];
+                for (int k = 0; k < MAX; k++) {
+                    OrbButton b = orbs[k];
+                    if (!b.visible || b.orbIndex < 0 || b.orbIndex >= group.length) continue;
+                    if (group[b.orbIndex] == gid) {
+                        pts.add(new float[]{b.orbCenterX(), b.orbCenterY(), SignalOrbs.colorAt(b.orbIndex)});
+                    }
+                }
+            } else {
+                pts.add(new float[]{orbCenterX(), orbCenterY(), color});
+            }
+
             int consumed = SignalOrbs.consumeAt(orbIndex);
             // 蓝球：消耗数 1/2/3 -> SignalBoost 等级；3 个额外给 Adrenaline（见 SignalBoost.activate）
             // 红/黄球目前仅消除，无额外效果；要加效果就在这里按 color 分支
             if (color == SignalOrbs.BLUE) SignalBoost.activate(Dungeon.hero, consumed);
             refresh();
+            // 点击反馈：单球 / 成组各自的粒子 + 光环 + 音效
+            playClickFeedback(pts, grouped, consumed);
         }
     }
 }
