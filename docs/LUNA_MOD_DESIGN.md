@@ -124,8 +124,8 @@
        同时给英雄挂 **6 回合**霸体 `SwordArmor`
        （`SwordArmor.DURATION=6f`，重复释放刷新回 6 回合；免疫攻击 `Hero.damage` 直接 return，
        `Hero.add` 拦截 Paralysis/Vertigo，`WandOfBlastWave.throwChar` 跳过英雄 = 免疫攻击/麻痹/眩晕/击退），
-       释放剑气（**单个白色月牙剑气**飞向目标：`effects/SwordQiFx.java`，素材 `signal_slash_wave.png` 96×40 白色月牙，约 0.12~0.30s 飞行淡出；不再用红球多段斩击）攻击目标（`SignalRedSlashFx.pickTarget(hero, 5)`，
-       5 格内最近可见敌人，无目标则只播自机前方特效）；**每个被消耗的剑意球各造成一次 200% 攻击伤害**
+       朝自机**面向方向**释放**单个白色月牙剑气**（`effects/SwordQiFx.java`，素材 `signal_slash_wave.png` 96×40 白色月牙，自机中心水平飞行最多 5 格，撞墙/不可通行格前停止，`SPEED=380px/s`，有移动动画；不再用红球多段斩击）；
+       剑气经过敌人格时对该敌人触发受击反馈（`HeroSprite.onAttackHit(mob)`，战士为 impactCross）+ 结算伤害（每个敌人一次）；**每个被消耗的剑意球各造成一次 200% 攻击伤害**
        （`DMG_PCT=2.0f`，`round(hero.damageRoll()*2.0)`，base>0 最低 1；base==0 时 damage(0)）；消耗 1 回合。
   - **回合消耗（所有颜色统一）**：每次点击消耗信号球都占用 **1 回合**（无论红/蓝/黄、消 1/2/3 个）。
     `OrbButton.onClick()` 开头要求 `hero.isAlive() && hero.ready`（未就绪时点击无效，避免免费消耗）；

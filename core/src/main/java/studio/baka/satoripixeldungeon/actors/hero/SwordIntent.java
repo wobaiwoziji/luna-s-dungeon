@@ -9,9 +9,9 @@ import studio.baka.satoripixeldungeon.actors.Actor;
 import studio.baka.satoripixeldungeon.actors.buffs.Buff;
 import studio.baka.satoripixeldungeon.actors.buffs.SwordArmor;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
-import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
 import studio.baka.satoripixeldungeon.effects.SwordQiFx;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
+import studio.baka.satoripixeldungeon.sprites.HeroSprite;
 
 /**
  * 第一角色阿尔法的核心被动“剑意状态”战斗部分（状态/球数据在 {@link SignalOrbs}，点击入口在 SignalOrbBar）。
@@ -27,19 +27,20 @@ import studio.baka.satoripixeldungeon.scenes.GameScene;
  *   <li>剑意状态期间（6 回合）：后续普通攻击命中获得的信号球在 {@code SignalOrbs.gainRandom}
  *       里直接变成剑意球；</li>
  *   <li>消除剑意球（点击剑意球，消耗 consumed 个：散球 1 / 二连组 2 / 三连组 3）→ {@link #attack(int)}：
- *       释放剑气攻击目标（最近可见敌人，范围 {@link #ATTACK_RANGE}=5 格，目标选择仍用
- *       {@code SignalRedSlashFx.pickTarget(hero, 5)}）；特效改为单个<b>白色月牙剑气</b>飞向目标
- *       （{@link SwordQiFx#launch(int)}，素材 signal_slash_wave.png）；
+ *       朝自机<b>面向方向</b>释放单个<b>白色月牙剑气</b>，水平飞行最多 {@link SwordQiFx#MAX_TILES}=5 格
+ *       （撞墙/不可通行格前停止，见 {@link SwordQiFx#launchForward}，素材 signal_slash_wave.png）；
+ *       经过敌人格时对该敌人触发<b>受击反馈</b>（{@code HeroSprite.onAttackHit(mob)}，战士为 impactCross）
+ *       并结算伤害；
  *       每个被消耗的剑意球造成一次 {@link #DMG_PCT}=200% 伤害（{@code round(hero.damageRoll() * 2.0)}，
  *       base>0 最低 1；base==0 时 damage(0) 显示 0），共 consumed 次独立伤害；</li>
- *   <li>释放剑气动作：{@link #attack} 调 {@code hero.sprite.attack(cell, () -> hero.sprite.idle())} 播放挥剑动画
- *       （目标存在朝目标格，否则朝面向方向前 1 格；不触发 onAttackComplete，不额外造成普通攻击）；</li>
+ *   <li>释放剑气动作：{@link #attack} 调 {@code hero.sprite.attack(facingCell, () -> hero.sprite.idle())} 播放挥剑动画
+ *       （朝面向方向前 1 格；不触发 onAttackComplete，不额外造成普通攻击）；</li>
  *   <li>释放剑气期间“霸体”：{@link #attack} 给英雄挂 {@link SwordArmor} <b>6 回合</b>
  *       （{@link SwordArmor#DURATION}=6f）——免疫攻击（Hero.damage 直接 return）、Paralysis / Vertigo
  *       （Hero.add 拦截）与击退（WandOfBlastWave.throwChar 跳过英雄）；重复释放刷新回 6 回合。</li>
  * </ol>
  *
- * <p>【怎么改】伤害百分比改 {@link #DMG_PCT}；剑气目标范围改 {@link #ATTACK_RANGE}；
+ * <p>【怎么改】伤害百分比改 {@link #DMG_PCT}；剑气射程改 {@link SwordQiFx#MAX_TILES}（5 格）、飞行速度改 {@link SwordQiFx#SPEED}；
  * 剑意球“每个球打一次”改成“合并一次”就看 {@link #attack} 里的 hits/dmg 循环；
  * 后撤方向/时长看 {@link #backstep()} 与 {@link BackstepSlide}（{@link #BACKSTEP_TIME}=0.18s）。
  */
@@ -47,9 +48,6 @@ public class SwordIntent {
 
     /** 每个被消除的剑意球造成的伤害百分比：200% 攻击伤害。 */
     public static final float DMG_PCT = 2.0f;
-
-    /** 剑气攻击目标范围（格）：最近可见敌人且距离 ≤ 5（与黄球同范围；未指定则沿用此默认）。 */
-    public static final int ATTACK_RANGE = 5;
 
     /** 后撤动画时长（秒），格式与 YellowOrbDash 最短滑动时长一致。 */
     public static final float BACKSTEP_TIME = 0.18f;
@@ -67,36 +65,31 @@ public class SwordIntent {
         Buff.prolong(hero, SwordArmor.class, SwordArmor.DURATION);
 
         int hits = Math.max(1, Math.min(3, consumed));
-        Mob target = SignalRedSlashFx.pickTarget(hero, ATTACK_RANGE);
         // 释放剑气时播放挥剑动作：HeroSprite.attack(cell, callback) 会播攻击帧 + showWeapon 方向挥砍，
         // 结束后回 idle；走 callback 重载不触发 onAttackComplete（不额外结算普通攻击/命中特效）。
-        // 同 YellowOrbDash.use 的用法。
+        // 朝面向方向前 1 格挥砍（用户需求：向前方释放剑气）。
         if (hero.sprite != null) {
-            if (target != null) {
-                hero.sprite.attack(target.pos, () -> hero.sprite.idle());
-            } else {
-                int swingCell = hero.pos + (hero.sprite.facingLeft() ? -1 : 1);
-                if (swingCell >= 0 && swingCell < Dungeon.level.length()) {
-                    hero.sprite.attack(swingCell, () -> hero.sprite.idle());
-                }
+            boolean left = hero.sprite.facingLeft();
+            int swingCell = hero.pos + (left ? -1 : 1);
+            if (swingCell >= 0 && swingCell < Dungeon.level.length()) {
+                hero.sprite.attack(swingCell, () -> hero.sprite.idle());
             }
         }
-        if (target != null) {
-            // 剑气特效（用户需求）：单个白色月牙剑气飞向目标（见 effects.SwordQiFx），不再复用红球多段斩击
-            SwordQiFx.launch(target.pos);
-            int base = hero.damageRoll();
-            if (base < 0) base = 0;
-            int dmg = base <= 0 ? 0 : Math.max(1, Math.round(base * DMG_PCT));
+        // 剑气特效（用户需求）：向前方释放单个白色月牙剑气，沿面向方向飞行最多 5 格，
+        // 经过敌人格时对敌人结算伤害并触发受击反馈（见 effects.SwordQiFx）。
+        final int base = Math.max(0, hero.damageRoll());
+        final int dmg = base <= 0 ? 0 : Math.max(1, Math.round(base * DMG_PCT));
+        SwordQiFx.launchForward(hero, mob -> {
+            if (mob == null || !mob.isAlive()) return;
+            // 受击反馈：真实命中才触发（沿用战士近战命中反馈 HeroSlashFx.impactCross，敌人闪避与否都算被剑气打到）
+            if (hero.sprite instanceof HeroSprite) {
+                ((HeroSprite) hero.sprite).onAttackHit(mob);
+            }
             for (int i = 0; i < hits; i++) {
-                if (!target.isAlive()) break;
-                target.damage(dmg, hero);
+                if (!mob.isAlive()) break;
+                mob.damage(dmg, hero);
             }
-            return;
-        }
-        // 没有可见目标：白色月牙剑气朝自机面向方向前方飞出，不结算伤害（球照样消耗）
-        if (hero.sprite != null) {
-            SwordQiFx.launch(-1);
-        }
+        });
     }
 
     /**
