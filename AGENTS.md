@@ -22,9 +22,9 @@
   多段斩击 —— 白色斩击光束 `signal_red_beam.png`（淡紫蓝辉光）+ 白/紫星爆 `signal_red_burst.png` +
   猩红弧斩 `signal_red_arc.png` + 白/淡粉/猩红/暗红火花；加在 `weaponLayer`，约 1 秒后消失；
   特效为纯视觉；伤害机制由 `actors/hero/RedOrbAttack.use(consumed)` 结算：按消球数 25%/50%/75% 攻击伤害
-  （= `hero.damageRoll()` 的 消耗数*25%）；三消（一次消掉 3 个同色红球）**先**沿自机→敌人方向击退目标 2 格
-  （Repulsion 同款 Ballistica + `WandOfBlastWave.throwChar`，身后是墙/无空位不移动），**再**结算 75% + 额外 75%
-  （两次独立伤害）；素材脚本 `make_red_slash_fx.py`。
+  （= `hero.damageRoll()` 的 消耗数*25%）；三消（**一次点击消耗 3 个同色红球**，点击三连组）**先**沿自机→敌人
+  方向击退目标 **1 格**（`KnockSlide` Visual 0.15s 滑动 + 落位更新 pos/occupyCell，落点越界/墙/不可通行/被占
+  则不飞；不走 WandOfBlastWave/Pushing），**再**结算 75% + 额外 75%（两次独立伤害）；素材脚本 `make_red_slash_fx.py`。
   点击蓝球还有额外世界特效 `effects.SignalCrackFx.show()`：自机周围地面裂痕（`signal_crack.png` 加在
   `shadowLayer`）+ 白色粒子（`weaponLayer`），约 1 秒后消失（散球/二连/三连都触发，与 SignalBoost 独立）。
   点击黄球有额外世界特效 `effects.SignalSlashFx.show()`：自机周围白色剑气（`signal_slash_ring.png` 扩散环、

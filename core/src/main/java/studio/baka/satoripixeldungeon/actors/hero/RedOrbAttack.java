@@ -1,17 +1,21 @@
 package studio.baka.satoripixeldungeon.actors.hero;
 
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Visual;
+import com.watabou.utils.PointF;
 import studio.baka.satoripixeldungeon.Dungeon;
+import studio.baka.satoripixeldungeon.actors.Actor;
 import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
 import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
-import studio.baka.satoripixeldungeon.items.wands.WandOfBlastWave;
-import studio.baka.satoripixeldungeon.mechanics.Ballistica;
+import studio.baka.satoripixeldungeon.scenes.GameScene;
 
 /**
  * 红色信号球的伤害机制（用户需求：按消球数造成 25%/50%/75% 攻击伤害；三消时额外造成 75% 伤害，并将目标击飞）。
  *
  * <p>触发：{@code SignalOrbBar.OrbButton.onClick()} 点击红球时，在 {@code SignalRedSlashFx.show()}
  * 之后调用 {@link #use(int)}，参数为本点击实际消耗的红球数（散球 1 / 二连组 2 / 三连组 3）。
+ * <b>“三消”的定义 = 一次点击消耗 3 个同色信号球</b>（点击三连组，consumed == 3）。
  *
  * <p>规则：
  * <ul>
@@ -19,14 +23,22 @@ import studio.baka.satoripixeldungeon.mechanics.Ballistica;
  *       QuickSlotButton.lastTarget，否则视野内最近 ENEMY 敌人）；没有可见敌人 → 不结算伤害（特效仍播）。</li>
  *   <li>基础伤害 = {@code hero.damageRoll()}（当前武器/徒手的一次攻击伤害骰，含力量/狂怒等常规加成）。</li>
  *   <li>伤害百分比：1 消 = 25%，2 消 = 50%，3 消 = 75%（{@code round(base * pct)}，四舍五入）。</li>
- *   <li>三消（3 个红球）：<b>先击飞</b>目标（沿自机→敌人方向击退 {@link #KNOCK_POWER}=2 格，复用
- *       {@link WandOfBlastWave#throwChar} 的击退/撞墙机制；目标此刻一定还活着，之后伤害即使致死也会被
- *       打飞出去），再结算 75% 伤害并<b>额外</b>结算一次 75% 伤害（两次独立 damage 调用，共 150%，
- *       会显示两次伤害数字）。击飞轨迹用 Repulsion 符文同款构造：目标格向远离自机的 8 方向取下一格做
- *       Ballistica 目标（MAGIC_BOLT），目标身后是墙/无空位时抛掷距离为 0 自动不移动。</li>
- *   <li>伤害来源记为 Hero（保留击杀/经验归属）；不经过敌人 drRoll 闪避（红球攻击必中，闪避只属于普通攻击）。</li>
+ *   <li>三消（一次消 3 个同色红球）：<b>先击飞 1 格</b>（见下，目标此刻一定还活着，之后伤害即使致死也会被打飞
+ *       出去），再结算 75% 伤害并<b>额外</b>结算一次 75% 伤害（两次独立 damage 调用，共 150%，显示两次伤害数字）。</li>
+ *   <li>击飞实现（{@link #KNOCK_POWER}=1 格）：
+ *       <ul>
+ *         <li>方向：自机 → 目标 的 8 方向 sign；目标格向该方向再走 1 格 = 落点；</li>
+ *         <li>落点不合法（越界 / solid / 不可通行 / 被其他角色占据）→ 不移动（撞墙不飞）；</li>
+ *         <li>合法 → 用 {@link KnockSlide}（Visual 子类，0.15s smoothstep 滑动）把目标精灵滑到落点，
+ *             动画结束才更新 {@code target.pos} + {@code Dungeon.level.occupyCell} + {@code Dungeon.observe()}
+ *             + {@code GameScene.updateFog()}。直接自己滑动+落位，不走 Actor/Pushing 延迟调度，
+ *             避免从 UI 点击回调里调度延迟 actor 时击退不生效的问题（且腿短 1 格足够）。</li>
+ *       </ul>
+ *   </li>
+ *   <li>伤害来源记为 Hero（保留击杀/经验归属）；不经过敌人 drRoll 闪避（红球攻击必中）。</li>
  * </ul>
- * 改数值：百分比看 {@link #damagePercent(int)}；额外伤害看 {@link #EXTRA_TRIPLE_PCT}；击飞距离改 {@link #KNOCK_POWER}。
+ * 改数值：百分比看 {@link #damagePercent(int)}；额外伤害看 {@link #EXTRA_TRIPLE_PCT}；击飞格数改 {@link #KNOCK_POWER}
+ * （当前算法写死 1 格，改多格需把落点改成沿方向走 KNOCK_POWER 格并检查沿途格子）。
  */
 public class RedOrbAttack {
 
@@ -34,14 +46,14 @@ public class RedOrbAttack {
     public static final float PCT_PER_ORB = 0.25f;
     /** 三消时额外造成的伤害百分比（再打一次 75%）。 */
     public static final float EXTRA_TRIPLE_PCT = 0.75f;
-    /** 三消击飞距离（格数），复用 WandOfBlastWave.throwChar 的 power（BOSS 减半，IMMOVABLE 无效）。 */
-    public static final int KNOCK_POWER = 2;
+    /** 三消击飞距离（格数）：用户要求只需要击飞一格。 */
+    public static final int KNOCK_POWER = 1;
 
     public static float damagePercent(int consumed) {
         return Math.max(1, Math.min(3, consumed)) * PCT_PER_ORB;
     }
 
-    /** 点击红球时调用：按消耗红球数结算伤害；三消额外 75% 并击飞目标。 */
+    /** 点击红球时调用：按消耗红球数结算伤害；三消先击飞 1 格，再 75% + 额外 75% 伤害。 */
     public static void use(int consumed) {
         if (Dungeon.hero == null || Dungeon.level == null) return;
         Hero hero = Dungeon.hero;
@@ -53,8 +65,7 @@ public class RedOrbAttack {
         int base = hero.damageRoll();
         if (base < 0) base = 0;
 
-        // 三消：先击飞（此刻目标必然还活着；之后伤害即使把它打死也照常结算、动画也会把它打飞出去）。
-        // 之前是先结算完两段伤害再击飞，导致目标常被 75%+75% 打死而看不到击飞、或轨迹构造出错。
+        // 三消：先击飞 1 格（此刻目标必然还活着；之后伤害即使把它打死也照常结算）
         if (consumed >= 3 && target.isAlive()) {
             knockAway(hero, target);
         }
@@ -72,23 +83,63 @@ public class RedOrbAttack {
         }
     }
 
-    /**
-     * 沿自机 -> 敌人方向把目标击退 KNOCK_POWER 格。
-     * 用 Repulsion 符文同款构造：目标格向远离自机的 8 方向取下一格作为 Ballistica 目标
-     * （路径从 target.pos 开始，MAGIC_BOLT 在墙/其他角色处停下），再由 WandOfBlastWave.throwChar 执行击退
-     * （墙后没空位时 dist=0 自动不移动；BOSS 距离减半、IMMOVABLE 无效）。
-     */
+    /** 把目标沿自机->目标方向击退 KNOCK_POWER(=1) 格；落点不可站立时不移动。 */
     private static void knockAway(Hero hero, Char target) {
+        if (target == null || target.sprite == null || target.sprite.parent == null) return;
         int w = Dungeon.level.width();
         int h = Dungeon.level.height();
         int tx = target.pos % w, ty = target.pos / w;
         int sx = Integer.signum(tx - (hero.pos % w));
         int sy = Integer.signum(ty - (hero.pos / w));
         if (sx == 0 && sy == 0) return;
-        int ox = tx + sx, oy = ty + sy;
-        if (ox < 0 || ox >= w || oy < 0 || oy >= h) return;   // 目标已在边界、身后出界 -> 无法击飞
-        int opposite = oy * w + ox;
-        Ballistica trajectory = new Ballistica(target.pos, opposite, Ballistica.MAGIC_BOLT);
-        WandOfBlastWave.throwChar(target, trajectory, KNOCK_POWER);
+        int nx = tx + sx * KNOCK_POWER, ny = ty + sy * KNOCK_POWER;
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) return;
+        int dest = ny * w + nx;
+        if (Dungeon.level.solid[dest] || !Dungeon.level.passable[dest]) return;
+        if (Actor.findChar(dest) != null) return;
+        // 自己做的滑动 + 落位（0.15s）；不依赖 Actor 延迟调度，UI 点击调用也一定生效
+        target.sprite.parent.add(new KnockSlide(target, target.pos, dest));
+    }
+
+    /** 击退滑动动画：把目标精灵从 from 格平滑滑到 to 格（smoothstep），结束更新 pos/occupyCell/视野。 */
+    private static class KnockSlide extends Visual {
+        private static final float DURATION = 0.15f;
+        private final Char ch;
+        private final int dest;
+        private final PointF start, end;
+        private float passed = 0f;
+
+        KnockSlide(Char ch, int from, int dest) {
+            super(0, 0, 0, 0);
+            this.ch = ch;
+            this.dest = dest;
+            this.start = ch.sprite.worldToCamera(from);
+            this.end = ch.sprite.worldToCamera(dest);
+        }
+
+        @Override
+        public void update() {
+            super.update();
+            if (ch == null || ch.sprite == null) {
+                killAndErase();
+                return;
+            }
+            passed += Game.elapsed;
+            if (passed < DURATION) {
+                float t = passed / DURATION;
+                float e = t * t * (3f - 2f * t);   // smoothstep
+                ch.sprite.x = start.x + (end.x - start.x) * e;
+                ch.sprite.y = start.y + (end.y - start.y) * e;
+            } else {
+                ch.sprite.point(end);
+                killAndErase();
+                if (ch.pos != dest) {
+                    ch.pos = dest;
+                    Dungeon.level.occupyCell(ch);
+                    Dungeon.observe();
+                    GameScene.updateFog();
+                }
+            }
+        }
     }
 }

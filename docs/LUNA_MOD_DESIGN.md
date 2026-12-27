@@ -84,12 +84,12 @@
     `SignalOrbBar.onClick` 在 `SignalRedSlashFx.show()` 后调用 `RedOrbAttack.use(consumed)`：
     目标 = `SignalRedSlashFx.pickTarget(hero)`（优先 lastTarget，否则视野内最近 ENEMY；无可见敌人不结算伤害）；
     基础 = `hero.damageRoll()`；按消球数造成 **25% / 50% / 75%** 伤害（`round(base * consumed*0.25)`，必中，
-    直接 `target.damage(dmg, hero)`）。**三消（一次消掉 3 个同色红球，consumed>=3）**：**先击飞**目标
-    （沿自机→敌人方向击退 `KNOCK_POWER=2` 格；Repulsion 符文同款 Ballistica：目标向远离自机方向取 8 方向
-    下一格作 `MAGIC_BOLT` 目标，`WandOfBlastWave.throwChar` 执行；身后是墙/无空位距离 0 不移动，BOSS 减半、
-    IMMOVABLE 无效），**再**结算 75% + 额外一次 75% 伤害（两次独立 damage，共 150%）。
-    先击飞再伤害是为了防止目标被两段伤害直接打死而看不到击飞（旧实现先伤害后击飞，目标常被击杀导致击飞不出现）。
-    红球不移动。
+    直接 `target.damage(dmg, hero)`）。**三消 = 一次点击消耗 3 个同色红球（点击三连组，consumed>=3）**：
+    **先击飞 1 格**（`KNOCK_POWER=1`；方向 = 自机→目标 8 方向 sign 再走 1 格；落点越界/solid/不可通行/被占
+    → 不飞；合法则用 `KnockSlide` Visual 0.15s smoothstep 滑动，结束才更新 `target.pos` + `occupyCell` +
+    `Dungeon.observe()` + `GameScene.updateFog()`；直接自己滑+落位，不走 `WandOfBlastWave.throwChar`/Actor
+    延迟调度，避免 UI 点击回调里击退不生效），**再**结算 75% + 额外一次 75% 伤害（两次独立 damage，共 150%）。
+    先击飞再伤害是为了防止目标被两段伤害直接打死而看不到击飞。红球不移动。
   - **黄球**：剑气特效 `SignalSlashFx` + 位移 `YellowOrbDash`（瞬身到敌人身后、墙则交换位置，耗 1 回合，不造成伤害）。
   - 要加新效果在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支，可仿照 `SignalBoost` 新建 Buff。
 - **点击反馈**（`SignalOrbBar.playClickFeedback`，特效加在 SignalOrbBar 自身 → 继承 uiCamera 的 UI 坐标）：
