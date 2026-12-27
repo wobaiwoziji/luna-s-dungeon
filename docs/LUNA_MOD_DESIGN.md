@@ -79,8 +79,16 @@
   **近战命中**额外 2 次 `enemy.damage(tier, hero)`（即 +2/4/6，`Hero.onAttackComplete` 命中块调用
   `SignalBoost.onMeleeHit`）；一次消 3 个蓝球额外获得 `Adrenaline`（二倍速）5 回合。
   重复触发刷新时长并替换等级。投掷不触发、未命中不触发、主伤害击杀后剩余附伤不再结算。
-- **红/黄球**：目前只有消除，无战斗效果（要加效果在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支，
-  可仿照 `SignalBoost` 新建 Buff）。
+- **红/黄球效果**：
+  - **红球（伤害/击飞机制）**：`actors/hero/RedOrbAttack.java`，点击红球时
+    `SignalOrbBar.onClick` 在 `SignalRedSlashFx.show()` 后调用 `RedOrbAttack.use(consumed)`：
+    目标 = `SignalRedSlashFx.pickTarget(hero)`（优先 lastTarget，否则视野内最近 ENEMY；无可见敌人不结算伤害）；
+    基础 = `hero.damageRoll()`；按消球数造成 **25% / 50% / 75%** 伤害（`round(base * consumed*0.25)`，必中，
+    直接 `target.damage(dmg, hero)`）；**三消（consumed>=3）额外再造成一次 75% 伤害**（两次独立伤害，共 150%），
+    并在目标仍存活时**击飞**：沿自机→敌人方向击退 `KNOCK_POWER=2` 格（复用 `WandOfBlastWave.throwChar`，
+    BOSS 减半、IMMOVABLE 无效）。红球不移动。
+  - **黄球**：剑气特效 `SignalSlashFx` + 位移 `YellowOrbDash`（瞬身到敌人身后、墙则交换位置，耗 1 回合，不造成伤害）。
+  - 要加新效果在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支，可仿照 `SignalBoost` 新建 Buff。
 - **点击反馈**（`SignalOrbBar.playClickFeedback`，特效加在 SignalOrbBar 自身 → 继承 uiCamera 的 UI 坐标）：
   - 单球（散球）：球周围 8 颗同色/白色 `HeroTipSpark` 粒子 + 一圈小白环（`orb_ring.png`，`RingFx`，
     0.18s 从 0.35→0.85 放大淡出）+ 轻音效 `SND_CLICK`(0.7, 1.05~1.2) + `SND_DEWDROP`(0.5, 1.35~1.5)。
@@ -106,7 +114,7 @@
 - **红球额外世界特效**（`effects/SignalRedSlashFx.java`，参考录屏 屏幕录制 2026-12-27 114313.mp4 的多段拔刀斩）：
   点击红球（散球/二连组/三连组都会）时 `SignalOrbBar.onClick` 调用 `SignalRedSlashFx.show()`，全部加在
   `GameScene.weaponLayer`；中心 = 目标敌人格（优先 `QuickSlotButton.lastTarget`，否则视野内最近 ENEMY；
-  没有可见敌人则自机面向方向前方 20px）。纯视觉特效，当前红球不造成伤害、不移动：
+  没有可见敌人则自机面向方向前方 20px）。特效本身为纯视觉；伤害/击飞由 RedOrbAttack.use(consumed) 另行结算（见 1.2 红/黄球效果）：
   - 多方向白色斩击光束 `signal_red_beam.png`（96×18，淡紫蓝辉光）：0°/90°/38°/-42° 四道（延迟 0~0.14s，
     0.28~0.30s，0.40→1.05~1.15 倍）+ 延迟 0.22s 大斜斩（38°，0.38s，0.55→1.45 倍）+ 0.34s 第二道横斩；
   - 白/紫星爆 `signal_red_burst.png`（48×48 八芒星）：中心延迟 0.12s（0.34s，0.4→1.15 倍，旋转 +30°/s），
@@ -185,7 +193,9 @@
 | 排的位置/大小/间距 | `SignalOrbBar.HEIGHT`、`ORB/SLOT/RIGHT_MARGIN/BANK_W`、`GameScene` 里 `signalOrbs.setRect`、`layoutTags()` 的 `barBottom` |
 | 球贴图/颜色 | 改 `D:\temp\luna-art\make_signal_orbs.py` 重新生成 `signal_orbs.png`（保持 3 帧 10×10 + 白点帧 (30,4,2,2)；改尺寸要同步 ORB/SLOT） |
 | 对齐/堆积方向（当前：右对齐，新球在左、老球在右，满12后新球左侧隐藏，消耗后隐藏球左→右滑动补位） | `SignalOrbs.gainRandom/gain`（`add(0, ...)`）、`SignalOrbs.idAt`；`SignalOrbBar.refresh()` 的 `start=n-count`/`firstSlot+k`/`prevPos` + `OrbButton.startSlide`（`SLIDE_DIST/SLIDE_SPEED`）；用户已确认，勿改左对齐/新右旧左/新球顶老球 |
-| 红/黄球效果 | 新建 Buff（仿 `SignalBoost`），在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支调用 |
+| 红球伤害/击飞 | `actors/hero/RedOrbAttack.java`：`PCT_PER_ORB=0.25`（1/2/3 消 = 25/50/75%）、`EXTRA_TRIPLE_PCT=0.75`、`KNOCK_POWER=2`；入口 `RedOrbAttack.use(consumed)` |
+| 黄球位移 | `effects/YellowOrbDash.java`（`use()`）；剑气 `effects/SignalSlashFx.java` |
+| 其它颜色新效果 | 新建 Buff（仿 `SignalBoost`）或 effects 类，在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支调用 |
 
 ### 1.4 信号球提交历史（了解谁改过什么）
 
@@ -323,7 +333,7 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 
 ## 7. 待办 / 未定
 
-- 信号球：红/黄球效果未定；对齐/堆积已确认固定为“右对齐，新球在左、老球在右，满 12 后新球左侧隐藏不顶掉老球，消耗后隐藏球从左往右滑动补位”，蓝球强化保留。
+- 信号球：红球（25/50/75% 伤害 + 三消额外 75% 并击飞 2 格）、蓝球（SignalBoost 强化）、黄球（剑气 + 瞬身斩到敌后/交换）均已实现；对齐/堆积已确认固定为“右对齐，新球在左、老球在右，满 12 后新球左侧隐藏不顶掉老球，消耗后隐藏球从左往右滑动补位”。
 - 第 5 角色灰鸦指挥官武器/特效/图标未做。
 - 剧情旧设定文本约 98 条待批量替换。
 - 信号球消耗后的通用技能效果（当前仅蓝球强化 `SignalBoost`）。

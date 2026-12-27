@@ -130,8 +130,8 @@ public class SignalRedSlashFx {
         }
     }
 
-    /** 优先上次目标，否则视野内最近的敌人（alignment == ENEMY 且存活）。 */
-    private static Mob pickTarget(Hero hero) {
+    /** 优先上次目标，否则视野内最近的敌人（alignment == ENEMY 且存活）；红球伤害结算 RedOrbAttack 也复用它。 */
+    public static Mob pickTarget(Hero hero) {
         Char last = QuickSlotButton.lastTarget;
         if (last instanceof Mob && last.isAlive() && last.alignment == Char.Alignment.ENEMY
                 && Dungeon.level.heroFOV[last.pos]) {
