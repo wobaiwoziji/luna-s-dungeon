@@ -97,7 +97,11 @@
     `Dungeon.observe()` + `GameScene.updateFog()`；直接自己滑+落位，不走 `WandOfBlastWave.throwChar`/Actor
     延迟调度，避免 UI 点击回调里击退不生效），**再**结算 75% + 额外一次 75% 伤害（两次独立 damage，共 150%）。
     先击飞再伤害是为了防止目标被两段伤害直接打死而看不到击飞。红球不移动。
-  - **黄球**：剑气特效 `SignalSlashFx` + 位移 `YellowOrbDash`（瞬身到敌人身后、墙则交换位置，耗 1 回合，不造成伤害）。
+  - **黄球**：剑气特效 `SignalSlashFx` + 位移 `YellowOrbDash`（瞬身到敌人身后、墙则交换位置，不造成伤害）。
+  - **回合消耗（所有颜色统一）**：每次点击消耗信号球都占用 **1 回合**（无论红/蓝/黄、消 1/2/3 个）。
+    `OrbButton.onClick()` 开头要求 `hero.isAlive() && hero.ready`（未就绪时点击无效，避免免费消耗）；
+    红/蓝/无位移目标的黄球立即 `hero.spendAndNext(1f)`；黄球瞬身 `YellowOrbDash.use()` 返回 true 时
+    由它在滑到位、更新完位置/视野后再 `spendAndNext(1f)`（`deferredTurn` 标记，避免重复扣回合）。
   - 要加新效果在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支，可仿照 `SignalBoost` 新建 Buff。
 - **点击反馈**（`SignalOrbBar.playClickFeedback`，特效加在 SignalOrbBar 自身 → 继承 uiCamera 的 UI 坐标）：
   - 单球（散球）：球周围 8 颗同色/白色 `HeroTipSpark` 粒子 + 一圈小白环（`orb_ring.png`，`RingFx`，

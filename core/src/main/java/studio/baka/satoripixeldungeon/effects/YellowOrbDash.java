@@ -51,21 +51,26 @@ public class YellowOrbDash {
     private static final float SLIDE_MIN = 0.18f;
     private static final float SLIDE_MAX = 0.34f;
 
-    /** 点击黄色信号球时调用：移动到敌人身后；身后不可站立则与敌人交换位置，全程带滑动 + 挥剑动画。 */
-    public static void use() {
-        if (Dungeon.hero == null || Dungeon.level == null) return;
+    /**
+     * 点击黄色信号球时调用：移动到敌人身后；身后不可站立则与敌人交换位置，全程带滑动 + 挥剑动画。
+     *
+     * @return true = 已启动位移动画（回合消耗由动画完成后的 hero.spendAndNext(TIME_COST) 结算）；
+     *         false = 没有可位移目标（或英雄未就绪）未启动动画（调用方 SignalOrbBar 负责立即消耗 1 回合）。
+     */
+    public static boolean use() {
+        if (Dungeon.hero == null || Dungeon.level == null) return false;
         final Hero hero = Dungeon.hero;
-        if (!hero.isAlive() || !hero.ready) return;
+        if (!hero.isAlive() || !hero.ready) return false;
 
         final Mob target = pickTarget(hero);
-        if (target == null) return;
+        if (target == null) return false;
 
         int w = Dungeon.level.width();
         int h = Dungeon.level.height();
         int hx = hero.pos % w, hy = hero.pos / w;
         int tx = target.pos % w, ty = target.pos / w;
         int dx = Integer.signum(tx - hx), dy = Integer.signum(ty - hy);
-        if (dx == 0 && dy == 0) return;
+        if (dx == 0 && dy == 0) return false;
 
         int bx = tx + dx, by = ty + dy;
         int behind = (bx >= 0 && bx < w && by >= 0 && by < h) ? by * w + bx : -1;
@@ -100,6 +105,7 @@ public class YellowOrbDash {
                 hero.spendAndNext(TIME_COST);
             }));
         }
+        return true;
     }
 
     /** 优先上次目标，否则最近的敌人；复用 SignalRedSlashFx.pickTarget（含“门后的敌人也可选”）。 */

@@ -9,6 +9,7 @@ import com.watabou.utils.Random;
 import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.buffs.SignalBoost;
+import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.RedOrbAttack;
 import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
@@ -420,6 +421,9 @@ public class SignalOrbBar extends Component {
         @Override
         protected void onClick() {
             if (orbIndex < 0 || orbIndex >= SignalOrbs.size()) return;
+            // 消耗信号球都要占用回合：英雄未就绪（正在行动/动画/敌方回合）时点击无效，避免“免费”消耗
+            Hero hero = Dungeon.hero;
+            if (hero == null || !hero.isAlive() || !hero.ready) return;
             int color = SignalOrbs.colorAt(orbIndex);
             int[] group = SignalOrbs.groups();
             boolean grouped = group[orbIndex] != -1;
@@ -455,10 +459,16 @@ public class SignalOrbBar extends Component {
             // 蓝球额外特效：自机周围地面裂痕 + 白色粒子，1 秒后消失（见 effects.SignalCrackFx）
             if (color == SignalOrbs.BLUE) SignalCrackFx.show();
             // 黄球额外特效：自机周围白色剑气（扩散环 + 月牙斩 + 星爆 + 残留剑光 + 火花），约 1.1 秒（见 effects.SignalSlashFx）
+            boolean deferredTurn = false;
             if (color == SignalOrbs.YELLOW) {
                 SignalSlashFx.show();
                 // 黄球位移：瞬身到敌人身后；身后是墙则与敌人交换位置；全程滑动 + 挥剑动画（见 effects.YellowOrbDash）
-                YellowOrbDash.use();
+                // 启动成功时回合消耗由 YellowOrbDash 在滑到位后结算，避免这里重复扣回合
+                deferredTurn = YellowOrbDash.use();
+            }
+            // 消耗信号球占用 1 回合（所有颜色都一样；红/蓝/无位移的黄球在此立即结算）
+            if (!deferredTurn) {
+                hero.spendAndNext(1f);
             }
         }
     }

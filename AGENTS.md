@@ -38,6 +38,9 @@
   点击黄球还会调用 `effects.YellowOrbDash.use()`：瞬身到敌人身后（身后是墙/不可站立则与敌人交换位置），
   过程中自机滑动 + 挥剑动画（`hero.sprite.attack(cell, callback)`，不造成伤害），消耗 1 回合；目标优先
   `QuickSlotButton.lastTarget`，否则视野内最近敌人；没有可见敌人则只播特效不移动。
+  **消耗信号球占用回合**：每次点击消耗（红/蓝/黄任意、1/2/3 个）都占 1 回合；`OrbButton.onClick` 要求
+  `hero.ready`，红/蓝/黄无位移时立即 `spendAndNext(1f)`，黄球瞬身由 `YellowOrbDash` 滑到位后结算
+  （`YellowOrbDash.use()` 返回 boolean 表示是否接管回合）。
   **不要重新设计这套系统**，只做用户要求的定点修改；改之前先读代码顶部中文注释。
 - **读注释 + 写注释是硬性要求**：每次改动前先读相关文件顶部中文注释和 `docs/LUNA_MOD_DESIGN.md` 对应章节；
   改动后同步更新受影响文件的注释（规则/数值/入口/怎么改）以及 `docs/LUNA_MOD_DESIGN.md`（行为或数值变化时），
