@@ -12,6 +12,7 @@ import studio.baka.satoripixeldungeon.actors.buffs.SignalBoost;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
 import studio.baka.satoripixeldungeon.effects.HeroTipSpark;
+import studio.baka.satoripixeldungeon.effects.SignalCrackFx;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -45,6 +46,8 @@ import java.util.Map;
  *       也画点。参考图示例 [B][BBB][Y][RR][BBB] → B·BBB·Y·RR·BBB。</li>
  *   <li>贴图：signal_orbs.png（32×10：红/蓝/黄 10×10 三帧 + 白点帧在 (30,4,2,2)），
  *       生成脚本 D:\temp\luna-art\make_signal_orbs.py（白点位图在 sheet 第 4~5 行，frame 必须带 y=4）。</li>
+ *   <li>蓝球额外特效：点击蓝球（散球/二连/三连）后额外调用 {@code effects.SignalCrackFx.show()}：
+ *       自机周围地面裂痕（signal_crack.png，shadowLayer）+ 白色粒子（weaponLayer），约 1 秒后消失。</li>
  *   <li>点击：{@link OrbButton#onClick()} -> SignalOrbs.consumeAt(index) 返回消耗数量 ->
  *       若点到蓝球则 SignalBoost.activate(hero, 数量)（蓝球强化：1/2/3 级，3 个还给二倍速）。
  *       消耗后剩余球重新右对齐紧凑排列（老的仍在右，隐藏的新球从左侧补入显示）。
@@ -427,8 +430,10 @@ public class SignalOrbBar extends Component {
             // 红/黄球目前仅消除，无额外效果；要加效果就在这里按 color 分支
             if (color == SignalOrbs.BLUE) SignalBoost.activate(Dungeon.hero, consumed);
             refresh();
-            // 点击反馈：单球 / 成组各自的粒子 + 光环 + 音效（蓝球用专用 SND_BLUE_ORB）
+            // 点击反馈：单球 / 成组各自的粒子 + 光环 + 音效（三色各用专用音效）
             playClickFeedback(pts, grouped, consumed, color);
+            // 蓝球额外特效：自机周围地面裂痕 + 白色粒子，1 秒后消失（见 effects.SignalCrackFx）
+            if (color == SignalOrbs.BLUE) SignalCrackFx.show();
         }
     }
 }

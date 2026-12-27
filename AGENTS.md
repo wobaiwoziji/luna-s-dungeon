@@ -18,6 +18,8 @@
   （0.56~1.90s，`make_red_orb_sfx.py`）、蓝 `SND_BLUE_ORB=snd_blue_orb.mp3`（0.68~1.90s，`make_blue_orb_sfx.py`）、
   黄 `SND_YELLOW_ORB=snd_yellow_orb.mp3`（0.82~1.78s，`make_yellow_orb_sfx.py`）；
   新音效必须在 `SatoriPixelDungeon` 的 Sample.load 列表注册。
+  点击蓝球还有额外世界特效 `effects.SignalCrackFx.show()`：自机周围地面裂痕（`signal_crack.png` 加在
+  `shadowLayer`）+ 白色粒子（`weaponLayer`），约 1 秒后消失（散球/二连/三连都触发，与 SignalBoost 独立）。
   **不要重新设计这套系统**，只做用户要求的定点修改；改之前先读代码顶部中文注释。
 - **读注释 + 写注释是硬性要求**：每次改动前先读相关文件顶部中文注释和 `docs/LUNA_MOD_DESIGN.md` 对应章节；
   改动后同步更新受影响文件的注释（规则/数值/入口/怎么改）以及 `docs/LUNA_MOD_DESIGN.md`（行为或数值变化时），

@@ -103,6 +103,17 @@
       （已加 SND_BLUE_ORB、SND_YELLOW_ORB、SND_RED_ORB）。
     - 这是新会话容易改错的地方：三种颜色都已在 `orbSfx` 映射；改某个颜色音效只改对应 mp3 和 Assets 常量。
   - 新资源 `orb_ring.png`（16×16 白环，脚本 `D:\temp\luna-art\make_orb_ring.py`）。
+- **蓝球额外世界特效**（`effects/SignalCrackFx.java`，参考录屏 屏幕录制 2026-12-27 113856.mp4 的裂地效果）：
+  点击蓝球（散球/二连组/三连组都会）时 `SignalOrbBar.onClick` 调用 `SignalCrackFx.show()`：
+  - 自机周围地面裂痕：`signal_crack.png`（64×64 白色/冰蓝放射裂纹+暗描边+淡光晕，脚本
+    `make_signal_crack.py`），加在 `GameScene.shadowLayer`（角色/怪物/墙之下，像地面裂开），
+    中心=自机脚下（hero.sprite.center()+y6）；前 0.12s 从 0.7→1.0 倍展开，最后 0.35s 淡出，
+    总时长 `DURATION=1.0s` 后自动销毁。
+  - 白色粒子：`HeroTipSpark`（白/冰蓝 0xCFE8FF）加在 `GameScene.weaponLayer`；开场 10 颗，
+    前 0.75s 每 0.05s 在自机周围半径 12~30px 随机位置向上飘 1 颗（life 0.35~0.8s）。
+  - 与 `SignalBoost` 独立：点蓝球即触发，不要求强化状态；散球/成组点击都触发一次。
+  - 改法：时长改 `SignalCrackFx.DURATION`；贴图改 `make_signal_crack.py`；粒子看 `spawnSpark` 与 `0.05f`；
+    图层改 `show()` 里的 shadowLayer/weaponLayer。
 - **UI**：`SignalOrbBar.HEIGHT=18`，放在 `GameScene` 工具栏正上方（`y = toolbar.top() - HEIGHT`，
   仅 WARRIOR 存活时显示）；`GameScene.layoutTags()` 在 `SignalOrbBar.isActiveHero()` 时把日志/标签
   上移同样高度。球 10×10（`ORB=10`），格距 `SLOT=12`（球间 2px 空位正好放 2×2 白点），右边距
@@ -239,7 +250,9 @@
 - 信号球点击反馈：`make_orb_ring.py` → `orb_ring.png`（16×16 白环），预览 `orb_ring_preview.png`；
   `make_blue_orb_sfx.py` → `android/src/main/assets/snd_blue_orb.mp3`（蓝球点击音效，来自用户录屏）；
   `make_yellow_orb_sfx.py` → `android/src/main/assets/snd_yellow_orb.mp3`（黄球点击音效，来自用户录屏）；
-  `make_red_orb_sfx.py` → `android/src/main/assets/snd_red_orb.mp3`（红球点击音效，来自用户录屏）
+  `make_red_orb_sfx.py` → `android/src/main/assets/snd_red_orb.mp3`（红球点击音效，来自用户录屏）；
+  `make_signal_crack.py` → `android/src/main/assets/signal_crack.png`（蓝球点击地面裂痕，64×64），
+  预览 `signal_crack_preview.png`
 - 标题/UI：`make_title_bg_cover.py`、`make_veil_gradient.py`、`make_banner_red.py`、`make_apostrophe_dark.py`、`make_chrome_red.py`
 - 会话笔记（历史）：`D:\temp\luna-art\SESSION_NOTES.md`
 
