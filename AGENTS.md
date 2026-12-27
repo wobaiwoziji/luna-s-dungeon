@@ -59,7 +59,7 @@
 - **核心被动·剑意状态**（用户需求）：先三消一次**蓝色**信号球（三连组 consumed==3）→ `SignalOrbs.blueTripleReady`；
   之后**任意一次三消**（任意颜色 consumed==3）→ `SwordIntent.backstep()` 后撤 1 格（0.18s；落点不合法则不后退）
   + `SignalOrbs.enterSwordState()`：现有全部球转化为剑意球（`SWORD=3`）+ 额外 2 个剑意球（上限 20）；
-  剑意状态本局永久（`SignalOrbs.reset()` 才清），之后普通攻击获得的球（`gainRandom`/`gain`）也固定为剑意球；
+  剑意状态持续 **6 回合**（`actors/buffs/SwordState.java` 计时 Buff，`DURATION=6f`，到期 `detach()` 调 `SignalOrbs.exitSwordState()`：剩余剑意球还原为随机普通球、blueTripleReady 清零，需重新“蓝球三消 + 任意三消”），期间普通攻击获得的球（`gainRandom`/`gain`）也固定为剑意球；
   状态随存档保存（`sword_state`、`blue_triple_ready`）。点击剑意球 → `SwordIntent.attack(consumed)`：
   挂 `SwordArmor` 1 回合霸体（`Hero.add` 拦截 Paralysis/Vertigo，`WandOfBlastWave.throwChar` 跳过英雄），
   释放剑气（`SignalRedSlashFx.showAtCell`）攻击 5 格内最近可见敌人，每个被消耗的剑意球造成一次 **200%**

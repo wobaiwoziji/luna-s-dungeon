@@ -2,6 +2,9 @@ package studio.baka.satoripixeldungeon.actors.hero;
 
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
+import studio.baka.satoripixeldungeon.Dungeon;
+import studio.baka.satoripixeldungeon.actors.buffs.Buff;
+import studio.baka.satoripixeldungeon.actors.buffs.SwordState;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -67,7 +70,8 @@ public class SignalOrbs {
 
     // 核心被动状态（随存档保存）：
     //  blueTripleReady: 已经三消过 3 个蓝球，等待“再一次任意三消（消 3 个同色球）”触发剑意状态
-    //  swordState: 已进入剑意状态（永久，直到本局重开）：所有现有球转成剑意球(SWORD)，之后普通攻击获得的球也都是剑意球
+    //  swordState: 正在剑意状态中（duration = SwordState.DURATION = 6 回合，计时由 hero 身上的 SwordState Buff 驱动，
+    //  到期 detach 时调 exitSwordState()）：所有现有球转成剑意球(SWORD)，之后普通攻击获得的球也都是剑意球
     private static boolean blueTripleReady = false;
     private static boolean swordState = false;
 
@@ -124,11 +128,16 @@ public class SignalOrbs {
     /**
      * 进入剑意状态（核心被动触发时由 SignalOrbBar 调用）：
      * 现有全部信号球转化为剑意球（SWORD），并在最左端额外获得 2 个剑意球（受 MAX_ORBS=20 上限约束）；
-     * 清除 blueTripleReady，置 swordState=true。进入后 gainRandom/gain 获得的球也都是剑意球。
+     * 清除 blueTripleReady，置 swordState=true，并给英雄挂 6 回合的 SwordState Buff（到期自动结束）。
+     * 进入后 gainRandom/gain 获得的球也都是剑意球。
      */
     public static void enterSwordState() {
         swordState = true;
         blueTripleReady = false;
+        // 剑意状态持续 6 回合（计时 Buff：到期 detach() 会调 exitSwordState()）
+        if (Dungeon.hero != null) {
+            Buff.prolong(Dungeon.hero, SwordState.class, SwordState.DURATION);
+        }
         // 现有全部信号球转化为剑意球（保留各自的稳定 id，UI 只换图标不重排/不触发滑动）
         for (int i = 0; i < ORBS.size(); i++) {
             ORBS.set(i, SWORD);
@@ -139,6 +148,21 @@ public class SignalOrbs {
                 ORBS.add(0, SWORD);
                 IDS.add(0, nextId++);
             }
+        }
+        revision++;
+    }
+
+    /**
+     * 结束剑意状态（SwordState Buff 到期 detach 时调用，用户需求：持续 6 回合后结束）：
+     * 剩余剑意球还原为随机普通球（红/蓝/黄各 1/3，保留各自稳定 id），blueTripleReady 清零，
+     * 需要重新“三消蓝球 + 任意三消”才能再次进入。非剑意状态时调用无副作用。
+     */
+    public static void exitSwordState() {
+        if (!swordState) return;
+        swordState = false;
+        blueTripleReady = false;
+        for (int i = 0; i < ORBS.size(); i++) {
+            if (ORBS.get(i) == SWORD) ORBS.set(i, Random.Int(3));
         }
         revision++;
     }
