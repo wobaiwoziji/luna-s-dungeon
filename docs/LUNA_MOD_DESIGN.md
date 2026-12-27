@@ -124,8 +124,8 @@
        同时给英雄挂 **6 回合**霸体 `SwordArmor`
        （`SwordArmor.DURATION=6f`，重复释放刷新回 6 回合；免疫攻击 `Hero.damage` 直接 return，
        `Hero.add` 拦截 Paralysis/Vertigo，`WandOfBlastWave.throwChar` 跳过英雄 = 免疫攻击/麻痹/眩晕/击退），
-       朝自机**面向方向**释放**单个白色月牙剑气**（`effects/SwordQiFx.java`，素材 `signal_slash_wave.png` 96×40 白色月牙，自机中心水平飞行最多 5 格，撞墙/不可通行格前停止，`SPEED=380px/s`，有移动动画；不再用红球多段斩击）；
-       剑气经过敌人格时对该敌人触发受击反馈（`HeroSprite.onAttackHit(mob)`，战士为 impactCross）+ 结算伤害（每个敌人一次）；**每个被消耗的剑意球各造成一次 200% 攻击伤害**
+       **类似投掷物品可选择攻击对象**：优先 `QuickSlotButton.lastTarget`，否则视野内最近可见敌人（`SignalRedSlashFx.pickTarget(hero, 99)`），发射**单个较小的白色月牙剑气**直线飞向目标格（`effects/SwordQiFx.launchAt`，素材 `signal_slash_wave.png`，缩放 0.28→0.36 约 27→35px 宽，`SPEED=380px/s`，有移动动画）；无可见敌人时朝面向方向直飞 6 格（撞墙前停，`launchForward`）；
+       **一个剑气只能攻击一个敌人**：沿路径到达第一个存活 ENEMY 时先触发受击反馈（`HeroSprite.onAttackHit(mob)`，战士为 impactCross）再结算伤害，随即命中消失（不穿透、不伤害后面的敌人）；路径上没有敌人则飞到终点消失（终点兜底判定）；**每个被消耗的剑意球各造成一次 200% 攻击伤害**
        （`DMG_PCT=2.0f`，`round(hero.damageRoll()*2.0)`，base>0 最低 1；base==0 时 damage(0)）；消耗 1 回合。
   - **回合消耗（所有颜色统一）**：每次点击消耗信号球都占用 **1 回合**（无论红/蓝/黄、消 1/2/3 个）。
     `OrbButton.onClick()` 开头要求 `hero.isAlive() && hero.ready`（未就绪时点击无效，避免免费消耗）；

@@ -9,6 +9,7 @@ import studio.baka.satoripixeldungeon.actors.Actor;
 import studio.baka.satoripixeldungeon.actors.buffs.Buff;
 import studio.baka.satoripixeldungeon.actors.buffs.SwordArmor;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
+import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
 import studio.baka.satoripixeldungeon.effects.SwordQiFx;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.HeroSprite;
@@ -27,20 +28,22 @@ import studio.baka.satoripixeldungeon.sprites.HeroSprite;
  *   <li>剑意状态期间（6 回合）：后续普通攻击命中获得的信号球在 {@code SignalOrbs.gainRandom}
  *       里直接变成剑意球；</li>
  *   <li>消除剑意球（点击剑意球，消耗 consumed 个：散球 1 / 二连组 2 / 三连组 3）→ {@link #attack(int)}：
- *       朝自机<b>面向方向</b>释放单个<b>白色月牙剑气</b>，水平飞行最多 {@link SwordQiFx#MAX_TILES}=5 格
- *       （撞墙/不可通行格前停止，见 {@link SwordQiFx#launchForward}，素材 signal_slash_wave.png）；
- *       经过敌人格时对该敌人触发<b>受击反馈</b>（{@code HeroSprite.onAttackHit(mob)}，战士为 impactCross）
- *       并结算伤害；
+ *       类似投掷物品<b>可选择攻击对象</b>：优先 {@code QuickSlotButton.lastTarget}（玩家点选的可见敌人），
+ *       否则视野内最近可见敌人（{@code SignalRedSlashFx.pickTarget(hero, 99)}），发射单个<b>白色月牙剑气</b>
+ *       直线飞向目标格（{@link SwordQiFx#launchAt}，素材 signal_slash_wave.png，约 27→35px 宽）；
+ *       没有可见敌人则朝面向方向直飞最多 {@link SwordQiFx#FORWARD_TILES}=6 格（撞墙前停止，{@link SwordQiFx#launchForward}）；
+ *       经过路径上的每个敌人时先触发<b>受击反馈</b>（{@code HeroSprite.onAttackHit(mob)}，战士为 impactCross）
+ *       再结算伤害；
  *       每个被消耗的剑意球造成一次 {@link #DMG_PCT}=200% 伤害（{@code round(hero.damageRoll() * 2.0)}，
  *       base>0 最低 1；base==0 时 damage(0) 显示 0），共 consumed 次独立伤害；</li>
- *   <li>释放剑气动作：{@link #attack} 调 {@code hero.sprite.attack(facingCell, () -> hero.sprite.idle())} 播放挥剑动画
- *       （朝面向方向前 1 格；不触发 onAttackComplete，不额外造成普通攻击）；</li>
+ *   <li>释放剑气动作：{@link #attack} 调 {@code hero.sprite.attack(cell, () -> hero.sprite.idle())} 播放挥剑动画
+ *       （有目标朝目标格，否则朝面向方向前 1 格；不触发 onAttackComplete，不额外造成普通攻击）；</li>
  *   <li>释放剑气期间“霸体”：{@link #attack} 给英雄挂 {@link SwordArmor} <b>6 回合</b>
  *       （{@link SwordArmor#DURATION}=6f）——免疫攻击（Hero.damage 直接 return）、Paralysis / Vertigo
  *       （Hero.add 拦截）与击退（WandOfBlastWave.throwChar 跳过英雄）；重复释放刷新回 6 回合。</li>
  * </ol>
  *
- * <p>【怎么改】伤害百分比改 {@link #DMG_PCT}；剑气射程改 {@link SwordQiFx#MAX_TILES}（5 格）、飞行速度改 {@link SwordQiFx#SPEED}；
+ * <p>【怎么改】伤害百分比改 {@link #DMG_PCT}；剑气射程改 {@link SwordQiFx#FORWARD_TILES}（无目标时 6 格，有目标时直飞目标格）、飞行速度改 {@link SwordQiFx#SPEED}；
  * 剑意球“每个球打一次”改成“合并一次”就看 {@link #attack} 里的 hits/dmg 循环；
  * 后撤方向/时长看 {@link #backstep()} 与 {@link BackstepSlide}（{@link #BACKSTEP_TIME}=0.18s）。
  */
@@ -65,23 +68,31 @@ public class SwordIntent {
         Buff.prolong(hero, SwordArmor.class, SwordArmor.DURATION);
 
         int hits = Math.max(1, Math.min(3, consumed));
+        // 目标选择（用户需求：剑气类似投掷物品，可以选择攻击对象）：
+        // 优先玩家点选的 QuickSlotButton.lastTarget（活着、ENEMY、在 heroFOV 内、无距离上限），
+        // 否则视野内最近可见敌人；都没有则朝面向方向直飞（SwordQiFx.launchForward）。
+        Mob target = SignalRedSlashFx.pickTarget(hero, 99);
         // 释放剑气时播放挥剑动作：HeroSprite.attack(cell, callback) 会播攻击帧 + showWeapon 方向挥砍，
         // 结束后回 idle；走 callback 重载不触发 onAttackComplete（不额外结算普通攻击/命中特效）。
-        // 朝面向方向前 1 格挥砍（用户需求：向前方释放剑气）。
         if (hero.sprite != null) {
-            boolean left = hero.sprite.facingLeft();
-            int swingCell = hero.pos + (left ? -1 : 1);
+            int swingCell;
+            if (target != null) {
+                swingCell = target.pos;
+            } else {
+                boolean left = hero.sprite.facingLeft();
+                swingCell = hero.pos + (left ? -1 : 1);
+            }
             if (swingCell >= 0 && swingCell < Dungeon.level.length()) {
                 hero.sprite.attack(swingCell, () -> hero.sprite.idle());
             }
         }
-        // 剑气特效（用户需求）：向前方释放单个白色月牙剑气，沿面向方向飞行最多 5 格，
-        // 经过敌人格时对敌人结算伤害并触发受击反馈（见 effects.SwordQiFx）。
+        // 剑气特效（用户需求）：单个白色月牙剑气飞向选中的敌人（或向前方直飞），
+        // 经过路径上每个敌人时先触发受击反馈再结算伤害（见 effects.SwordQiFx）。
         final int base = Math.max(0, hero.damageRoll());
         final int dmg = base <= 0 ? 0 : Math.max(1, Math.round(base * DMG_PCT));
-        SwordQiFx.launchForward(hero, mob -> {
+        SwordQiFx.HitListener listener = mob -> {
             if (mob == null || !mob.isAlive()) return;
-            // 受击反馈：真实命中才触发（沿用战士近战命中反馈 HeroSlashFx.impactCross，敌人闪避与否都算被剑气打到）
+            // 受击反馈：命中即触发（沿用战士近战命中反馈 HeroSlashFx.impactCross）
             if (hero.sprite instanceof HeroSprite) {
                 ((HeroSprite) hero.sprite).onAttackHit(mob);
             }
@@ -89,7 +100,12 @@ public class SwordIntent {
                 if (!mob.isAlive()) break;
                 mob.damage(dmg, hero);
             }
-        });
+        };
+        if (target != null) {
+            SwordQiFx.launchAt(hero, target.pos, listener);
+        } else {
+            SwordQiFx.launchForward(hero, listener);
+        }
     }
 
     /**
