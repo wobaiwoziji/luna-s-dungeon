@@ -97,7 +97,12 @@
     `Dungeon.observe()` + `GameScene.updateFog()`；直接自己滑+落位，不走 `WandOfBlastWave.throwChar`/Actor
     延迟调度，避免 UI 点击回调里击退不生效），**再**结算 75% + 额外一次 75% 伤害（两次独立 damage，共 150%）。
     先击飞再伤害是为了防止目标被两段伤害直接打死而看不到击飞。红球不移动。
-  - **黄球**：剑气特效 `SignalSlashFx` + 位移 `YellowOrbDash`（瞬身到敌人身后、墙则交换位置，不造成伤害）。
+  - **黄球（向前突击 + 沿途伤害）**：剑气特效 `SignalSlashFx` + 位移 `YellowOrbDash.use(consumed)`：
+    目标 = `SignalRedSlashFx.pickTarget(hero)`（可见敌人）；自机沿直线突击穿过沿途敌人到目标身后
+    （身后是墙/不可站立则与目标交换位置），滑到位/交换完成后对**沿途所有 ENEMY 敌人**（自机→落点直线
+    `Ballistica.WONT_STOP` 到落点为止的格，去重，并保证主目标在内；落点为敌人原格时也在路径内）各造成一次伤害：
+    **250% / 500% / 750%**（按消球数 consumed 1/2/3；`PCT_PER_ORB = 2.5f`，`round(hero.damageRoll() * consumed * 2.5)`，
+    base>0 时最低 1；base==0 时 damage(0)）。无可见目标时不位移、不造成伤害（只播剑气）。
   - **回合消耗（所有颜色统一）**：每次点击消耗信号球都占用 **1 回合**（无论红/蓝/黄、消 1/2/3 个）。
     `OrbButton.onClick()` 开头要求 `hero.isAlive() && hero.ready`（未就绪时点击无效，避免免费消耗）；
     红/蓝/无位移目标的黄球立即 `hero.spendAndNext(1f)`；黄球瞬身 `YellowOrbDash.use()` 返回 true 时

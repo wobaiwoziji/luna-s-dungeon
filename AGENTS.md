@@ -35,9 +35,11 @@
   点击黄球有额外世界特效 `effects.SignalSlashFx.show()`：自机周围白色剑气（`signal_slash_ring.png` 扩散环、
   `signal_slash_wave.png` 月牙斩、`signal_slash_star.png` 前方白色星爆、`signal_slash_streak.png` 残留细弧、
   纯白色/冰白火花（特效只用白色，不要用黄色）；全部在 `weaponLayer`，约 1.1 秒后消失；素材脚本 `make_yellow_slash_fx.py`）。
-  点击黄球还会调用 `effects.YellowOrbDash.use()`：瞬身到敌人身后（身后是墙/不可站立则与敌人交换位置），
-  过程中自机滑动 + 挥剑动画（`hero.sprite.attack(cell, callback)`，不造成伤害），消耗 1 回合；目标优先
-  `QuickSlotButton.lastTarget`，否则视野内最近敌人；没有可见敌人则只播特效不移动。
+  点击黄球还会调用 `effects.YellowOrbDash.use(consumed)`：向前突击穿过沿途敌人到目标身后（身后是墙/不可站立
+  则与敌人交换位置），自机滑动 + 挥剑动画（`hero.sprite.attack(cell, callback)`）；滑到位/交换完成后对沿途
+  所有可见 ENEMY 敌人各造成一次 **250%/500%/750%** 伤害（按消耗数 1/2/3：`PCT_PER_ORB=2.5f`，
+  `round(hero.damageRoll()*consumed*2.5)`，base>0 最低 1），消耗 1 回合；目标优先 `QuickSlotButton.lastTarget`，
+  否则视野内最近敌人；没有可见敌人则只播特效不移动不伤害。
   **消耗信号球占用回合**：每次点击消耗（红/蓝/黄任意、1/2/3 个）都占 1 回合；`OrbButton.onClick` 要求
   `hero.ready`，红/蓝/黄无位移时立即 `spendAndNext(1f)`，黄球瞬身由 `YellowOrbDash` 滑到位后结算
   （`YellowOrbDash.use()` 返回 boolean 表示是否接管回合）。

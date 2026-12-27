@@ -61,8 +61,9 @@ import java.util.Map;
  *   <li>黄球额外特效与位移：点击黄球后调用 {@code effects.SignalSlashFx.show()}：自机周围白色剑气
  *       （扩散白环 + 上下/斜向月牙斩 signal_slash_wave.png + 前方白色星爆 signal_slash_star.png +
  *       残留细弧剑光 signal_slash_streak.png + 白色/冰白火花，纯白不用黄），约 1.1 秒后消失（weaponLayer）；
- *       同时调用 {@code effects.YellowOrbDash.use()}：瞬身到敌人身后（身后是墙/不可站立则与敌人交换位置），
- *       过程有自机滑动动画 + 挥剑动画（不造成伤害），消耗 1 回合。</li>
+ *       同时调用 {@code effects.YellowOrbDash.use(consumed)}：向前突击到敌人身后（穿过沿途敌人；身后是墙/
+ *       不可站立则与敌人交换位置），过程有自机滑动动画 + 挥剑动画，滑到位后对沿途所有敌人造成
+ *       250%/500%/750% 伤害（按消耗数 1/2/3），消耗 1 回合。</li>
  *   <li>点击：{@link OrbButton#onClick()} -> SignalOrbs.consumeAt(index) 返回消耗数量 ->
  *       若点到蓝球则 SignalBoost.activate(hero, 数量)（蓝球强化：1/2/3 级，3 个还给二倍速）。
  *       消耗后剩余球重新右对齐紧凑排列（老的仍在右，隐藏的新球从左侧补入显示）。
@@ -464,7 +465,7 @@ public class SignalOrbBar extends Component {
                 SignalSlashFx.show();
                 // 黄球位移：瞬身到敌人身后；身后是墙则与敌人交换位置；全程滑动 + 挥剑动画（见 effects.YellowOrbDash）
                 // 启动成功时回合消耗由 YellowOrbDash 在滑到位后结算，避免这里重复扣回合
-                deferredTurn = YellowOrbDash.use();
+                deferredTurn = YellowOrbDash.use(consumed);
             }
             // 消耗信号球占用 1 回合（所有颜色都一样；红/蓝/无位移的黄球在此立即结算）
             if (!deferredTurn) {

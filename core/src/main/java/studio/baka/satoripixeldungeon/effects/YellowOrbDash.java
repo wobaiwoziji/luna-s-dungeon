@@ -11,9 +11,13 @@ import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
 import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
+import studio.baka.satoripixeldungeon.mechanics.Ballistica;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
 import studio.baka.satoripixeldungeon.ui.QuickSlotButton;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 黄色信号球的“瞬身斩”位移（用户需求：使用黄球时移动到敌人的身后；如果敌人身后是墙，则与敌人交换位置；
@@ -51,13 +55,21 @@ public class YellowOrbDash {
     private static final float SLIDE_MIN = 0.18f;
     private static final float SLIDE_MAX = 0.34f;
 
+    /** 黄球路径伤害百分比：按消球数 1/2/3 -> 250% / 500% / 750%（每次消耗为该值的 250%）。 */
+    public static final float PCT_PER_ORB = 2.5f;
+
     /**
      * 点击黄色信号球时调用：移动到敌人身后；身后不可站立则与敌人交换位置，全程带滑动 + 挥剑动画。
      *
+     * 机制（用户需求）：向前突击并穿过途径的敌人，对沿途所有目标造成按消球数的伤害
+     * 250% / 500% / 750%（基础 = hero.damageRoll()，每次消耗 = base * consumed * 2.5，四舍五入、base&gt;0 时最低 1）。
+     * 位移结束时（SwapSlide/Slide 到位后）才结算路径伤害，再 spendAndNext 扣回合。
+     *
+     * @param consumed 本次点击消耗的黄球数（1/2/3）
      * @return true = 已启动位移动画（回合消耗由动画完成后的 hero.spendAndNext(TIME_COST) 结算）；
      *         false = 没有可位移目标（或英雄未就绪）未启动动画（调用方 SignalOrbBar 负责立即消耗 1 回合）。
      */
-    public static boolean use() {
+    public static boolean use(int consumed) {
         if (Dungeon.hero == null || Dungeon.level == null) return false;
         final Hero hero = Dungeon.hero;
         if (!hero.isAlive() || !hero.ready) return false;
@@ -87,12 +99,16 @@ public class YellowOrbDash {
 
         final int heroFrom = hero.pos;
         final int enemyFrom = target.pos;
+        final int destCell = swap ? enemyFrom : behind;
+        // 沿途目标（自机→落点直线，含被穿过的敌人/主目标），伤害等滑到位/交换完成后再结算
+        final List<Char> victims = collectPathTargets(hero, heroFrom, destCell, target);
+        final int consumedOrbs = consumed;
         float dist = Dungeon.level.distance(heroFrom, enemyFrom);
         float dur = slideDuration(swap ? dist : Dungeon.level.distance(heroFrom, behind));
 
         if (swap) {
             // 敌人身后是墙/不可站立：与敌人交换位置（两者同时滑动到对方格子）
-            hero.sprite.parent.add(new SwapSlide(hero, target, heroFrom, enemyFrom, dur));
+            hero.sprite.parent.add(new SwapSlide(hero, target, heroFrom, enemyFrom, dur, victims, consumedOrbs));
         } else {
             // 正常：自机滑到敌人身后格（敌人不动）
             final int dest = behind;
@@ -102,10 +118,46 @@ public class YellowOrbDash {
                 Dungeon.observe();
                 GameScene.updateFog();
                 Camera.main.panFollow(hero.sprite, 20f);
+                damageVictims(hero, consumedOrbs, victims);
                 hero.spendAndNext(TIME_COST);
             }));
         }
         return true;
+    }
+
+    /** 收集从 from 到 to 直线路径（含 to）上的存活 ENEMY 怪物，并保证主目标一定在列表里（去重）。 */
+    private static List<Char> collectPathTargets(Hero hero, int from, int to, Mob primary) {
+        List<Char> list = new ArrayList<>();
+        Ballistica line = new Ballistica(from, to, Ballistica.WONT_STOP);
+        int endIdx = line.path.indexOf(to);
+        if (endIdx < 0) endIdx = line.path.size() - 1;
+        for (int i = 1; i <= endIdx; i++) {
+            int cell = line.path.get(i);
+            Char ch = Actor.findChar(cell);
+            if (ch != null && ch != hero && ch.alignment == Char.Alignment.ENEMY
+                    && ch.isAlive() && !list.contains(ch)) {
+                list.add(ch);
+            }
+        }
+        if (primary != null && primary.isAlive() && primary.alignment == Char.Alignment.ENEMY
+                && !list.contains(primary)) {
+            list.add(primary);
+        }
+        return list;
+    }
+
+    /** 结算黄球路径伤害：按 consumed 1/2/3 -> 250%/500%/750% * hero.damageRoll()，对每个沿途目标伤害一次。 */
+    private static void damageVictims(Hero hero, int consumed, List<Char> victims) {
+        if (hero == null || victims == null || victims.isEmpty()) return;
+        int base = hero.damageRoll();
+        if (base < 0) base = 0;
+        float pct = Math.max(1, Math.min(3, consumed)) * PCT_PER_ORB;
+        int dmg = base <= 0 ? 0 : Math.max(1, Math.round(base * pct));
+        for (Char ch : victims) {
+            if (ch != null && ch.isAlive() && ch.alignment == Char.Alignment.ENEMY) {
+                ch.damage(dmg, hero);
+            }
+        }
     }
 
     /** 优先上次目标，否则最近的敌人；复用 SignalRedSlashFx.pickTarget（含“门后的敌人也可选”）。 */
@@ -154,15 +206,18 @@ public class YellowOrbDash {
         }
     }
 
-    /** 交换滑动动画：自机与敌人同时滑到对方格子，完成后交换 pos 并结算回合。 */
+    /** 交换滑动动画：自机与敌人同时滑到对方格子，完成后交换 pos、结算路径伤害并结算回合。 */
     private static class SwapSlide extends Visual {
         private final Hero hero;
         private final Mob enemy;
         private final PointF hs, he, es, ee;
         private final float dur;
+        private final List<Char> victims;
+        private final int consumed;
         private float passed = 0f;
 
-        SwapSlide(Hero hero, Mob enemy, int heroPos, int enemyPos, float dur) {
+        SwapSlide(Hero hero, Mob enemy, int heroPos, int enemyPos, float dur,
+                  List<Char> victims, int consumed) {
             super(0, 0, 0, 0);
             this.hero = hero;
             this.enemy = enemy;
@@ -171,6 +226,8 @@ public class YellowOrbDash {
             this.es = enemy.sprite.worldToCamera(enemyPos);
             this.ee = enemy.sprite.worldToCamera(heroPos);
             this.dur = dur;
+            this.victims = victims;
+            this.consumed = consumed;
         }
 
         @Override
@@ -195,6 +252,7 @@ public class YellowOrbDash {
                 Dungeon.observe();
                 GameScene.updateFog();
                 Camera.main.panFollow(hero.sprite, 20f);
+                damageVictims(hero, consumed, victims);
                 hero.spendAndNext(TIME_COST);
             }
         }
