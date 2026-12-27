@@ -125,7 +125,7 @@
        同时给英雄挂 **6 回合**霸体 `SwordArmor`
        （`SwordArmor.DURATION=6f`，重复释放刷新回 6 回合；免疫攻击 `Hero.damage` 直接 return，
        `Hero.add` 拦截 Paralysis/Vertigo，`WandOfBlastWave.throwChar` 跳过英雄 = 免疫攻击/麻痹/眩晕/击退），
-       **类似投掷物品可选择攻击对象**：优先 `QuickSlotButton.lastTarget`，否则视野内最近可见敌人（`SignalRedSlashFx.pickTarget(hero, 99)`），发射**单个较小的白色月牙剑气**直线飞向目标格（`effects/SwordQiFx.launchAt`，素材 `signal_slash_wave.png`，缩放 0.28→0.36 约 27→35px 宽，`SPEED=380px/s`，有移动动画）；无可见敌人时朝面向方向直飞 6 格（撞墙前停，`launchForward`）；
+       **类似投掷物品可选择攻击对象，攻击范围 20 格、不能穿墙**：优先 `QuickSlotButton.lastTarget`，否则视野内最近满足条件的敌人（`SwordIntent.pickTarget`/`isValidTarget`：存活 ENEMY、heroFOV、距离 ≤ `SwordQiFx.RANGE_TILES=20`、`lineClear` 用 `Ballistica.MAGIC_BOLT` 检查投掷路径无地形/角色阻挡），发射**单个较小的白色月牙剑气**沿 `Ballistica.MAGIC_BOLT` 投掷物路径飞向目标、撞墙/遇到第一个角色即停（`effects/SwordQiFx.launchAt`，素材 `signal_slash_wave.png`，缩放 0.28→0.36 约 27→35px 宽，`SPEED=380px/s`，有移动动画）；无可见敌人时朝面向方向直飞 6 格（撞墙前停，`launchForward`）；
        **一个剑气只能攻击一个敌人**：沿路径到达第一个存活 ENEMY 时先触发受击反馈（`HeroSprite.onAttackHit(mob)`，战士为 impactCross）再结算伤害，随即命中消失（不穿透、不伤害后面的敌人）；路径上没有敌人则飞到终点消失（终点兜底判定）；**每个被消耗的剑意球各造成一次 200% 攻击伤害**；**强化状态（SignalBoost）下消除剑意球额外释放 `EXTRA_QI_COUNT=2` 段剑气**，每段按消球数 1/2/3 造成 **8%/16%/24%** 攻击伤害（`EXTRA_QI_PCT_PER_ORB=0.08f`，`round(base*consumed*0.08)`，base>0 最低 1），错峰 0.08s/0.16s 发射，每段同样只命中路径上第一个敌人并带受击反馈
        （`DMG_PCT=2.0f`，`round(hero.damageRoll()*2.0)`，base>0 最低 1；base==0 时 damage(0)）；消耗 1 回合。
   - **回合消耗（所有颜色统一）**：每次点击消耗信号球都占用 **1 回合**（无论红/蓝/黄、消 1/2/3 个）。

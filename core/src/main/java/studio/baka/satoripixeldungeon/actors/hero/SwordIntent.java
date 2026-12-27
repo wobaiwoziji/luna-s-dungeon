@@ -6,14 +6,16 @@ import com.watabou.noosa.Visual;
 import com.watabou.utils.PointF;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.Actor;
+import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.buffs.Buff;
 import studio.baka.satoripixeldungeon.actors.buffs.SignalBoost;
 import studio.baka.satoripixeldungeon.actors.buffs.SwordArmor;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
-import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
 import studio.baka.satoripixeldungeon.effects.SwordQiFx;
+import studio.baka.satoripixeldungeon.mechanics.Ballistica;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.HeroSprite;
+import studio.baka.satoripixeldungeon.ui.QuickSlotButton;
 
 /**
  * 第一角色阿尔法的核心被动“剑意状态”战斗部分（状态/球数据在 {@link SignalOrbs}，点击入口在 SignalOrbBar）。
@@ -29,9 +31,11 @@ import studio.baka.satoripixeldungeon.sprites.HeroSprite;
  *   <li>剑意状态期间（6 回合）：后续普通攻击命中获得的信号球在 {@code SignalOrbs.gainRandom}
  *       里直接变成剑意球；</li>
  *   <li>消除剑意球（点击剑意球，消耗 consumed 个：散球 1 / 二连组 2 / 三连组 3）→ {@link #attack(int)}：
- *       类似投掷物品<b>可选择攻击对象</b>：优先 {@code QuickSlotButton.lastTarget}（玩家点选的可见敌人），
- *       否则视野内最近可见敌人（{@code SignalRedSlashFx.pickTarget(hero, 99)}），发射单个<b>白色月牙剑气</b>
- *       直线飞向目标格（{@link SwordQiFx#launchAt}，素材 signal_slash_wave.png，约 27→35px 宽）；
+ *       类似投掷物品<b>可选择攻击对象</b>，**攻击范围 {@link #ATTACK_RANGE}=20 格、不能穿墙**：
+ *       优先 {@code QuickSlotButton.lastTarget}（玩家点选的可见敌人且距离 ≤ 20），否则视野内最近满足条件的敌人
+ *       （私有 {@code pickTarget(hero)}，条件见 {@code isValidTarget}/{@code lineClear}）；发射单个<b>白色月牙剑气</b>
+ *       沿 {@code Ballistica.MAGIC_BOLT} 投掷物路径飞向目标/撞墙即停（{@link SwordQiFx#launchAt}，
+ *       素材 signal_slash_wave.png，约 27→35px 宽，不能穿过墙壁打下一个房间的敌人）；
  *       没有可见敌人则朝面向方向直飞最多 {@link SwordQiFx#FORWARD_TILES}=6 格（撞墙前停止，{@link SwordQiFx#launchForward}）；
  *       经过路径上的第一个敌人时先触发<b>受击反馈</b>（{@code HeroSprite.onAttackHit(mob)}，战士为 impactCross）
  *       再结算伤害（一个剑气只打一个敌人）；</li>
@@ -60,6 +64,9 @@ public class SwordIntent {
     /** 后撤动画时长（秒），格式与 YellowOrbDash 最短滑动时长一致。 */
     public static final float BACKSTEP_TIME = 0.18f;
 
+    /** 剑气攻击范围（用户需求）：20 格（与自机切比雪夫距离 ≤ 20 的可见敌人；且不能穿墙，见 SwordQiFx.launchAt）。 */
+    public static final int ATTACK_RANGE = SwordQiFx.RANGE_TILES;
+
     /**
      * 强化状态（SignalBoost）下消除剑意球额外释放的剑气段数（用户需求 2026-12-28）：
      * 额外剑气每段按消球数造成 8%/16%/24% 攻击伤害，见 {@link #EXTRA_QI_PCT_PER_ORB}。
@@ -83,10 +90,10 @@ public class SwordIntent {
         Buff.prolong(hero, SwordArmor.class, SwordArmor.DURATION);
 
         int hits = Math.max(1, Math.min(3, consumed));
-        // 目标选择（用户需求：剑气类似投掷物品，可以选择攻击对象）：
-        // 优先玩家点选的 QuickSlotButton.lastTarget（活着、ENEMY、在 heroFOV 内、无距离上限），
-        // 否则视野内最近可见敌人；都没有则朝面向方向直飞（SwordQiFx.launchForward）。
-        Mob target = SignalRedSlashFx.pickTarget(hero, 99);
+        // 目标选择（用户需求：剑气类似投掷物品，可以选择攻击对象；攻击范围 20 格；不能穿墙打下一个房间的敌人）：
+        // 优先玩家点选的 QuickSlotButton.lastTarget（活着、ENEMY、在 heroFOV 内、距离 ≤ 20、直线无墙阻挡），
+        // 否则视野内最近满足同样条件的敌人；都没有则朝面向方向直飞（SwordQiFx.launchForward，撞墙停）。
+        Mob target = pickTarget(hero);
         // 释放剑气时播放挥剑动作：HeroSprite.attack(cell, callback) 会播攻击帧 + showWeapon 方向挥砍，
         // 结束后回 idle；走 callback 重载不触发 onAttackComplete（不额外结算普通攻击/命中特效）。
         if (hero.sprite != null) {
@@ -174,7 +181,47 @@ public class SwordIntent {
         return true;
     }
 
+    /**
+     * 剑气目标选择（类似投掷物品）：优先 QuickSlotButton.lastTarget，否则最近敌人；
+     * 条件：存活 ENEMY、在 heroFOV 内、与自机切比雪夫距离 ≤ {@link SwordQiFx#RANGE_TILES}=20、
+     * 并且投掷物路径上没有地形阻挡（{@link #lineClear}，不能穿墙打下一个房间的敌人）。
+     */
+    private static Mob pickTarget(Hero hero) {
+        Char last = QuickSlotButton.lastTarget;
+        if (last instanceof Mob && isValidTarget(hero, (Mob) last)) {
+            return (Mob) last;
+        }
+        Mob best = null;
+        int bestDist = Integer.MAX_VALUE;
+        for (Mob m : Dungeon.level.mobs) {
+            if (!isValidTarget(hero, m)) continue;
+            int d = Dungeon.level.distance(hero.pos, m.pos);
+            if (d < bestDist) {
+                bestDist = d;
+                best = m;
+            }
+        }
+        return best;
+    }
+
+    private static boolean isValidTarget(Hero hero, Mob m) {
+        if (m == null || !m.isAlive() || m.alignment != Char.Alignment.ENEMY) return false;
+        if (m.pos == hero.pos || !Dungeon.level.heroFOV[m.pos]) return false;
+        if (Dungeon.level.distance(hero.pos, m.pos) > ATTACK_RANGE) return false;
+        return lineClear(hero.pos, m.pos);
+    }
+
+    /**
+     * 类似投掷物品：用 Ballistica.MAGIC_BOLT（STOP_CHARS | STOP_TERRAIN）检查自机到目标格的投掷路径，
+     * 墙壁/不可通行地形或中途其他角色都会挡住（collisionPos != to → 不能打墙后/下一个房间的敌人）。
+     */
+    private static boolean lineClear(int from, int to) {
+        Ballistica line = new Ballistica(from, to, Ballistica.MAGIC_BOLT);
+        return line.collisionPos != null && line.collisionPos == to;
+    }
+
     /** 后撤滑动动画：sprite 从 from 格 smoothstep 滑到 to 格，结束后更新位置/视野并 spendAndNext(1f)。 */
+
     private static class BackstepSlide extends Visual {
         private final Hero hero;
         private final int dest;

@@ -22,13 +22,14 @@ import java.util.ArrayList;
  * <p>行为（类似投掷物品，可选择攻击对象）：
  * <ul>
  *   <li>目标选择由 {@code SwordIntent.attack} 决定：优先玩家点选的 {@code QuickSlotButton.lastTarget}
- *       （活着、ENEMY、在 heroFOV 内），否则视野内最近可见敌人（{@code SignalRedSlashFx.pickTarget(hero, 99)}）；
- *       没有可见敌人时朝自机面向方向前方直飞（{@link #FORWARD_TILES}=6 格）。</li>
+ *       （活着、ENEMY、在 heroFOV 内、距离 ≤ {@link #RANGE_TILES}=20、投掷路径无墙阻挡），否则视野内最近
+ *       满足条件的敌人；没有可见目标时朝自机面向方向直飞最多 {@link #FORWARD_TILES}=20 格（撞墙前停）。</li>
  *   <li>素材：白色月牙 {@code signal_slash_wave.png}（96×40，纯白 + 冰白边缘，生成脚本
  *       D:\temp\luna-art\make_yellow_slash_fx.py），一次只发射<b>一个月牙</b>；尺寸较小
  *       （{@link #SCALE_START}=0.28 → {@link #SCALE_END}=0.36，约 27→35px 宽，用户反馈第一版太大）。</li>
- *   <li>飞行：从自机中心直线飞向目标格中心（直线路径由 {@link Ballistica} 取得），速度 {@link #SPEED}=380px/s，
- *       有移动动画（月牙凸面朝飞行方向，位置随飞行线性推进）。</li>
+ *   <li>飞行：从自机中心沿 {@link Ballistica} 投掷物路径（{@code MAGIC_BOLT}：撞墙停墙前、遇第一个角色即停）
+ *       飞向目标/碰撞格中心，速度 {@link #SPEED}=380px/s，有移动动画（月牙凸面朝飞行方向，位置随飞行线性推进）；
+ *       攻击范围 {@link #RANGE_TILES}=20 格，不能穿墙打下一个房间的敌人。</li>
  *   <li>命中（用户需求：<b>一个剑气只能攻击一个敌人</b>）：沿路径到达第一个存活 ENEMY 即调用一次
  *       {@link HitListener#onHit(Mob)} 并立刻停止（命中第一个敌人后剑气消失，不再穿透/命中后面敌人），
  *       由 SwordIntent 先触发受击反馈 {@code HeroSprite.onAttackHit(mob)} 再结算伤害；没有敌人则飞到终点消失，
@@ -43,8 +44,10 @@ public class SwordQiFx {
 
     /** 月牙飞行速度（px/s）。 */
     public static final float SPEED = 380f;
-    /** 无可见目标时朝面向方向直飞的格数。 */
-    public static final int FORWARD_TILES = 6;
+    /** 剑气攻击范围（格，用户需求）：最远 20 格（自机到目标的切比雪夫距离 ≤ 20）。 */
+    public static final int RANGE_TILES = 20;
+    /** 无可见目标时朝面向方向直飞的格数（同样不超过攻击范围 20 格）。 */
+    public static final int FORWARD_TILES = RANGE_TILES;
     /** 月牙初始 / 到达缩放（tile=16px；0.28→0.36 ≈ 27→35px 宽，约 1.7~2.2 格）。 */
     public static final float SCALE_START = 0.28f;
     public static final float SCALE_END = 0.36f;
@@ -75,17 +78,31 @@ public class SwordQiFx {
         if (layer == null) return;
 
         PointF from = hero.sprite.center();
-        PointF tc = DungeonTilemap.tileCenterToWorld(targetCell);
-        float ex = tc.x;
-        float ey = tc.y - 2f;
 
-        Ballistica line = new Ballistica(hero.pos, targetCell, Ballistica.WONT_STOP);
-        int endIdx = line.path.indexOf(targetCell);
+        // 类似投掷物品：用 Ballistica.MAGIC_BOLT（STOP_CHARS | STOP_TERRAIN）沿投掷物路径前进，
+        // 撞到墙壁/不可通行格时停在墙前一格（不能穿墙去打下一个房间的敌人），遇到第一个角色（敌人/友军）即停。
+        Ballistica line = new Ballistica(hero.pos, targetCell, Ballistica.MAGIC_BOLT);
+        int endCell = line.collisionPos != null ? line.collisionPos : targetCell;
+        if (endCell == hero.pos) return;   // 紧邻即墙/被挡：没有可飞行路径
+        int endIdx = line.path.indexOf(endCell);
         if (endIdx < 0) endIdx = line.path.size() - 1;
-        ArrayList<Cell> cells = new ArrayList<>();
+        ArrayList<Integer> pathCells = new ArrayList<>();
         for (int i = 1; i <= endIdx; i++) {
             int cell = line.path.get(i);
             if (cell == hero.pos) continue;
+            // 墙格本身不飞入（collisionPos 是墙前一格；这里再兜底防止终点落在可见墙格上）
+            if (Dungeon.level.solid[cell]) break;
+            pathCells.add(cell);
+            if (pathCells.size() >= RANGE_TILES) break;
+        }
+        if (pathCells.isEmpty()) return;
+        // 若中途被墙/角色挡住，剑气飞到最后一个合法格后消失，不会命中墙后/下一个房间的敌人。
+        int lastCell = pathCells.get(pathCells.size() - 1);
+        PointF tc = DungeonTilemap.tileCenterToWorld(lastCell);
+        float ex = tc.x;
+        float ey = tc.y - 2f;
+        ArrayList<Cell> cells = new ArrayList<>();
+        for (int cell : pathCells) {
             PointF cc = DungeonTilemap.tileCenterToWorld(cell);
             cells.add(makeCell(cell, from, cc.x, cc.y, ex - from.x, ey - from.y));
         }
