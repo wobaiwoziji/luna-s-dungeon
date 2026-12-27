@@ -23,7 +23,9 @@
   猩红弧斩 `signal_red_arc.png` + 白/淡粉/猩红/暗红火花；加在 `weaponLayer`，约 1 秒后消失；
   目标选择 `SignalRedSlashFx.pickTarget(hero)`：`heroFOV` 内 **或** 门后（`visibleThroughDoor`：自机→目标直线
   `Ballistica.WONT_STOP` 上只允许 `Terrain.DOOR`、没有墙/其他 solid/不可通行格），修复门后攻击不生效；
-  黄球瞬身也复用同一 pickTarget。
+  黄球瞬身也复用同一 pickTarget。`levels/features/Door.enter` 已改为开门后总是 `Dungeon.observe()`
+  （刷新 FOV + `afterObserve` 更新 mob 可见性），修复“英雄在门后、敌人开门后敌人不显示”（信号球点击不占回合，
+  `Hero.act` 不跑时 FOV 不会自动刷新）。
   特效为纯视觉；伤害机制由 `actors/hero/RedOrbAttack.use(consumed)` 结算：按消球数 25%/50%/75% 攻击伤害
   （= `hero.damageRoll()` 的 消耗数*25%）；三消（**一次点击消耗 3 个同色红球**，点击三连组）**先**沿自机→敌人
   方向击退目标 **1 格**（`KnockSlide` Visual 0.15s 滑动 + 落位更新 pos/occupyCell，落点越界/墙/不可通行/被占
