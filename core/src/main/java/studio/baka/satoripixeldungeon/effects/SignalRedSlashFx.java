@@ -9,8 +9,6 @@ import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
-import studio.baka.satoripixeldungeon.levels.Terrain;
-import studio.baka.satoripixeldungeon.mechanics.Ballistica;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
 import studio.baka.satoripixeldungeon.tiles.DungeonTilemap;
@@ -133,9 +131,14 @@ public class SignalRedSlashFx {
     }
 
     /**
-     * 优先上次目标，否则视野内最近的敌人（alignment == ENEMY 且存活）；红球特效/伤害结算与黄球瞬身都复用。
-     * 目标可选条件：在 heroFOV 内，或虽然视线被关着的门挡住但自机→目标直线路径上除了门没有墙/其他阻挡
-     * （修复“门后攻击不生效”：关门会挡住 FOV，以前直接跳过门后的敌人）。
+     * 优先上次目标，否则视野内（heroFOV）最近的敌人（alignment == ENEMY 且存活）；
+     * 红球特效/伤害结算与黄球瞬身都复用。
+     *
+     * <p>注意：只选<b>可见</b>目标（heroFOV）——之前为了“门后突袭”改成允许打关着的门后的敌人，
+     * 但那样的敌人精灵是隐藏的：伤害照扣、伤害数字显示在隐藏精灵上，玩家只看到剑气、看不到敌人、
+     * 也看不到任何伤害数字（误以为“点击红球没伤害”）。“敌人开门”的场景已由
+     * {@code Door.enter} 开门即 {@code Dungeon.observe()} 修复：门一开视野重算、敌人立刻显示，
+     * 再点红球就能正常选中。没有可见目标时红球只播自机前方的剑气特效、不结算伤害。
      */
     public static Mob pickTarget(Hero hero) {
         Char last = QuickSlotButton.lastTarget;
@@ -155,27 +158,10 @@ public class SignalRedSlashFx {
         return best;
     }
 
-    /** 是否可作为目标：存活 ENEMY + 在视野内，或中间只隔了关着的门（直线路径上无墙/其他阻挡）。 */
+    /** 是否可作为目标：存活 ENEMY 且在 heroFOV 内（可见）；隐藏的敌人不选，避免打空气看不到伤害数字。 */
     public static boolean isTargetable(Hero hero, Mob m) {
         if (hero == null || m == null || !m.isAlive() || m.alignment != Char.Alignment.ENEMY) return false;
-        if (Dungeon.level.heroFOV[m.pos]) return true;
-        return visibleThroughDoor(hero.pos, m.pos);
-    }
-
-    /**
-     * 自机格到目标格的直线路径（Ballistica.WONT_STOP）：允许中间格是关着的门（Terrain.DOOR，它同时是
-     * LOS_BLOCKING + SOLID，会挡住 FOV 但按需求应该能攻击门后的敌人）；遇到墙/其他 solid/不可通行格则判定不可见。
-     */
-    private static boolean visibleThroughDoor(int from, int to) {
-        Ballistica line = new Ballistica(from, to, Ballistica.WONT_STOP);
-        for (int i = 1; i < line.path.size(); i++) {
-            int c = line.path.get(i);
-            if (c == to) break;
-            if (c == from) continue;
-            if (Dungeon.level.map[c] == Terrain.DOOR) continue;      // 关着的门：允许穿过
-            if (Dungeon.level.solid[c] || !Dungeon.level.passable[c]) return false;   // 墙/书柜等：挡住
-        }
-        return true;
+        return Dungeon.level.heroFOV[m.pos];
     }
 
     /** 通用延迟定时特效（与 SignalSlashFx.TimedFx 相同）：延迟后出现，ease-out 放大，后段淡出。 */

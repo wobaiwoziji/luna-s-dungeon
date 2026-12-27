@@ -22,7 +22,10 @@ import studio.baka.satoripixeldungeon.scenes.GameScene;
  *   <li>目标：与红色斩击特效同一个目标（{@link SignalRedSlashFx#pickTarget(Hero)}：优先
  *       QuickSlotButton.lastTarget，否则视野内最近 ENEMY 敌人）；没有可见敌人 → 不结算伤害（特效仍播）。</li>
  *   <li>基础伤害 = {@code hero.damageRoll()}（当前武器/徒手的一次攻击伤害骰，含力量/狂怒等常规加成）。</li>
- *   <li>伤害百分比：1 消 = 25%，2 消 = 50%，3 消 = 75%（{@code round(base * pct)}，四舍五入）。</li>
+ *   <li>伤害百分比：1 消 = 25%，2 消 = 50%，3 消 = 75%（{@code round(base * pct)}，四舍五入；
+ *       base&gt;0 时最低 1 点，避免 25% 被舍成 0 被误认为“没伤害”；base==0 时也照常调用 damage(0) 显示 “0”）。</li>
+ *   <li>目标不可见（不在 heroFOV）时不会结算伤害也不会选它：见 {@link SignalRedSlashFx#pickTarget}；
+ *       此时红球只播自机前方的剑气特效。</li>
  *   <li>三消（一次消 3 个同色红球）：<b>先击飞 1 格</b>（见下，目标此刻一定还活着，之后伤害即使致死也会被打飞
  *       出去），再结算 75% 伤害并<b>额外</b>结算一次 75% 伤害（两次独立 damage 调用，共 150%，显示两次伤害数字）。</li>
  *   <li>击飞实现（{@link #KNOCK_POWER}=1 格）：
@@ -70,17 +73,24 @@ public class RedOrbAttack {
             knockAway(hero, target);
         }
 
-        // 1/2/3 消 -> 25%/50%/75%
-        int dmg = Math.round(base * damagePercent(consumed));
-        if (dmg > 0) target.damage(dmg, hero);
+        // 1/2/3 消 -> 25%/50%/75%。四舍五入后若为 0（例如基础伤害 1 的 25%）按最低 1 点结算，
+        // 不会出现“点了红球完全没反应、连 0 都不显示”的情况；base==0 时也调用 damage(0) 让目标显示“0”。
+        int dmg = scaledDamage(base, damagePercent(consumed));
+        target.damage(dmg, hero);
 
         if (consumed >= 3) {
             // 三消额外 75% 伤害（独立一次伤害）
             if (target.isAlive()) {
-                int extra = Math.round(base * EXTRA_TRIPLE_PCT);
-                if (extra > 0) target.damage(extra, hero);
+                int extra = scaledDamage(base, EXTRA_TRIPLE_PCT);
+                target.damage(extra, hero);
             }
         }
+    }
+
+    /** 按百分比缩放伤害：base>0 时最低 1 点（避免 25% 四舍五入成 0 被当成“没伤害”）；base<=0 返回 0。 */
+    private static int scaledDamage(int base, float pct) {
+        if (base <= 0) return 0;
+        return Math.max(1, Math.round(base * pct));
     }
 
     /** 把目标沿自机->目标方向击退 KNOCK_POWER(=1) 格；落点不可站立时不移动。 */

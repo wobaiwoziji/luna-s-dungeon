@@ -82,15 +82,16 @@
 - **红/黄球效果**：
   - **红球（伤害/击飞机制）**：`actors/hero/RedOrbAttack.java`，点击红球时
     `SignalOrbBar.onClick` 在 `SignalRedSlashFx.show()` 后调用 `RedOrbAttack.use(consumed)`：
-    目标 = `SignalRedSlashFx.pickTarget(hero)`（优先 lastTarget，否则视野内/门后最近 ENEMY；无目标不结算伤害；
-    `isTargetable` = 在 `heroFOV` 内 **或** `visibleThroughDoor`：自机→目标直线 `Ballistica.WONT_STOP`
-    路径上除 `Terrain.DOOR`（关着的门，LOS_BLOCKING+SOLID 会挡 FOV）外没有墙/其他 solid/不可通行格。
-    修复“门后攻击不生效”；黄球 `YellowOrbDash.pickTarget` 也复用此函数）；另外 `levels/features/Door.enter`
-    改成开门后**总是** `Dungeon.observe()`（原来只有门格已在旧 heroFOV 内才 observe），否则英雄躲在关着的门后、
-    敌人把门打开时 FOV 不刷新、且消耗信号球不占回合（`Hero.act` 不跑），门后的敌人一直不显示
-    （`afterObserve` 负责把 heroFOV 内的 mob.sprite.visible 设为 true）。
+    目标 = `SignalRedSlashFx.pickTarget(hero)`（优先 lastTarget，否则 **heroFOV 内可见的**最近 ENEMY；
+    无可见目标时只播自机前方的剑气、不结算伤害；黄球 `YellowOrbDash.pickTarget` 也复用此函数）。
+    注意：**只选可见目标** —— 曾为“门后突袭”允许打关着的门后的敌人，但那种敌人精灵是隐藏的，伤害数字也
+    显示在隐藏精灵上，玩家只看到剑气、看不到敌人也看不到伤害数字（误以为红球没伤害），已撤销该规则；
+    “英雄在门后、敌人开门”的场景由 `levels/features/Door.enter` 修复：开门后**总是** `Dungeon.observe()`
+    （原来只有门格已在旧 heroFOV 内才 observe，而信号球点击不占回合 `Hero.act` 不跑），重算 FOV 并让
+    `afterObserve` 把 heroFOV 内的 `mob.sprite.visible` 置 true，敌人开门后立刻显示、可被红球选中。
     基础 = `hero.damageRoll()`；按消球数造成 **25% / 50% / 75%** 伤害（`round(base * consumed*0.25)`，必中，
-    直接 `target.damage(dmg, hero)`）。**三消 = 一次点击消耗 3 个同色红球（点击三连组，consumed>=3）**：
+    直接 `target.damage(dmg, hero)`；**base>0 时最低 1 点**，避免 25% 四舍五入成 0 被误认为没伤害；base==0 时
+    照常调用 damage(0) 显示 “0”）。**三消 = 一次点击消耗 3 个同色红球（点击三连组，consumed>=3）**：
     **先击飞 1 格**（`KNOCK_POWER=1`；方向 = 自机→目标 8 方向 sign 再走 1 格；落点越界/solid/不可通行/被占
     → 不飞；合法则用 `KnockSlide` Visual 0.15s smoothstep 滑动，结束才更新 `target.pos` + `occupyCell` +
     `Dungeon.observe()` + `GameScene.updateFog()`；直接自己滑+落位，不走 `WandOfBlastWave.throwChar`/Actor
