@@ -1073,6 +1073,10 @@ public class Hero extends Char {
         if (buff(TimekeepersHourglass.timeStasis.class) != null)
             return;
 
+        // 剑意·霸体（SwordArmor，6 回合）：免疫攻击（不结算任何伤害）
+        if (buff(studio.baka.satoripixeldungeon.actors.buffs.SwordArmor.class) != null)
+            return;
+
         if (!(src instanceof Hunger || src instanceof Viscosity.DeferedDamage) && damageInterrupt) {
             interrupt();
             resting = false;

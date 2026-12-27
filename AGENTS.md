@@ -61,7 +61,7 @@
   + `SignalOrbs.enterSwordState()`：现有全部球转化为剑意球（`SWORD=3`）+ 额外 2 个剑意球（上限 20）；
   剑意状态持续 **6 回合**（`actors/buffs/SwordState.java` 计时 Buff，`DURATION=6f`，到期 `detach()` 调 `SignalOrbs.exitSwordState()`：剩余剑意球还原为随机普通球、blueTripleReady 清零，需重新“蓝球三消 + 任意三消”），期间普通攻击获得的球（`gainRandom`/`gain`）也固定为剑意球；
   状态随存档保存（`sword_state`、`blue_triple_ready`）。点击剑意球 → `SwordIntent.attack(consumed)`：
-  挂 `SwordArmor` 1 回合霸体（`Hero.add` 拦截 Paralysis/Vertigo，`WandOfBlastWave.throwChar` 跳过英雄），
+  挂 **6 回合**霸体 `SwordArmor`（`DURATION=6f`，重复释放刷新回 6 回合；免疫攻击 = `Hero.damage` 直接 return；`Hero.add` 拦截 Paralysis/Vertigo，`WandOfBlastWave.throwChar` 跳过英雄），
   释放剑气（`SignalRedSlashFx.showAtCell`）攻击 5 格内最近可见敌人，每个被消耗的剑意球造成一次 **200%**
   （`DMG_PCT=2.0f`，base>0 最低 1；无目标只播自机前方特效），消耗 1 回合。入口在 `SignalOrbBar.onClick`。
 - 改完必须：重编 APK → 重启桌面实测 → `git commit` → 后台重试 push → 回复给完整路径。

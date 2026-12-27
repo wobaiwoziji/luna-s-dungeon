@@ -29,8 +29,9 @@ import studio.baka.satoripixeldungeon.scenes.GameScene;
  *       {@code SignalRedSlashFx.pickTarget(hero, 5)} 与 {@code showAtCell} 斩击特效）；
  *       每个被消耗的剑意球造成一次 {@link #DMG_PCT}=200% 伤害（{@code round(hero.damageRoll() * 2.0)}，
  *       base>0 最低 1；base==0 时 damage(0) 显示 0），共 consumed 次独立伤害；</li>
- *   <li>释放剑气期间“霸体”：{@link #attack} 给英雄挂 {@link SwordArmor} 1 回合——免疫 Paralysis / Vertigo
- *       （Hero.add 拦截）与击退（WandOfBlastWave.throwChar 跳过英雄）。</li>
+ *   <li>释放剑气期间“霸体”：{@link #attack} 给英雄挂 {@link SwordArmor} <b>6 回合</b>
+ *       （{@link SwordArmor#DURATION}=6f）——免疫攻击（Hero.damage 直接 return）、Paralysis / Vertigo
+ *       （Hero.add 拦截）与击退（WandOfBlastWave.throwChar 跳过英雄）；重复释放刷新回 6 回合。</li>
  * </ol>
  *
  * <p>【怎么改】伤害百分比改 {@link #DMG_PCT}；剑气目标范围改 {@link #ATTACK_RANGE}；
@@ -49,7 +50,7 @@ public class SwordIntent {
     public static final float BACKSTEP_TIME = 0.18f;
 
     /**
-     * 消除剑意球时调用：给英雄挂 1 回合霸体 {@link SwordArmor}，对目标释放剑气；
+     * 消除剑意球时调用：给英雄挂 6 回合霸体 {@link SwordArmor}（免疫攻击/麻痹/眩晕/击退），对目标释放剑气；
      * 每个消耗的剑意球造成一次 200% 伤害（共 consumed 次独立伤害，目标死亡后剩余次数不再结算）。
      */
     public static void attack(int consumed) {
@@ -57,8 +58,8 @@ public class SwordIntent {
         Hero hero = Dungeon.hero;
         if (!hero.isAlive()) return;
 
-        // 释放过程中霸体（免疫麻痹/眩晕/击退），持续 1 回合
-        Buff.prolong(hero, SwordArmor.class, 1f);
+        // 释放过程中霸体（免疫攻击/麻痹/眩晕/击退），持续 SwordArmor.DURATION = 6 回合
+        Buff.prolong(hero, SwordArmor.class, SwordArmor.DURATION);
 
         int hits = Math.max(1, Math.min(3, consumed));
         Mob target = SignalRedSlashFx.pickTarget(hero, ATTACK_RANGE);
