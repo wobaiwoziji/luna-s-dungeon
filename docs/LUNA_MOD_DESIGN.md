@@ -103,6 +103,19 @@
       （已加 SND_BLUE_ORB、SND_YELLOW_ORB、SND_RED_ORB）。
     - 这是新会话容易改错的地方：三种颜色都已在 `orbSfx` 映射；改某个颜色音效只改对应 mp3 和 Assets 常量。
   - 新资源 `orb_ring.png`（16×16 白环，脚本 `D:\temp\luna-art\make_orb_ring.py`）。
+- **红球额外世界特效**（`effects/SignalRedSlashFx.java`，参考录屏 屏幕录制 2026-12-27 114313.mp4 的多段拔刀斩）：
+  点击红球（散球/二连组/三连组都会）时 `SignalOrbBar.onClick` 调用 `SignalRedSlashFx.show()`，全部加在
+  `GameScene.weaponLayer`；中心 = 目标敌人格（优先 `QuickSlotButton.lastTarget`，否则视野内最近 ENEMY；
+  没有可见敌人则自机面向方向前方 20px）。纯视觉特效，当前红球不造成伤害、不移动：
+  - 多方向白色斩击光束 `signal_red_beam.png`（96×18，淡紫蓝辉光）：0°/90°/38°/-42° 四道（延迟 0~0.14s，
+    0.28~0.30s，0.40→1.05~1.15 倍）+ 延迟 0.22s 大斜斩（38°，0.38s，0.55→1.45 倍）+ 0.34s 第二道横斩；
+  - 白/紫星爆 `signal_red_burst.png`（48×48 八芒星）：中心延迟 0.12s（0.34s，0.4→1.15 倍，旋转 +30°/s），
+    第二个延迟 0.32s 稍小并反向旋转；
+  - 猩红弧斩 `signal_red_arc.png`（64×24）：5 条角度 -50/20/70/130/200°，延迟 0.10~0.42s，0.45~0.60s 内
+    放大淡出并沿角度外移；
+  - 火花：30 颗 `spark_white.png` 染色（白 25% / 淡粉 0xFFD0D8 15% / 猩红 0xFF3B4E 35% /
+    暗红 0xD0142E 15% / 深红 0x8E0A18 10%），0~0.55s 延迟，从中心向外喷。
+  - 素材脚本 `make_red_slash_fx.py`（3 张 png，预览 `prev_signal_red_*.png`）；改法同 SignalSlashFx。
 - **蓝球额外世界特效**（`effects/SignalCrackFx.java`，参考录屏 屏幕录制 2026-12-27 113856.mp4 的裂地效果）：
   点击蓝球（散球/二连组/三连组都会）时 `SignalOrbBar.onClick` 调用 `SignalCrackFx.show()`：
   - 自机周围地面裂痕：`signal_crack.png`（64×64 白色/冰蓝放射裂纹+暗描边+淡光晕，脚本
@@ -283,7 +296,9 @@
   预览 `signal_crack_preview.png`；
   `make_yellow_slash_fx.py` → `signal_slash_wave.png`（96×40）、`signal_slash_ring.png`（96×96）、
   `signal_slash_star.png`（32×32）、`signal_slash_streak.png`（64×10）（黄球点击剑气），
-  预览 `prev_signal_slash_wave/ring/star/streak.png`
+  预览 `prev_signal_slash_wave/ring/star/streak.png`；
+  `make_red_slash_fx.py` → `signal_red_beam.png`（96×18）、`signal_red_burst.png`（48×48）、
+  `signal_red_arc.png`（64×24）（红球点击斩击），预览 `prev_signal_red_beam/burst/arc.png`
 - 标题/UI：`make_title_bg_cover.py`、`make_veil_gradient.py`、`make_banner_red.py`、`make_apostrophe_dark.py`、`make_chrome_red.py`
 - 会话笔记（历史）：`D:\temp\luna-art\SESSION_NOTES.md`
 

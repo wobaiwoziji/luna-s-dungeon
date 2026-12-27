@@ -13,6 +13,7 @@ import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
 import studio.baka.satoripixeldungeon.effects.HeroTipSpark;
 import studio.baka.satoripixeldungeon.effects.SignalCrackFx;
+import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
 import studio.baka.satoripixeldungeon.effects.SignalSlashFx;
 import studio.baka.satoripixeldungeon.effects.YellowOrbDash;
 
@@ -48,6 +49,9 @@ import java.util.Map;
  *       也画点。参考图示例 [B][BBB][Y][RR][BBB] → B·BBB·Y·RR·BBB。</li>
  *   <li>贴图：signal_orbs.png（32×10：红/蓝/黄 10×10 三帧 + 白点帧在 (30,4,2,2)），
  *       生成脚本 D:\temp\luna-art\make_signal_orbs.py（白点位图在 sheet 第 4~5 行，frame 必须带 y=4）。</li>
+ *   <li>红球额外特效：点击红球（散球/二连/三连）后调用 {@code effects.SignalRedSlashFx.show()}：
+ *       在目标敌人处（无可见敌人则自机前方）爆发多方向白色斩击光束 signal_red_beam.png + 白/紫星爆
+ *       signal_red_burst.png + 猩红弧斩 signal_red_arc.png + 白/猩红/暗红火花，约 1 秒后消失（weaponLayer）。</li>
  *   <li>蓝球额外特效：点击蓝球（散球/二连/三连）后额外调用 {@code effects.SignalCrackFx.show()}：
  *       自机周围地面裂痕（signal_crack.png，shadowLayer）+ 白色粒子（weaponLayer），约 1 秒后消失。</li>
  *   <li>黄球额外特效与位移：点击黄球后调用 {@code effects.SignalSlashFx.show()}：自机周围白色剑气
@@ -439,6 +443,8 @@ public class SignalOrbBar extends Component {
             refresh();
             // 点击反馈：单球 / 成组各自的粒子 + 光环 + 音效（三色各用专用音效）
             playClickFeedback(pts, grouped, consumed, color);
+            // 红球额外特效：目标敌人处多段斩击（白色斩击光束 + 白紫星爆 + 猩红弧斩 + 火花），约 1 秒（见 effects.SignalRedSlashFx）
+            if (color == SignalOrbs.RED) SignalRedSlashFx.show();
             // 蓝球额外特效：自机周围地面裂痕 + 白色粒子，1 秒后消失（见 effects.SignalCrackFx）
             if (color == SignalOrbs.BLUE) SignalCrackFx.show();
             // 黄球额外特效：自机周围白色剑气（扩散环 + 月牙斩 + 星爆 + 残留剑光 + 火花），约 1.1 秒（见 effects.SignalSlashFx）

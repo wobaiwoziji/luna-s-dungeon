@@ -18,6 +18,10 @@
   （0.56~1.90s，`make_red_orb_sfx.py`）、蓝 `SND_BLUE_ORB=snd_blue_orb.mp3`（0.68~1.90s，`make_blue_orb_sfx.py`）、
   黄 `SND_YELLOW_ORB=snd_yellow_orb.mp3`（0.82~1.78s，`make_yellow_orb_sfx.py`）；
   新音效必须在 `SatoriPixelDungeon` 的 Sample.load 列表注册。
+  点击红球有额外世界特效 `effects.SignalRedSlashFx.show()`：在目标敌人处（无可见敌人则自机前方 20px）
+  多段斩击 —— 白色斩击光束 `signal_red_beam.png`（淡紫蓝辉光）+ 白/紫星爆 `signal_red_burst.png` +
+  猩红弧斩 `signal_red_arc.png` + 白/淡粉/猩红/暗红火花；加在 `weaponLayer`，约 1 秒后消失；
+  纯视觉不造成伤害/不移动；素材脚本 `make_red_slash_fx.py`。
   点击蓝球还有额外世界特效 `effects.SignalCrackFx.show()`：自机周围地面裂痕（`signal_crack.png` 加在
   `shadowLayer`）+ 白色粒子（`weaponLayer`），约 1 秒后消失（散球/二连/三连都触发，与 SignalBoost 独立）。
   点击黄球有额外世界特效 `effects.SignalSlashFx.show()`：自机周围白色剑气（`signal_slash_ring.png` 扩散环、
