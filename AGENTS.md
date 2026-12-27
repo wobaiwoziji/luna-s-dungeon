@@ -13,7 +13,11 @@
   之间都有白点（组|别的球、散球|散球都画，参考图 `[B][BBB][Y][RR][BBB] → B·BBB·Y·RR·BBB`）；
   点击消整组（3 或 2 个）或散球 1 个；
   蓝球 1/2/3 个触发 SignalBoost（保留）；点击反馈：单球=球周围粒子+小白环+轻音效，成组=每颗被消球粒子+
-  组中心放射粒子+大白环+较响音效（`SignalOrbBar.playClickFeedback`，光环 `orb_ring.png`）。
+  组中心放射粒子+大白环+较响音效（`SignalOrbBar.playClickFeedback`，光环 `orb_ring.png`）；
+  三色点击音效均来自用户录屏并由 `SignalOrbBar.orbSfx(color)` 映射：红 `SND_RED_ORB=snd_red_orb.mp3`
+  （0.56~1.90s，`make_red_orb_sfx.py`）、蓝 `SND_BLUE_ORB=snd_blue_orb.mp3`（0.68~1.90s，`make_blue_orb_sfx.py`）、
+  黄 `SND_YELLOW_ORB=snd_yellow_orb.mp3`（0.82~1.78s，`make_yellow_orb_sfx.py`）；
+  新音效必须在 `SatoriPixelDungeon` 的 Sample.load 列表注册。
   **不要重新设计这套系统**，只做用户要求的定点修改；改之前先读代码顶部中文注释。
 - **读注释 + 写注释是硬性要求**：每次改动前先读相关文件顶部中文注释和 `docs/LUNA_MOD_DESIGN.md` 对应章节；
   改动后同步更新受影响文件的注释（规则/数值/入口/怎么改）以及 `docs/LUNA_MOD_DESIGN.md`（行为或数值变化时），

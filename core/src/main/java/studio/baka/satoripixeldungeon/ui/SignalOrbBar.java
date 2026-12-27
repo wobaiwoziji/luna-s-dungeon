@@ -202,8 +202,15 @@ public class SignalOrbBar extends Component {
             {0xFFF2C0, 0xFFE066, 0xFFC83A, 0xD89A1A},   // 黄球
     };
 
-    /** 点击反馈入口：pts 为本次被消耗的可见球 {cx, cy, color}；grouped=是否成组点击；consumed=实际消耗个数(1/2/3)。 */
-    void playClickFeedback(List<float[]> pts, boolean grouped, int consumed) {
+    /**
+     * 点击反馈入口：pts 为本次被消耗的可见球 {cx, cy, color}；grouped=是否成组点击；
+     * consumed=实际消耗个数(1/2/3)；clickedColor=被点击球的颜色。
+     * 音效：三种颜色各有专用音效（均从用户录屏提取、单球 vol 0.85 / 成组 vol 1.0 / pitch 1.0）：
+     * 蓝球 {@code Assets.SND_BLUE_ORB}（make_blue_orb_sfx.py）、黄球 {@code Assets.SND_YELLOW_ORB}
+     * （make_yellow_orb_sfx.py）、红球 {@code Assets.SND_RED_ORB}（make_red_orb_sfx.py）。
+     * 粒子与光环对所有颜色一致。
+     */
+    void playClickFeedback(List<float[]> pts, boolean grouped, int consumed, int clickedColor) {
         if (pts.isEmpty()) return;
         float sumX = 0f, sumY = 0f;
         for (float[] p : pts) {
@@ -223,15 +230,20 @@ public class SignalOrbBar extends Component {
             }
             // 组中心向外放射的一圈亮粒子（白色为主 + 少量三色）
             spawnBurstSparks(cx, cy, 10, 34f, 84f, 0.20f, 0.34f);
-            Sample.INSTANCE.play(Assets.SND_DEWDROP, 0.9f, triple ? 1.05f : 1.2f);
-            Sample.INSTANCE.play(Assets.SND_EVOKE, 0.45f, triple ? 1.3f : 1.45f);
+            Sample.INSTANCE.play(orbSfx(clickedColor), 1.0f);
         } else {
             // 单球：球周围一圈小粒子 + 很小的白环 + 轻音效
             spawnOrbSparks(cx, cy, (int) pts.get(0)[2], 8, 20f, 56f, 0.16f, 0.28f);
             add(new RingFx(cx, cy, 0xFFFFFF, 0.18f, 0.35f, 0.85f));
-            Sample.INSTANCE.play(Assets.SND_CLICK, 0.7f, Random.Float(1.05f, 1.2f));
-            Sample.INSTANCE.play(Assets.SND_DEWDROP, 0.5f, Random.Float(1.35f, 1.5f));
+            Sample.INSTANCE.play(orbSfx(clickedColor), 0.85f);
         }
+    }
+
+    /** 颜色 -> 专用点击音效（红 SND_RED_ORB / 蓝 SND_BLUE_ORB / 黄 SND_YELLOW_ORB）。 */
+    private static String orbSfx(int color) {
+        if (color == SignalOrbs.BLUE) return Assets.SND_BLUE_ORB;
+        if (color == SignalOrbs.YELLOW) return Assets.SND_YELLOW_ORB;
+        return Assets.SND_RED_ORB;
     }
 
     /** 在一颗球周围喷 count 颗同色系粒子（每 4 颗里有 1 颗纯白）。 */
@@ -415,8 +427,8 @@ public class SignalOrbBar extends Component {
             // 红/黄球目前仅消除，无额外效果；要加效果就在这里按 color 分支
             if (color == SignalOrbs.BLUE) SignalBoost.activate(Dungeon.hero, consumed);
             refresh();
-            // 点击反馈：单球 / 成组各自的粒子 + 光环 + 音效
-            playClickFeedback(pts, grouped, consumed);
+            // 点击反馈：单球 / 成组各自的粒子 + 光环 + 音效（蓝球用专用 SND_BLUE_ORB）
+            playClickFeedback(pts, grouped, consumed, color);
         }
     }
 }

@@ -88,6 +88,20 @@
     （二连 0.24s/1.4x，三连 0.30s/1.8x）+ `SND_DEWDROP`(0.9, 三连 1.05 / 二连 1.2) +
     `SND_EVOKE`(0.45, 1.3~1.45)。
   - 粒子色板 `ORB_PALETTE`（红/蓝/黄各 4 级浅→深），`spawnOrbSparks` / `spawnBurstSparks` 控制数量/速度/寿命。
+  - **红/蓝/黄球各自专用点击音效**（`SignalOrbBar.orbSfx(color)`；单球 vol 0.85、成组 vol 1.0、pitch 1.0）：
+    - **蓝球** `Assets.SND_BLUE_ORB = "snd_blue_orb.mp3"`：用户录屏
+      `C:\Users\Administrator\Videos\屏幕录制\屏幕录制 2026-12-27 113856.mp4`（原音频 2.35s）取 0.68~1.90s；
+      脚本 `make_blue_orb_sfx.py`。
+    - **黄球** `Assets.SND_YELLOW_ORB = "snd_yellow_orb.mp3"`：用户录屏
+      `C:\Users\Administrator\Videos\屏幕录制\屏幕录制 2026-12-27 114121.mp4`（原音频 2.60s）取 0.82~1.78s；
+      脚本 `make_yellow_orb_sfx.py`。
+    - **红球** `Assets.SND_RED_ORB = "snd_red_orb.mp3"`：用户录屏
+      `C:\Users\Administrator\Videos\屏幕录制 2026-12-27 114313.mp4`（原音频 2.30s）取 0.56~1.90s；
+      脚本 `make_red_orb_sfx.py`。
+    - 三个片段都峰值归一到 0.9、20ms 淡入 / 80ms 淡出、44.1k 立体声 192k mp3。
+      新音效需在 `SatoriPixelDungeon` 的 `Sample.INSTANCE.load(...)` 列表里注册
+      （已加 SND_BLUE_ORB、SND_YELLOW_ORB、SND_RED_ORB）。
+    - 这是新会话容易改错的地方：三种颜色都已在 `orbSfx` 映射；改某个颜色音效只改对应 mp3 和 Assets 常量。
   - 新资源 `orb_ring.png`（16×16 白环，脚本 `D:\temp\luna-art\make_orb_ring.py`）。
 - **UI**：`SignalOrbBar.HEIGHT=18`，放在 `GameScene` 工具栏正上方（`y = toolbar.top() - HEIGHT`，
   仅 WARRIOR 存活时显示）；`GameScene.layoutTags()` 在 `SignalOrbBar.isActiveHero()` 时把日志/标签
@@ -222,7 +236,10 @@
 - 拉弥亚/枪远程：`make_thrust_fx.py` → `thrust_streak.png`、`thrust_impact.png`
 - 露娜：`make_ring_hit.py` → `impact_ring.png`，预览 `impact_ring_preview.png`；`make_ring_strip.py` → `ring_huntress.png`
 - 武器/枪/矛：`make_mage_weapons*.py`、`make_gun_sprite*.py`、`make_spear_*.py`、`make_weapons.py`
-- 信号球点击反馈：`make_orb_ring.py` → `orb_ring.png`（16×16 白环），预览 `orb_ring_preview.png`
+- 信号球点击反馈：`make_orb_ring.py` → `orb_ring.png`（16×16 白环），预览 `orb_ring_preview.png`；
+  `make_blue_orb_sfx.py` → `android/src/main/assets/snd_blue_orb.mp3`（蓝球点击音效，来自用户录屏）；
+  `make_yellow_orb_sfx.py` → `android/src/main/assets/snd_yellow_orb.mp3`（黄球点击音效，来自用户录屏）；
+  `make_red_orb_sfx.py` → `android/src/main/assets/snd_red_orb.mp3`（红球点击音效，来自用户录屏）
 - 标题/UI：`make_title_bg_cover.py`、`make_veil_gradient.py`、`make_banner_red.py`、`make_apostrophe_dark.py`、`make_chrome_red.py`
 - 会话笔记（历史）：`D:\temp\luna-art\SESSION_NOTES.md`
 

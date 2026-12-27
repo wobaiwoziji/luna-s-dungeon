@@ -120,6 +120,9 @@ public class SatoriPixelDungeon extends Game {
 				Assets.SND_HIT,
 				Assets.SND_MISS,
 				Assets.SND_PHONE,
+				Assets.SND_BLUE_ORB,
+				Assets.SND_YELLOW_ORB,
+				Assets.SND_RED_ORB,
 
 				Assets.SND_DESCEND,
 				Assets.SND_EAT,

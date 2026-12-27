@@ -189,4 +189,13 @@ public class Assets {
 	public static final String SND_DEGRADE  = "snd_degrade.mp3";
 	public static final String SND_MIMIC    = "snd_mimic.mp3";
 	public static final String SND_PHONE	= "snd_phone.ogg";
+	// 阿尔法蓝色信号球点击音效：从用户录屏（屏幕录制 2026-12-27 113856.mp4）截取的 0.68~1.90s 片段，
+	// 脚本 D:\temp\luna-art\make_blue_orb_sfx.py；只在 SignalOrbBar 点击蓝球时播放
+	public static final String SND_BLUE_ORB	= "snd_blue_orb.mp3";
+	// 阿尔法黄色信号球点击音效：从用户录屏（屏幕录制 2026-12-27 114121.mp4）截取的 0.82~1.78s 片段，
+	// 脚本 D:\temp\luna-art\make_yellow_orb_sfx.py；只在 SignalOrbBar 点击黄球时播放
+	public static final String SND_YELLOW_ORB	= "snd_yellow_orb.mp3";
+	// 阿尔法红色信号球点击音效：从用户录屏（屏幕录制 2026-12-27 114313.mp4）截取的 0.56~1.90s 片段，
+	// 脚本 D:\temp\luna-art\make_red_orb_sfx.py；只在 SignalOrbBar 点击红球时播放
+	public static final String SND_RED_ORB	= "snd_red_orb.mp3";
 }
