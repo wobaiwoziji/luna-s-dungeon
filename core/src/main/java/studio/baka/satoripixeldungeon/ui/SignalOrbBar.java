@@ -34,8 +34,9 @@ import java.util.Map;
  *   <li>分隔白点：按 SignalOrbs.groups() 的组号 —— 分组看<b>相邻连续的同色球</b>、<b>从右往左</b>判定：
  *       连续同色每 3 个成一组（从段的右端起取），剩下的左边 2 个相邻同色球为二连组，剩 1 个散球；
  *       不相邻的同色球不算一组。相邻两球若“不同组且至少一个成组”就在两格之间的 2px 空位画 2×2
- *       白点（{@link #needsDot}）：同组内无白点，组的左/右边界若有下一颗非同组球/另一组则有白点；
- *       散球与散球之间没有白点。</li>
+ *       白点（{@link #needsDot}）：同组（三连组/二连组）内部无白点；其余相邻球之间都有白点——
+ *       组的左/右边界有下一颗球（无论散球还是另一组）就画点，两个相邻散球（各自算独立单位）之间
+ *       也画点。参考图示例 [B][BBB][Y][RR][BBB] → B·BBB·Y·RR·BBB。</li>
  *   <li>贴图：signal_orbs.png（32×10：红/蓝/黄 10×10 三帧 + 白点帧在 (30,4,2,2)），
  *       生成脚本 D:\temp\luna-art\make_signal_orbs.py（白点位图在 sheet 第 4~5 行，frame 必须带 y=4）。</li>
  *   <li>点击：{@link OrbButton#onClick()} -> SignalOrbs.consumeAt(index) 返回消耗数量 ->
@@ -172,8 +173,11 @@ public class SignalOrbBar extends Component {
     }
 
     private static boolean needsDot(int[] group, int a, int b) {
-        // a white dot separates a group from any other orb / another group
-        return group[a] != group[b] && (group[a] != -1 || group[b] != -1);
+        // 参考图规则：只有同一组（三连组/二连组）内部没有白点；其余相邻球之间都画白点：
+        //  - 组 | 别的球（散球或另一组）→ 白点
+        //  - 散球 | 散球（未成组的单球，各自算独立单位）→ 白点
+        // 例：[B][BBB][Y][RR][BBB] → B·BBB·Y·RR·BBB（组内无点，边界有点）
+        return !(group[a] != -1 && group[a] == group[b]);
     }
 
     private class OrbButton extends Button {
