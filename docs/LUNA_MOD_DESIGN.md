@@ -114,6 +114,21 @@
   - 与 `SignalBoost` 独立：点蓝球即触发，不要求强化状态；散球/成组点击都触发一次。
   - 改法：时长改 `SignalCrackFx.DURATION`；贴图改 `make_signal_crack.py`；粒子看 `spawnSpark` 与 `0.05f`；
     图层改 `show()` 里的 shadowLayer/weaponLayer。
+- **黄球额外世界特效**（`effects/SignalSlashFx.java`，参考录屏 屏幕录制 2026-12-27 114121.mp4 的白色剑气）：
+  点击黄球（散球/二连组/三连组都会）时 `SignalOrbBar.onClick` 调用 `SignalSlashFx.show()`，全部加在
+  `GameScene.weaponLayer`（世界坐标，角色/墙之上）：
+  - 扩散白环 `signal_slash_ring.png`（96×96）：0.55s 内 0.25→1.25 倍，后段淡出；
+  - 月牙剑气 `signal_slash_wave.png`（96×40）：主月牙 0.42s 0.55→1.55 倍向自机面向方向扫出（vx=±10），
+    反向第二道延迟 0.10s（旋转 180°），第三道斜月牙延迟 0.18s（±28°）；
+  - 黄白星爆 `signal_slash_star.png`（32×32）：延迟 0.20s 出现在自机前方（facing 方向 22px），
+    0.50s 0.45→1.55 倍，旋转 -40°/s；
+  - 残留细弧剑光 `signal_slash_streak.png`（64×10）：4 条角度 -32/8/52/128°、延迟 0.10~0.34s、
+    0.85s 内放大淡出并沿角度方向外移；
+  - 火花：26 颗 `spark_white.png` 染色（白 55% / 暖黄 0xFFE9A0 30% / 橙红 0xFF8A40 15%），
+    0~0.45s 随机延迟，从中心向外喷（vx 偏向 facing 方向 10px/s）。
+  - 素材脚本 `make_yellow_slash_fx.py`（生成 4 张 png，预览 `prev_signal_slash_*.png`）；
+    改法：时长/大小改 `TimedFx` 构造参数（delay/dur/s0/s1/rotDeg/fadeStart）与 `SignalSlashFx.DURATION`；
+    粒子数量/颜色看 show() 末尾循环。
 - **UI**：`SignalOrbBar.HEIGHT=18`，放在 `GameScene` 工具栏正上方（`y = toolbar.top() - HEIGHT`，
   仅 WARRIOR 存活时显示）；`GameScene.layoutTags()` 在 `SignalOrbBar.isActiveHero()` 时把日志/标签
   上移同样高度。球 10×10（`ORB=10`），格距 `SLOT=12`（球间 2px 空位正好放 2×2 白点），右边距
@@ -252,7 +267,10 @@
   `make_yellow_orb_sfx.py` → `android/src/main/assets/snd_yellow_orb.mp3`（黄球点击音效，来自用户录屏）；
   `make_red_orb_sfx.py` → `android/src/main/assets/snd_red_orb.mp3`（红球点击音效，来自用户录屏）；
   `make_signal_crack.py` → `android/src/main/assets/signal_crack.png`（蓝球点击地面裂痕，64×64），
-  预览 `signal_crack_preview.png`
+  预览 `signal_crack_preview.png`；
+  `make_yellow_slash_fx.py` → `signal_slash_wave.png`（96×40）、`signal_slash_ring.png`（96×96）、
+  `signal_slash_star.png`（32×32）、`signal_slash_streak.png`（64×10）（黄球点击剑气），
+  预览 `prev_signal_slash_wave/ring/star/streak.png`
 - 标题/UI：`make_title_bg_cover.py`、`make_veil_gradient.py`、`make_banner_red.py`、`make_apostrophe_dark.py`、`make_chrome_red.py`
 - 会话笔记（历史）：`D:\temp\luna-art\SESSION_NOTES.md`
 
