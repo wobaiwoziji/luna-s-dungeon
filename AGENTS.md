@@ -18,18 +18,18 @@
   （0.56~1.90s，`make_red_orb_sfx.py`）、蓝 `SND_BLUE_ORB=snd_blue_orb.mp3`（0.68~1.90s，`make_blue_orb_sfx.py`）、
   黄 `SND_YELLOW_ORB=snd_yellow_orb.mp3`（0.82~1.78s，`make_yellow_orb_sfx.py`）；
   新音效必须在 `SatoriPixelDungeon` 的 Sample.load 列表注册。
-  点击红球有额外世界特效 `effects.SignalRedSlashFx.show()`：在目标敌人处（无可见敌人则自机前方 20px）
-  多段斩击 —— 白色斩击光束 `signal_red_beam.png`（淡紫蓝辉光）+ 白/紫星爆 `signal_red_burst.png` +
-  猩红弧斩 `signal_red_arc.png` + 白/淡粉/猩红/暗红火花；加在 `weaponLayer`，约 1 秒后消失；
-  目标选择 `SignalRedSlashFx.pickTarget(hero)`：只选 **heroFOV 内可见**的存活 ENEMY（优先 lastTarget，否则最近）；
-  黄球瞬身也复用同一 pickTarget。**不要**再允许打不可见的门后敌人（那样伤害数字显示在隐藏精灵上，玩家会以为
-  没伤害）。`levels/features/Door.enter` 已改为开门后总是 `Dungeon.observe()`（刷新 FOV + `afterObserve` 更新
-  mob 可见性），修复“英雄在门后、敌人开门后敌人不显示”（信号球点击不占回合，`Hero.act` 不跑时 FOV 不自动刷新）。
-  特效为纯视觉；伤害机制由 `actors/hero/RedOrbAttack.use(consumed)` 结算：按消球数 25%/50%/75% 攻击伤害
-  （= `hero.damageRoll()` 的 消耗数*25%；base>0 时最低 1 点，避免 25% 舍成 0；base==0 也调 damage(0) 显示“0”）；
-  三消（**一次点击消耗 3 个同色红球**，点击三连组）**先**沿自机→敌人
-  方向击退目标 **1 格**（`KnockSlide` Visual 0.15s 滑动 + 落位更新 pos/occupyCell，落点越界/墙/不可通行/被占
-  则不飞；不走 WandOfBlastWave/Pushing），**再**结算 75% + 额外 75%（两次独立伤害）；素材脚本 `make_red_slash_fx.py`。
+  红球攻击范围 = **以自机为中心的 3 格（不含自机）**（`SignalRedSlashFx.ATTACK_RANGE=3`）：
+  `SignalRedSlashFx.targetsInRange(hero)` = 所有存活、heroFOV 可见、`Dungeon.level.distance <= 3` 的 ENEMY；
+  每个目标各结算一份伤害，`SignalRedSlashFx.show()` 在每个目标处各播一份斩击特效（无目标则播自机前方）。
+  **不要**允许打不可见敌人（伤害数字会显示在隐藏精灵上，玩家以为没伤害）；`levels/features/Door.enter` 已改为
+  开门后总是 `Dungeon.observe()`，修复“英雄在门后、敌人开门后敌人不显示”。
+  特效：白色斩击光束 `signal_red_beam.png`（淡紫蓝辉光）+ 白/紫星爆 `signal_red_burst.png` + 猩红弧斩
+  `signal_red_arc.png` + 白/淡粉/猩红/暗红火花；`weaponLayer`，约 1 秒后消失；素材脚本 `make_red_slash_fx.py`。
+  伤害由 `actors/hero/RedOrbAttack.use(consumed)` 对每个目标结算：按消球数 25%/50%/75% 攻击伤害
+  （= `hero.damageRoll()` 的 消耗数*25%；base>0 时最低 1 点，base==0 也调 damage(0) 显示“0”）；
+  三消（**一次点击消耗 3 个同色红球**，点击三连组）对每个目标**先**沿自机→敌人方向击退 **1 格**
+  （`KnockSlide` Visual 0.15s 滑动 + 落位更新 pos/occupyCell，落点越界/墙/不可通行/被占则不飞），**再**结算
+  75% + 额外 75%（两次独立伤害）。
   点击蓝球还有额外世界特效 `effects.SignalCrackFx.show()`：自机周围地面裂痕（`signal_crack.png` 加在
   `shadowLayer`）+ 白色粒子（`weaponLayer`），约 1 秒后消失（散球/二连/三连都触发，与 SignalBoost 独立）。
   点击黄球有额外世界特效 `effects.SignalSlashFx.show()`：自机周围白色剑气（`signal_slash_ring.png` 扩散环、
@@ -38,8 +38,10 @@
   点击黄球还会调用 `effects.YellowOrbDash.use(consumed)`：向前突击穿过沿途敌人到目标身后（身后是墙/不可站立
   则与敌人交换位置），自机滑动 + 挥剑动画（`hero.sprite.attack(cell, callback)`）；滑到位/交换完成后对沿途
   所有可见 ENEMY 敌人各造成一次 **83.33%/166.67%/250%** 伤害（按消耗数 1/2/3；原 250/500/750 的三分之一：
-  `PCT_PER_ORB=2.5f/3f`，`round(hero.damageRoll()*consumed*(2.5/3))`，base>0 最低 1），消耗 1 回合；目标优先 `QuickSlotButton.lastTarget`，
-  否则视野内最近敌人；没有可见敌人则只播特效不移动不伤害。
+  `PCT_PER_ORB=2.5f/3f`，`round(hero.damageRoll()*consumed*(2.5/3))`，base>0 最低 1），消耗 1 回合；
+  黄球攻击范围 = **5 格**（`YellowOrbDash.ATTACK_RANGE=5`）：目标 = `SignalRedSlashFx.pickTarget(hero, 5)`
+  （优先 `QuickSlotButton.lastTarget`，否则视野内最近且距离 ≤ 5 的 ENEMY）；5 格内没有可见敌人则只播特效
+  不移动不伤害。
   **消耗信号球占用回合**：每次点击消耗（红/蓝/黄任意、1/2/3 个）都占 1 回合；`OrbButton.onClick` 要求
   `hero.ready`；红/蓝/黄无位移时先 `hero.busy()` + `TURN_SETTLE_DELAY=0.18s` 硬直（`SignalOrbBar.TurnDelay`
   Visual 加在 weaponLayer），到点再 `hero.spendAndNext(1f)`；黄球瞬身由 `YellowOrbDash.use()` 返回 boolean

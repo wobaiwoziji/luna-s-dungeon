@@ -82,8 +82,11 @@
 - **红/黄球效果**：
   - **红球（伤害/击飞机制）**：`actors/hero/RedOrbAttack.java`，点击红球时
     `SignalOrbBar.onClick` 在 `SignalRedSlashFx.show()` 后调用 `RedOrbAttack.use(consumed)`：
-    目标 = `SignalRedSlashFx.pickTarget(hero)`（优先 lastTarget，否则 **heroFOV 内可见的**最近 ENEMY；
-    无可见目标时只播自机前方的剑气、不结算伤害；黄球 `YellowOrbDash.pickTarget` 也复用此函数）。
+    **攻击范围 = 以自机为中心的 3 格（不含自机所在格）**（`SignalRedSlashFx.ATTACK_RANGE=3`）：
+    目标 = `SignalRedSlashFx.targetsInRange(hero)` —— 所有存活、在 **heroFOV 内可见**、与自机切比雪夫
+    `Dungeon.level.distance <= 3` 的 ENEMY 敌人都会各结算一份伤害（三消各自击飞 1 格）；范围内无可见敌人时
+    只播自机前方的剑气、不结算伤害。`SignalRedSlashFx.show()` 在每个目标处各播一份斩击特效。
+    （`SignalRedSlashFx.pickTarget(hero, maxDist)` 现在只给黄球 `YellowOrbDash` 单选目标用，带 5 格限制。）
     注意：**只选可见目标** —— 曾为“门后突袭”允许打关着的门后的敌人，但那种敌人精灵是隐藏的，伤害数字也
     显示在隐藏精灵上，玩家只看到剑气、看不到敌人也看不到伤害数字（误以为红球没伤害），已撤销该规则；
     “英雄在门后、敌人开门”的场景由 `levels/features/Door.enter` 修复：开门后**总是** `Dungeon.observe()`
@@ -98,7 +101,9 @@
     延迟调度，避免 UI 点击回调里击退不生效），**再**结算 75% + 额外一次 75% 伤害（两次独立 damage，共 150%）。
     先击飞再伤害是为了防止目标被两段伤害直接打死而看不到击飞。红球不移动。
   - **黄球（向前突击 + 沿途伤害）**：剑气特效 `SignalSlashFx` + 位移 `YellowOrbDash.use(consumed)`：
-    目标 = `SignalRedSlashFx.pickTarget(hero)`（可见敌人）；自机沿直线突击穿过沿途敌人到目标身后
+    **攻击范围 = 5 格**（`YellowOrbDash.ATTACK_RANGE=5`）：目标 = `SignalRedSlashFx.pickTarget(hero, 5)`
+    （优先 lastTarget，否则视野内最近的可见 ENEMY 且距离必须 ≤ 5 格）；5 格内没有可见敌人 → 不位移不伤害。
+    自机沿直线突击穿过沿途敌人到目标身后
     （身后是墙/不可站立则与目标交换位置），滑到位/交换完成后对**沿途所有 ENEMY 敌人**（自机→落点直线
     `Ballistica.WONT_STOP` 到落点为止的格，去重，并保证主目标在内；落点为敌人原格时也在路径内）各造成一次伤害：
     **83.33% / 166.67% / 250%**（按消球数 consumed 1/2/3；原 250/500/750 的三分之一，`PCT_PER_ORB = 2.5f / 3f`，

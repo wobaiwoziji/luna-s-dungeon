@@ -14,6 +14,8 @@ import studio.baka.satoripixeldungeon.sprites.CharSprite;
 import studio.baka.satoripixeldungeon.tiles.DungeonTilemap;
 import studio.baka.satoripixeldungeon.ui.QuickSlotButton;
 
+import java.util.ArrayList;
+
 /**
  * 红色信号球点击攻击特效（参考用户录屏 屏幕录制 2026-12-27 114313.mp4 的拔刀斩/剑气）：
  * 点击红球时在目标敌人处（没有可见敌人则在自机前方）爆发多段斩击 ——
@@ -34,16 +36,36 @@ import studio.baka.satoripixeldungeon.ui.QuickSlotButton;
  *       暗红 0xD0142E 15% / 深红 0x8E0A18 10%），0~0.55s 延迟，从中心向外喷。</li>
  * </ul>
  *
- * <p>目标选择与 YellowOrbDash 相同：优先 {@code QuickSlotButton.lastTarget}（活着、ENEMY、在 heroFOV 内），
- * 否则视野内最近 ENEMY 敌人；都没有则以自机面向方向前方 20px 为中心。全部加在 {@code GameScene.weaponLayer}
- * （世界坐标，角色/墙之上）。改法同 SignalSlashFx：时长/大小改 TimedFx 参数，形状改素材脚本。
+ * <p>攻击范围（用户需求）：<b>以自机为中心的 3 格（不含自机所在格）</b>——{@link #ATTACK_RANGE}=3，
+ * 所有存活、可见（heroFOV）、与自机切比雪夫距离 &lt;= 3 的 ENEMY 敌人都算目标（{@link #targetsInRange}）。
+ * {@link #show()} 在每个目标敌人处各爆发一份斩击特效；范围内没有敌人时则以自机面向方向前方 20px 为中心
+ * 播一份。全部加在 {@code GameScene.weaponLayer}（世界坐标，角色/墙之上）；伤害/击飞见 {@code RedOrbAttack}。
+ * 改法同 SignalSlashFx：时长/大小改 TimedFx 参数，形状改素材脚本；
+ * {@link #pickTarget}（带 maxDist）仍供黄球瞬身选目标用（黄球范围 5 格，见 YellowOrbDash.ATTACK_RANGE）。
  */
 public class SignalRedSlashFx {
 
     /** 整体特效参考时长（秒）；最后一条红弧约 0.42+0.60=1.02s 结束。 */
     public static final float DURATION = 1.05f;
 
-    /** 点击红色信号球时调用：在目标敌人处爆发斩击特效。 */
+    /** 红球攻击范围：以自机为中心的 3 格（不含自机）：与自机切比雪夫 distance ≤ 3。 */
+    public static final int ATTACK_RANGE = 3;
+
+    /** 范围内全部可命中目标：存活 ENEMY、在 heroFOV 内且与自机距离 ≤ ATTACK_RANGE（不含自机）。 */
+    public static ArrayList<Mob> targetsInRange(Hero hero) {
+        ArrayList<Mob> list = new ArrayList<>();
+        if (hero == null || Dungeon.level == null) return list;
+        for (Mob m : Dungeon.level.mobs) {
+            if (m == null || !m.isAlive() || m.alignment != Char.Alignment.ENEMY) continue;
+            if (m.pos == hero.pos) continue;
+            if (Dungeon.level.distance(hero.pos, m.pos) > ATTACK_RANGE) continue;
+            if (!Dungeon.level.heroFOV[m.pos]) continue;   // 只打可见敌人（避免伤害数字显示在隐藏精灵上看不到）
+            list.add(m);
+        }
+        return list;
+    }
+
+    /** 点击红色信号球时调用：在以自机为中心 3 格内的每个目标敌人处爆发斩击特效；无目标则播在自机前方。 */
     public static void show() {
         if (Dungeon.hero == null || Dungeon.level == null) return;
         Hero hero = Dungeon.hero;
@@ -53,19 +75,21 @@ public class SignalRedSlashFx {
         Group layer = GameScene.weaponLayer != null ? GameScene.weaponLayer : hs.parent;
         if (layer == null) return;
 
-        float tx, ty;
-        Mob target = pickTarget(hero);
-        if (target != null) {
-            PointF tc = DungeonTilemap.tileCenterToWorld(target.pos);
-            tx = tc.x;
-            ty = tc.y - 3f;
+        ArrayList<Mob> targets = targetsInRange(hero);
+        if (!targets.isEmpty()) {
+            for (Mob m : targets) {
+                PointF tc = DungeonTilemap.tileCenterToWorld(m.pos);
+                spawnAt(layer, tc.x, tc.y - 3f);
+            }
         } else {
             PointF c = hs.center();
             boolean left = hs.facingLeft();
-            tx = c.x + (left ? -20f : 20f);
-            ty = c.y - 2f;
+            spawnAt(layer, c.x + (left ? -20f : 20f), c.y - 2f);
         }
+    }
 
+    /** 在 (tx,ty) 处生成一份完整的红球斩击特效（6 光束 + 2 星爆 + 5 猩红弧斩 + 30 火花）。 */
+    private static void spawnAt(Group layer, float tx, float ty) {
         // 1) 多方向白色斩击光束（淡紫蓝辉光）
         float[][] beams = {
                 // angle, delay, dur, scale0, scale1, fadeStart
@@ -131,18 +155,18 @@ public class SignalRedSlashFx {
     }
 
     /**
-     * 优先上次目标，否则视野内（heroFOV）最近的敌人（alignment == ENEMY 且存活）；
-     * 红球特效/伤害结算与黄球瞬身都复用。
+     * 单选目标（供黄球 {@code YellowOrbDash} 用，带最大距离 maxDist）：优先上次目标，否则视野内
+     * （heroFOV）最近且距离 ≤ maxDist 的存活 ENEMY 敌人。
      *
      * <p>注意：只选<b>可见</b>目标（heroFOV）——之前为了“门后突袭”改成允许打关着的门后的敌人，
      * 但那样的敌人精灵是隐藏的：伤害照扣、伤害数字显示在隐藏精灵上，玩家只看到剑气、看不到敌人、
      * 也看不到任何伤害数字（误以为“点击红球没伤害”）。“敌人开门”的场景已由
-     * {@code Door.enter} 开门即 {@code Dungeon.observe()} 修复：门一开视野重算、敌人立刻显示，
-     * 再点红球就能正常选中。没有可见目标时红球只播自机前方的剑气特效、不结算伤害。
+     * {@code Door.enter} 开门即 {@code Dungeon.observe()} 修复：门一开视野重算、敌人立刻显示。
      */
-    public static Mob pickTarget(Hero hero) {
+    public static Mob pickTarget(Hero hero, int maxDist) {
         Char last = QuickSlotButton.lastTarget;
-        if (last instanceof Mob && isTargetable(hero, (Mob) last)) {
+        if (last instanceof Mob && isTargetable(hero, (Mob) last)
+                && Dungeon.level.distance(hero.pos, last.pos) <= maxDist) {
             return (Mob) last;
         }
         Mob best = null;
@@ -150,7 +174,7 @@ public class SignalRedSlashFx {
         for (Mob m : Dungeon.level.mobs) {
             if (!isTargetable(hero, m)) continue;
             int d = Dungeon.level.distance(hero.pos, m.pos);
-            if (d < bestDist) {
+            if (d <= maxDist && d < bestDist) {
                 bestDist = d;
                 best = m;
             }

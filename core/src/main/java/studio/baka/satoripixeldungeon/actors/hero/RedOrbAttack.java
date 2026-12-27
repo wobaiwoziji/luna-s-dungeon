@@ -10,6 +10,8 @@ import studio.baka.satoripixeldungeon.actors.mobs.Mob;
 import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 
+import java.util.ArrayList;
+
 /**
  * 红色信号球的伤害机制（用户需求：按消球数造成 25%/50%/75% 攻击伤害；三消时额外造成 75% 伤害，并将目标击飞）。
  *
@@ -19,13 +21,15 @@ import studio.baka.satoripixeldungeon.scenes.GameScene;
  *
  * <p>规则：
  * <ul>
- *   <li>目标：与红色斩击特效同一个目标（{@link SignalRedSlashFx#pickTarget(Hero)}：优先
- *       QuickSlotButton.lastTarget，否则视野内最近 ENEMY 敌人）；没有可见敌人 → 不结算伤害（特效仍播）。</li>
+ *   <li>攻击范围（用户需求）：<b>以自机为中心的 3 格（不含自机所在格）</b> = {@link SignalRedSlashFx#ATTACK_RANGE}；
+ *       范围内所有存活、可见（heroFOV）、与自机切比雪夫距离 ≤ 3 的 ENEMY 敌人都是目标
+ *       （{@link SignalRedSlashFx#targetsInRange(Hero)}）；每个目标各结算一份伤害（三消各自击飞 1 格）。
+ *       范围内没有可见敌人 → 不结算伤害（特效仍播在自机前方）。</li>
  *   <li>基础伤害 = {@code hero.damageRoll()}（当前武器/徒手的一次攻击伤害骰，含力量/狂怒等常规加成）。</li>
  *   <li>伤害百分比：1 消 = 25%，2 消 = 50%，3 消 = 75%（{@code round(base * pct)}，四舍五入；
  *       base&gt;0 时最低 1 点，避免 25% 被舍成 0 被误认为“没伤害”；base==0 时也照常调用 damage(0) 显示 “0”）。</li>
- *   <li>目标不可见（不在 heroFOV）时不会结算伤害也不会选它：见 {@link SignalRedSlashFx#pickTarget}；
- *       此时红球只播自机前方的剑气特效。</li>
+ *   <li>目标不可见（不在 heroFOV）或在 3 格范围外时不会结算伤害也不会选它：见
+ *       {@link SignalRedSlashFx#targetsInRange}；此时红球只播剑气特效。</li>
  *   <li>三消（一次消 3 个同色红球）：<b>先击飞 1 格</b>（见下，目标此刻一定还活着，之后伤害即使致死也会被打飞
  *       出去），再结算 75% 伤害并<b>额外</b>结算一次 75% 伤害（两次独立 damage 调用，共 150%，显示两次伤害数字）。</li>
  *   <li>击飞实现（{@link #KNOCK_POWER}=1 格）：
@@ -56,32 +60,35 @@ public class RedOrbAttack {
         return Math.max(1, Math.min(3, consumed)) * PCT_PER_ORB;
     }
 
-    /** 点击红球时调用：按消耗红球数结算伤害；三消先击飞 1 格，再 75% + 额外 75% 伤害。 */
+    /**
+     * 点击红球时调用：对以自机为中心 3 格内（不含自机）所有可见 ENEMY 敌人结算伤害；
+     * 每个目标按消耗红球数 25%/50%/75%；三消对每个目标先击飞 1 格，再 75% + 额外 75% 伤害。
+     */
     public static void use(int consumed) {
         if (Dungeon.hero == null || Dungeon.level == null) return;
         Hero hero = Dungeon.hero;
         if (!hero.isAlive()) return;
 
-        Mob target = SignalRedSlashFx.pickTarget(hero);
-        if (target == null) return;
+        ArrayList<Mob> targets = SignalRedSlashFx.targetsInRange(hero);
+        if (targets.isEmpty()) return;
 
         int base = hero.damageRoll();
         if (base < 0) base = 0;
 
-        // 三消：先击飞 1 格（此刻目标必然还活着；之后伤害即使把它打死也照常结算）
-        if (consumed >= 3 && target.isAlive()) {
-            knockAway(hero, target);
-        }
-
         // 1/2/3 消 -> 25%/50%/75%。四舍五入后若为 0（例如基础伤害 1 的 25%）按最低 1 点结算，
         // 不会出现“点了红球完全没反应、连 0 都不显示”的情况；base==0 时也调用 damage(0) 让目标显示“0”。
         int dmg = scaledDamage(base, damagePercent(consumed));
-        target.damage(dmg, hero);
+        int extra = consumed >= 3 ? scaledDamage(base, EXTRA_TRIPLE_PCT) : 0;
 
-        if (consumed >= 3) {
-            // 三消额外 75% 伤害（独立一次伤害）
-            if (target.isAlive()) {
-                int extra = scaledDamage(base, EXTRA_TRIPLE_PCT);
+        for (Mob target : targets) {
+            if (target == null || !target.isAlive()) continue;
+            // 三消：先击飞 1 格（此刻目标必然还活着；之后伤害即使把它打死也照常结算）
+            if (consumed >= 3) {
+                knockAway(hero, target);
+            }
+            target.damage(dmg, hero);
+            if (consumed >= 3 && target.isAlive()) {
+                // 三消额外 75% 伤害（独立一次伤害）
                 target.damage(extra, hero);
             }
         }

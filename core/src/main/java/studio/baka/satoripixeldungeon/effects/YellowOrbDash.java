@@ -28,8 +28,9 @@ import java.util.List;
  *
  * <p>规则：
  * <ul>
- *   <li>目标敌人：优先 {@code QuickSlotButton.lastTarget}（活着且在视野内）；否则选视野内距离自机最近的
- *       敌人（alignment == ENEMY）。没有可见敌人 → 不移动（黄球照样消耗，剑气/粒子照播）。</li>
+ *   <li>目标敌人（攻击范围 = {@link #ATTACK_RANGE} 5 格）：优先 {@code QuickSlotButton.lastTarget}
+ *       （活着、在视野内且距离 ≤ 5）；否则选视野内距离自机最近且 ≤ 5 格的 ENEMY 敌人。
+ *       5 格内没有可见敌人 → 不移动（黄球照样消耗，剑气/粒子照播）。</li>
  *   <li>身后格：自机 → 敌人方向（8 方向 sign(dx), sign(dy)）再越过敌人一格的格子。</li>
  *   <li>身后格可站立（在界内、非 solid、passable、无其他角色）→ 自机滑到身后格（敌人原地不动）。</li>
  *   <li>身后格是墙/不可站立/越界 → 与敌人<b>交换位置</b>（两者同时滑动到对方格子）。</li>
@@ -60,6 +61,9 @@ public class YellowOrbDash {
      * 1/2/3 消 = 83.33% / 166.67% / 250%（即 2.5f / 3f 每次消耗，合计为原 250/500/750 的 1/3）。
      */
     public static final float PCT_PER_ORB = 2.5f / 3f;
+
+    /** 黄球攻击范围（用户需求）：只能选中与自机距离 ≤ 5 格的可见 ENEMY 敌人作为突击目标（5 格）。 */
+    public static final int ATTACK_RANGE = 5;
 
     /**
      * 点击黄色信号球时调用：移动到敌人身后；身后不可站立则与敌人交换位置，全程带滑动 + 挥剑动画。
@@ -164,9 +168,9 @@ public class YellowOrbDash {
         }
     }
 
-    /** 优先上次目标，否则最近的敌人；复用 SignalRedSlashFx.pickTarget（含“门后的敌人也可选”）。 */
+    /** 优先上次目标，否则最近的可见敌人；范围限制为 {@link #ATTACK_RANGE}=5 格（复用 SignalRedSlashFx.pickTarget）。 */
     private static Mob pickTarget(Hero hero) {
-        return SignalRedSlashFx.pickTarget(hero);
+        return SignalRedSlashFx.pickTarget(hero, ATTACK_RANGE);
     }
 
     private static float slideDuration(float dist) {
