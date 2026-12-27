@@ -10,6 +10,7 @@ import studio.baka.satoripixeldungeon.actors.Actor;
 import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
+import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
 import studio.baka.satoripixeldungeon.ui.QuickSlotButton;
@@ -101,25 +102,9 @@ public class YellowOrbDash {
         }
     }
 
-    /** 优先上次目标，否则视野内最近的敌人（alignment == ENEMY 且存活）。 */
+    /** 优先上次目标，否则最近的敌人；复用 SignalRedSlashFx.pickTarget（含“门后的敌人也可选”）。 */
     private static Mob pickTarget(Hero hero) {
-        Char last = QuickSlotButton.lastTarget;
-        if (last instanceof Mob && last.isAlive() && last.alignment == Char.Alignment.ENEMY
-                && Dungeon.level.heroFOV[last.pos]) {
-            return (Mob) last;
-        }
-        Mob best = null;
-        int bestDist = Integer.MAX_VALUE;
-        for (Mob m : Dungeon.level.mobs) {
-            if (m == null || !m.isAlive() || m.alignment != Char.Alignment.ENEMY) continue;
-            if (!Dungeon.level.heroFOV[m.pos]) continue;
-            int d = Dungeon.level.distance(hero.pos, m.pos);
-            if (d < bestDist) {
-                bestDist = d;
-                best = m;
-            }
-        }
-        return best;
+        return SignalRedSlashFx.pickTarget(hero);
     }
 
     private static float slideDuration(float dist) {

@@ -9,6 +9,8 @@ import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
+import studio.baka.satoripixeldungeon.levels.Terrain;
+import studio.baka.satoripixeldungeon.mechanics.Ballistica;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
 import studio.baka.satoripixeldungeon.tiles.DungeonTilemap;
@@ -130,18 +132,20 @@ public class SignalRedSlashFx {
         }
     }
 
-    /** 优先上次目标，否则视野内最近的敌人（alignment == ENEMY 且存活）；红球伤害结算 RedOrbAttack 也复用它。 */
+    /**
+     * 优先上次目标，否则视野内最近的敌人（alignment == ENEMY 且存活）；红球特效/伤害结算与黄球瞬身都复用。
+     * 目标可选条件：在 heroFOV 内，或虽然视线被关着的门挡住但自机→目标直线路径上除了门没有墙/其他阻挡
+     * （修复“门后攻击不生效”：关门会挡住 FOV，以前直接跳过门后的敌人）。
+     */
     public static Mob pickTarget(Hero hero) {
         Char last = QuickSlotButton.lastTarget;
-        if (last instanceof Mob && last.isAlive() && last.alignment == Char.Alignment.ENEMY
-                && Dungeon.level.heroFOV[last.pos]) {
+        if (last instanceof Mob && isTargetable(hero, (Mob) last)) {
             return (Mob) last;
         }
         Mob best = null;
         int bestDist = Integer.MAX_VALUE;
         for (Mob m : Dungeon.level.mobs) {
-            if (m == null || !m.isAlive() || m.alignment != Char.Alignment.ENEMY) continue;
-            if (!Dungeon.level.heroFOV[m.pos]) continue;
+            if (!isTargetable(hero, m)) continue;
             int d = Dungeon.level.distance(hero.pos, m.pos);
             if (d < bestDist) {
                 bestDist = d;
@@ -149,6 +153,29 @@ public class SignalRedSlashFx {
             }
         }
         return best;
+    }
+
+    /** 是否可作为目标：存活 ENEMY + 在视野内，或中间只隔了关着的门（直线路径上无墙/其他阻挡）。 */
+    public static boolean isTargetable(Hero hero, Mob m) {
+        if (hero == null || m == null || !m.isAlive() || m.alignment != Char.Alignment.ENEMY) return false;
+        if (Dungeon.level.heroFOV[m.pos]) return true;
+        return visibleThroughDoor(hero.pos, m.pos);
+    }
+
+    /**
+     * 自机格到目标格的直线路径（Ballistica.WONT_STOP）：允许中间格是关着的门（Terrain.DOOR，它同时是
+     * LOS_BLOCKING + SOLID，会挡住 FOV 但按需求应该能攻击门后的敌人）；遇到墙/其他 solid/不可通行格则判定不可见。
+     */
+    private static boolean visibleThroughDoor(int from, int to) {
+        Ballistica line = new Ballistica(from, to, Ballistica.WONT_STOP);
+        for (int i = 1; i < line.path.size(); i++) {
+            int c = line.path.get(i);
+            if (c == to) break;
+            if (c == from) continue;
+            if (Dungeon.level.map[c] == Terrain.DOOR) continue;      // 关着的门：允许穿过
+            if (Dungeon.level.solid[c] || !Dungeon.level.passable[c]) return false;   // 墙/书柜等：挡住
+        }
+        return true;
     }
 
     /** 通用延迟定时特效（与 SignalSlashFx.TimedFx 相同）：延迟后出现，ease-out 放大，后段淡出。 */

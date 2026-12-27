@@ -82,7 +82,10 @@
 - **红/黄球效果**：
   - **红球（伤害/击飞机制）**：`actors/hero/RedOrbAttack.java`，点击红球时
     `SignalOrbBar.onClick` 在 `SignalRedSlashFx.show()` 后调用 `RedOrbAttack.use(consumed)`：
-    目标 = `SignalRedSlashFx.pickTarget(hero)`（优先 lastTarget，否则视野内最近 ENEMY；无可见敌人不结算伤害）；
+    目标 = `SignalRedSlashFx.pickTarget(hero)`（优先 lastTarget，否则视野内/门后最近 ENEMY；无目标不结算伤害；
+    `isTargetable` = 在 `heroFOV` 内 **或** `visibleThroughDoor`：自机→目标直线 `Ballistica.WONT_STOP`
+    路径上除 `Terrain.DOOR`（关着的门，LOS_BLOCKING+SOLID 会挡 FOV）外没有墙/其他 solid/不可通行格。
+    修复“门后攻击不生效”；黄球 `YellowOrbDash.pickTarget` 也复用此函数）；
     基础 = `hero.damageRoll()`；按消球数造成 **25% / 50% / 75%** 伤害（`round(base * consumed*0.25)`，必中，
     直接 `target.damage(dmg, hero)`）。**三消 = 一次点击消耗 3 个同色红球（点击三连组，consumed>=3）**：
     **先击飞 1 格**（`KNOCK_POWER=1`；方向 = 自机→目标 8 方向 sign 再走 1 格；落点越界/solid/不可通行/被占
