@@ -10,6 +10,7 @@ import studio.baka.satoripixeldungeon.actors.buffs.Buff;
 import studio.baka.satoripixeldungeon.actors.buffs.SwordArmor;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
 import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
+import studio.baka.satoripixeldungeon.effects.SwordQiFx;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 
 /**
@@ -21,12 +22,14 @@ import studio.baka.satoripixeldungeon.scenes.GameScene;
  *   <li>之后再“任意三消”（任意颜色的一次 3 连消，consumed == 3）→ 后撤并进入剑意状态：
  *       {@link #backstep()} 让自机向面向的反方向后撤 1 格（0.18s smoothstep 滑动 + 挥剑动画由外层已有攻击动作提供；
  *       落点越界/solid/不可通行/被占则原地后撤失败返回 false），同时 {@code SignalOrbs.enterSwordState()}：
- *       现有全部信号球转成剑意球（SWORD），最左额外 +2 个剑意球（上限 20），清除 blueTripleReady、swordState=true；</li>
- *   <li>剑意状态永久有效（本局重开 reset 才清）：后续普通攻击命中获得的信号球在 {@code SignalOrbs.gainRandom}
+ *       现有全部信号球转成剑意球（SWORD），最左额外 +2 个剑意球（上限 20），清除 blueTripleReady、swordState=true；
+ *       同时挂 6 回合计时 Buff {@code SwordState}，到期 exitSwordState() 把剩余剑意球还原为随机普通球；</li>
+ *   <li>剑意状态期间（6 回合）：后续普通攻击命中获得的信号球在 {@code SignalOrbs.gainRandom}
  *       里直接变成剑意球；</li>
  *   <li>消除剑意球（点击剑意球，消耗 consumed 个：散球 1 / 二连组 2 / 三连组 3）→ {@link #attack(int)}：
- *       释放剑气攻击目标（最近可见敌人，范围 {@link #ATTACK_RANGE}=5 格，复用
- *       {@code SignalRedSlashFx.pickTarget(hero, 5)} 与 {@code showAtCell} 斩击特效）；
+ *       释放剑气攻击目标（最近可见敌人，范围 {@link #ATTACK_RANGE}=5 格，目标选择仍用
+ *       {@code SignalRedSlashFx.pickTarget(hero, 5)}）；特效改为单个<b>白色月牙剑气</b>飞向目标
+ *       （{@link SwordQiFx#launch(int)}，素材 signal_slash_wave.png）；
  *       每个被消耗的剑意球造成一次 {@link #DMG_PCT}=200% 伤害（{@code round(hero.damageRoll() * 2.0)}，
  *       base>0 最低 1；base==0 时 damage(0) 显示 0），共 consumed 次独立伤害；</li>
  *   <li>释放剑气动作：{@link #attack} 调 {@code hero.sprite.attack(cell, () -> hero.sprite.idle())} 播放挥剑动画
@@ -79,7 +82,8 @@ public class SwordIntent {
             }
         }
         if (target != null) {
-            SignalRedSlashFx.showAtCell(target.pos);
+            // 剑气特效（用户需求）：单个白色月牙剑气飞向目标（见 effects.SwordQiFx），不再复用红球多段斩击
+            SwordQiFx.launch(target.pos);
             int base = hero.damageRoll();
             if (base < 0) base = 0;
             int dmg = base <= 0 ? 0 : Math.max(1, Math.round(base * DMG_PCT));
@@ -89,11 +93,9 @@ public class SwordIntent {
             }
             return;
         }
-        // 没有可见目标：剑气在自机面向方向前方爆发，不结算伤害（球照样消耗）
+        // 没有可见目标：白色月牙剑气朝自机面向方向前方飞出，不结算伤害（球照样消耗）
         if (hero.sprite != null) {
-            PointF c = hero.sprite.center();
-            boolean left = hero.sprite.facingLeft();
-            SignalRedSlashFx.showAtWorld(c.x + (left ? -20f : 20f), c.y - 2f);
+            SwordQiFx.launch(-1);
         }
     }
 
