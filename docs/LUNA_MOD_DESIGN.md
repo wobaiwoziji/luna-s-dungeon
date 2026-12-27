@@ -105,8 +105,11 @@
     base>0 时最低 1；base==0 时 damage(0)）。无可见目标时不位移、不造成伤害（只播剑气）。
   - **回合消耗（所有颜色统一）**：每次点击消耗信号球都占用 **1 回合**（无论红/蓝/黄、消 1/2/3 个）。
     `OrbButton.onClick()` 开头要求 `hero.isAlive() && hero.ready`（未就绪时点击无效，避免免费消耗）；
-    红/蓝/无位移目标的黄球立即 `hero.spendAndNext(1f)`；黄球瞬身 `YellowOrbDash.use()` 返回 true 时
-    由它在滑到位、更新完位置/视野后再 `spendAndNext(1f)`（`deferredTurn` 标记，避免重复扣回合）。
+    红/蓝/无位移目标的黄球：先 `hero.busy()` 并在 `TURN_SETTLE_DELAY=0.18s` 硬直（与黄球瞬身最短时长一致，
+    期间不可操作）后由 `SignalOrbBar.TurnDelay`（Visual，加在 weaponLayer）调用 `hero.spendAndNext(1f)` 结算回合；
+    黄球瞬身 `YellowOrbDash.use()` 返回 true 时由它在滑到位、更新完位置/视野后再 `spendAndNext(1f)`
+    （`deferredTurn` 标记，避免重复扣回合）。注意：之前红/蓝在点击同一帧立即 spendAndNext，下一帧英雄就
+    重新 ready，看起来像没占用回合，所以改成有短暂硬直后再结算。
   - 要加新效果在 `SignalOrbBar.OrbButton.onClick()` 按 color 分支，可仿照 `SignalBoost` 新建 Buff。
 - **点击反馈**（`SignalOrbBar.playClickFeedback`，特效加在 SignalOrbBar 自身 → 继承 uiCamera 的 UI 坐标）：
   - 单球（散球）：球周围 8 颗同色/白色 `HeroTipSpark` 粒子 + 一圈小白环（`orb_ring.png`，`RingFx`，

@@ -2,12 +2,14 @@ package studio.baka.satoripixeldungeon.ui;
 
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
+import com.watabou.noosa.Visual;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Button;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.Random;
 import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
+import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.actors.buffs.SignalBoost;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
@@ -467,8 +469,48 @@ public class SignalOrbBar extends Component {
                 // 启动成功时回合消耗由 YellowOrbDash 在滑到位后结算，避免这里重复扣回合
                 deferredTurn = YellowOrbDash.use(consumed);
             }
-            // 消耗信号球占用 1 回合（所有颜色都一样；红/蓝/无位移的黄球在此立即结算）
+            // 消耗信号球占用 1 回合（所有颜色都一样）。
+            // 红/蓝/无位移黄球：先在 0.18s 内 hero.busy() 硬直（与黄球瞬身最短时长一致，期间不可操作），
+            // 再由 TurnDelay 调 hero.spendAndNext(1f) 结算回合；黄球瞬身由 YellowOrbDash 滑到位后结算。
+            // 之前红/蓝在位图点击的同一帧立刻 spendAndNext，英雄在下一帧就重新 ready，看起来像没占回合。
             if (!deferredTurn) {
+                spendTurnAfterDelay(hero, TURN_SETTLE_DELAY);
+            }
+        }
+    }
+
+    /** 非黄球瞬身点击后到正式结算回合之间的硬直（秒）；期间 hero.ready=false，点击信号球/操作无效。 */
+    private static final float TURN_SETTLE_DELAY = 0.18f;
+
+    /** 让英雄短暂 busy，delay 秒后在渲染线程调用 hero.spendAndNext(1f) 结算 1 回合。 */
+    private static void spendTurnAfterDelay(Hero hero, float delay) {
+        hero.busy();   // ready=false：硬直期间不可再操作/再点信号球
+        if (GameScene.weaponLayer != null) {
+            GameScene.weaponLayer.add(new TurnDelay(hero, delay));
+        } else {
+            hero.spendAndNext(1f);
+        }
+    }
+
+    /** 定时器（Visual 子类）：delay 秒后结算 1 回合；不显示任何东西（0x0 大小）。 */
+    private static class TurnDelay extends Visual {
+        private final Hero hero;
+        private final float delay;
+        private float passed = 0f;
+
+        TurnDelay(Hero hero, float delay) {
+            super(0, 0, 0, 0);
+            this.hero = hero;
+            this.delay = delay;
+        }
+
+        @Override
+        public void update() {
+            super.update();
+            passed += Game.elapsed;
+            if (passed < delay) return;
+            killAndErase();
+            if (hero != null && hero.isAlive()) {
                 hero.spendAndNext(1f);
             }
         }
