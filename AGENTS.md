@@ -39,11 +39,11 @@
   75% + 额外 75%（两次独立伤害）。
   点击蓝球还有额外世界特效 `effects.SignalCrackFx.show()`：自机周围地面裂痕（`signal_crack.png` 加在
   `shadowLayer`）+ 白色粒子（`weaponLayer`），约 1 秒后消失（散球/二连/三连都触发，与 SignalBoost 独立）。
-  点击黄球有额外世界特效 `effects.SignalSlashFx.show()`（用户 2026-12-28 调整：**白色月牙刀光围成的椭圆鸟巢**；
-  不要细线光环、不要散乱月牙）：`RINGS` 表 3 个不同倾角/转向的椭圆环 `(42,17,-8°,+120°,+110°)`/`(37,15,52°,-150°,-95°)`/`(32,13,108°,+170°,+130°)`
-  （rx,ry,baseTilt,tiltSpeed,orbitSpeed），每环均布 `ARCS_PER_RING=4` 片 `signal_slash_wave.png` 月牙（7 片太多显乱，减到 4 片/环），
-  位置=中心+Rot(φ)·(rx·cos t, ry·sin t)，φ/t 随时间旋转，朝向沿椭圆外法线（凸面朝外），围绕成干净的月牙椭圆圈；
-  缩放 0.28→0.42，0.07s 淡入、最后 40% 淡出，`DURATION=1.0s`；纯白/冰白，只在 `weaponLayer`；
+  点击黄球有额外世界特效 `effects.SignalSlashFx.show()`（用户 2026-12-28 选用此版本，参考录屏 `屏幕录制 2026-12-27 114121.mp4`：
+  **5 条白色椭圆光环像陀螺仪/鸟巢一样绕自机交叠旋转**；月牙阵、同心椭圆月牙、单扁环等方案均已弃用）：
+  用 `signal_slash_ring.png` 非等比缩放成椭圆（scale=rx*expand/44, ry*expand/44；rotate→scale 矩阵），`RINGS` 表
+  `(40,16,-18°,+220°)`/`(36,14,24°,-260°)`/`(43,17,68°,+180°)`/`(30,12,-56°,-300°)`/`(37,15,118°,+240°)`（rx,ry,baseRot,spin），
+  0.55→1.10 倍展开、0.07s 淡入、最后 40% 淡出，`DURATION=1.0s`；只在 `weaponLayer`，纯白/冰白；
   预览 `D:\temp\luna-art\yellow_orb_nest_preview.gif`（脚本 `make_yellow_nest_preview.py`）。
   点击黄球还会调用 `effects.YellowOrbDash.use(consumed)`：向前突击穿过沿途敌人到目标身后（身后是墙/不可站立
   则与敌人交换位置），自机滑动 + 挥剑动画（`hero.sprite.attack(cell, callback)`）；滑到位/交换完成后对沿途
