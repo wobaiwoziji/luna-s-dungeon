@@ -399,6 +399,11 @@ public class Hero extends Char {
         Blocking.BlockBuff block = buff(Blocking.BlockBuff.class);
         if (block != null) dr += block.blockingRoll();
 
+        // 用户 2026-12-28：意识卡槽里每镶嵌 1 颗意识，防御 +1（drRoll 减伤 +1）
+        if (belongings.armor != null && belongings.armor.checkSeal() != null) {
+            dr += belongings.armor.checkSeal().memoryCount();
+        }
+
         return dr;
     }
 
@@ -413,9 +418,9 @@ public class Hero extends Char {
         } else {
             dmg = RingOfForce.damageRoll(this);
         }
-        // 用户 2026-12-28：防具意识卡槽里每搭配 1 颗「意识」，攻击伤害 +1
-        if (belongings.armor != null && belongings.armor.checkSeal() != null) {
-            dmg += belongings.armor.checkSeal().memoryCount();
+        // 用户 2026-12-28：「巴顿」2 件套：攻击 +3%（每颗意识不再 +1 攻击，改为防御 +1）
+        if (dmg > 0 && Memory.pattonCount(this) >= 2) {
+            dmg = Math.max(1, Math.round(dmg * 1.03f));
         }
         if (dmg < 0) dmg = 0;
 
@@ -1026,6 +1031,42 @@ public class Hero extends Char {
                 break;
         }
 
+        // 用户 2026-12-28：「巴顿」套装
+        int patton = Memory.pattonCount(this);
+        // 2 件套：伤害 +7%；4 件套：额外伤害加成 +10%（合计伤害 +17%）
+        if (patton >= 2 && damage > 0) {
+            damage = Math.max(1, Math.round(damage * (1f + 0.07f + (patton >= 4 ? 0.10f : 0f))));
+        }
+        // 4 件套：攻击使目标刺伤 8 回合（伤害抗性 -7%，同目标 10 回合冷却）；
+        // 攻击已刺伤目标触发爆炸 200% 伤害（同目标 6 回合冷却）。
+        if (patton >= 4 && enemy != null && enemy.isAlive()) {
+            boolean punctured = enemy.buff(Puncture.class) != null;
+            if (punctured) {
+                if (enemy.buff(PunctureBoomCooldown.class) == null) {
+                    Buff.prolong(enemy, PunctureBoomCooldown.class, 6f);
+                    final Char target = enemy;
+                    Actor.add(new Actor() {
+                        {
+                            actPriority = VFX_PRIORITY;
+                        }
+
+                        @Override
+                        protected boolean act() {
+                            if (target.isAlive()) {
+                                int boom = Math.max(1, Math.round(Hero.this.damageRoll() * 2f * (1f + 0.07f + 0.10f)));
+                                target.damage(boom, Hero.this);
+                                if (target.sprite != null) target.sprite.flash();
+                            }
+                            Actor.remove(this);
+                            return true;
+                        }
+                    });
+                }
+            } else if (enemy.buff(PunctureCooldown.class) == null) {
+                Buff.prolong(enemy, Puncture.class, 8f);
+                Buff.prolong(enemy, PunctureCooldown.class, 10f);
+            }
+        }
         lastdamage = damage;
         return damage;
     }

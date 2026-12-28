@@ -457,13 +457,19 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 
 ## 0.6 「意识卡槽」与「意识」（2026-12-28，替换第三只眼）
 
-- **第三只眼 → 意识卡槽**：`items/BrokenSeal.java` 原机制保留（安装到护甲 / 随护甲转移 / 携带一次升级 /
-  逆元护盾上限护甲等级+阶数+1）；**随机移动（传送）效果已删除**（用户 2026-12-28：护甲和意识卡槽都不再有 TP，Armor/BrokenSeal 的 AC_TP、manaRequire、ScrollOfTeleportation 相关代码移除），文案 `items.brokenseal.*`、`items.armor.armor.detach_seal`、
-  `seal_attached`（带 `%d/6` 意识数量）、选人界面 `warrior_desc_misc` 全部改名「意识卡槽」；安装按钮 `ac_affix`=「安装」。
+- **第三只眼 → 意识卡槽**：`items/BrokenSeal.java` 改名「意识卡槽」（`items.brokenseal.*`、`items.armor.armor.detach_seal`、
+  `seal_attached`、选人界面 `warrior_desc_misc`）；原机制保留（安装到护甲 / 随护甲转移 / 携带一次升级 /
+  逆元护盾上限护甲等级+阶数+1）；**随机移动（传送）效果已删除**（`AC_TP`、`manaRequire`、`ScrollOfTeleportation` 相关代码已移除）。
 - **护甲新增按钮「搭配意识」**（`Armor.AC_MEMORY`，仅 `seal != null` 时在 `Armor.actions` 出现）→ `windows/WndMemorySlots.java`：
-  2 排 × 3 列共 6 格（3 列 2 行）意识槽；空位「空」点击弹出背包选「意识」（`WndBag.Mode.ALL`，只接受 `items/Memory.java`）放入该格，
-  已搭配显示「意识」，点击卸下回背包（满则掉脚下）；顶部显示已搭配 x/6。意识存放在 `BrokenSeal.memories[6]`
-  （存档 `mem_0..5`，随护甲/意识卡槽一起转移）。
-- **意识**（`items/Memory.java`）：新道具「意识」，敌人死亡 `Mob.rollToDropLoot` 额外 15% 概率掉落；每镶嵌 1 颗，
-  `Hero.damageRoll` +1 攻击伤害（读 `armor.checkSeal().memoryCount()`）；`Item.setCurUser` 供选物窗口用。
-- 调试修改器新增按钮：`获得意识`、`获得意识卡槽`（测试用）。
+  **2 排 × 3 列（3 列 2 行）共 6 格**；号位**从左往右每列上下为 3/6、2/5、1/4**（上排 3 2 1，下排 6 5 4），
+  `WndMemorySlots.slotForGrid(i)` 换算；空位点击弹出背包选号位一致的 `items/Memory`「意识」放入 `BrokenSeal.memories[slot-1]`，
+  已搭配点击卸下回背包（满则掉脚下）；每颗意识使 `Hero.drRoll` **防御 +1**。
+- **意识套装「巴顿」**（`items/Memory.java`，`SET_PATTON`）：6 张卡（1..6 号位，`Memory.patton(slot)` / `Memory.randomCard()`），售价 110；
+  - 2 件套：攻击 +3%（`Hero.damageRoll`）、伤害 +7%（`Hero.attackProc`）。
+  - 4 件套：额外伤害加成 +10%（合计伤害 +17%）；攻击使目标陷入「刺伤」（`actors/buffs/Puncture.java`，8 回合，
+    `Char.damage` 中受到的伤害 ×1.07 即伤害抗性 -7%）；同一目标 10 回合冷却（`PunctureCooldown`）；
+    攻击已刺伤目标触发爆炸 200% 伤害（`PunctureBoomCooldown` 6 回合冷却）。
+- **获取途径**：每两层（偶数层非 Boss 层）全图随机掉落 1 张（`Level.create` → `itemsToSpawn`）；开宝箱 20% 概率与其他物品同时掉落
+  （`Heap.open`）；打怪 8% 小概率掉落、Boss 必掉 1 张（`Mob.rollToDropLoot`，Yog 四拳头不单独掉落）；
+  商店 NPC 对话菜单（`Shopkeeper.menu`）新增「购买意识」→ `windows/WndBuyMemories.java`（六张不同号位，每张 110 金币，直接扣 `Dungeon.gold`）。
+- 调试修改器「获得意识」给随机号位巴顿意识；「获得意识卡槽」给卡槽。

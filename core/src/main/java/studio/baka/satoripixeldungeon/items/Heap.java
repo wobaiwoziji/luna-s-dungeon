@@ -64,6 +64,9 @@ public class Heap implements Bundlable {
     public LinkedList<Item> items = new LinkedList<>();
 
     public void open(Hero hero) {
+        // 用户 2026-12-28：开宝箱时有小概率（20%）与其他物品同时掉落 1 张「意识」
+        boolean isChest = type == Type.CHEST || type == Type.LOCKED_CHEST
+                || type == Type.CRYSTAL_CHEST || type == Type.MIMIC;
         switch (type) {
             case MIMIC:
                 if (Mimic.spawnAt(pos, items) != null) {
@@ -101,6 +104,9 @@ public class Heap implements Bundlable {
                 } else {
                     new Flare(8, 24).color(0xFFFFFF, true).show(sprite, 2f);
                 }
+            }
+            if (isChest && Random.Float() < 0.2f) {
+                items.add(0, Memory.randomCard());
             }
             sprite.link();
             sprite.drop();

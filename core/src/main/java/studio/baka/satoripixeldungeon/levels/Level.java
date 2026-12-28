@@ -162,6 +162,11 @@ public abstract class Level implements Bundlable {
                 addItemToSpawn(new StoneOfIntuition());
             }
 
+            // 用户 2026-12-28：每两层（偶数层，非 Boss 层）全图随机掉落 1 张「意识」（巴顿 1..6 号位随机）
+            if (Dungeon.depth % 2 == 0) {
+                addItemToSpawn(Memory.randomCard());
+            }
+
             DriedRose rose = Dungeon.hero.belongings.getItem(DriedRose.class);
             if (rose != null && rose.isIdentified() && !rose.cursed) {
                 //aim to drop 1 petal every 2 floors

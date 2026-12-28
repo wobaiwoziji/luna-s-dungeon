@@ -221,8 +221,9 @@ public class WndDebugCheats extends Window {
 
     private void giveMemory() {
         if (Dungeon.hero == null) return;
-        new Memory().collect();
-        GLog.p("获得意识（背包）");
+        Memory m = Memory.randomCard();
+        m.collect();
+        GLog.p("获得意识：" + m.name() + "（背包）");
     }
 
     private void giveMelee() {

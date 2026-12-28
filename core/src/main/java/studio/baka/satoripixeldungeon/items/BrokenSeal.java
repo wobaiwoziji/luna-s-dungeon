@@ -24,7 +24,7 @@ public class BrokenSeal extends Item {
     //only to be used from the quickslot, for tutorial purposes mostly.
     public static final String AC_INFO = "INFO_WINDOW";
 
-    /** 意识卡槽：2×3 共 6 格，镶嵌的「意识」存放在这里（随护甲/意识卡槽一起存档，卸下卡槽时意识跟着走）。 */
+    /** 意识卡槽：2 排 × 3 列共 6 格，按号位存放于 memories[slot-1]（随护甲/意识卡槽一起存档，卸下卡槽时意识跟着走）。 */
     public static final int MEMORY_SLOTS = 6;
     public final Memory[] memories = new Memory[MEMORY_SLOTS];
 
@@ -38,10 +38,19 @@ public class BrokenSeal extends Item {
         defaultAction = AC_AFFIX;
     }
 
-    /** 已搭配的意识数量（0..6）：每颗使英雄攻击伤害 +1（见 Hero.damageRoll）。 */
+    /** 已搭配的意识数量（0..6）：每颗使英雄防御 +1（见 Hero.drRoll）。 */
     public int memoryCount() {
         int n = 0;
         for (Memory m : memories) if (m != null) n++;
+        return n;
+    }
+
+    /** 指定套装（如 Memory.SET_PATTON）已镶嵌的件数（0..6）。 */
+    public int countSet(String setKey) {
+        int n = 0;
+        for (Memory m : memories) {
+            if (m != null && m.isSet(setKey)) n++;
+        }
         return n;
     }
 

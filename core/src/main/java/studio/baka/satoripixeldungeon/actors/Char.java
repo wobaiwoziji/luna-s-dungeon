@@ -357,6 +357,10 @@ public abstract class Char extends Actor {
         } else {
             dmg = Math.round(dmg * resist(srcClass));
         }
+        // 用户 2026-12-28：「巴顿」4 件套的刺伤状态：目标伤害抗性降低 7%（受到的伤害 +7%）
+        if (dmg > 0 && buff(Puncture.class) != null) {
+            dmg = Math.max(1, Math.round(dmg * 1.07f));
+        }
 
         //TODO improve this when I have proper damage source logic
         if (AntiMagic.RESISTS.contains(src.getClass()) && buff(ArcaneArmor.class) != null) {

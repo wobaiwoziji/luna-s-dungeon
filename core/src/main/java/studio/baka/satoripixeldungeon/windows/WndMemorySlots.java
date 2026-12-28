@@ -1,6 +1,7 @@
 package studio.baka.satoripixeldungeon.windows;
 
 import studio.baka.satoripixeldungeon.Dungeon;
+import studio.baka.satoripixeldungeon.items.BrokenSeal;
 import studio.baka.satoripixeldungeon.items.Item;
 import studio.baka.satoripixeldungeon.items.Memory;
 import studio.baka.satoripixeldungeon.items.armor.Armor;
@@ -17,12 +18,19 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  * <p>入口：装有「意识卡槽」（{@code BrokenSeal}）的防具（Armor）界面的新增按钮「搭配意识」
  * （Armor.actions 的 AC_MEMORY）→ {@code WndMemorySlots(armor)}。
  *
- * <p>6 个格子（3 列 × 2 行，用户明确：2×3 = 两排三列）：
+ * <p>6 个格子的号位（用户明确：从左往右每列上下分别是 3/6、2/5、1/4）：
+ * <pre>
+ *   3号位  2号位  1号位
+ *   6号位  5号位  4号位
+ * </pre>
+ * {@link #slotForGrid(int)} 把格子索引换算成号位；意识的 {@code slot} 必须与格子号位一致。
+ *
+ * <p>操作：
  * <ul>
- *   <li>空位显示「空」，点击打开背包选择（WndBag.Mode.ALL），只能选 {@link Memory}（意识）→ 从背包取出放入该格
- *       （{@code BrokenSeal.memories[idx]}）；</li>
- *   <li>已搭配显示「意识」，点击把该意识卸下放回背包（背包满则掉在脚下）；</li>
- *   <li>每颗已搭配意识使攻击伤害 +1（Hero.damageRoll 读取 memoryCount()），窗口顶部显示 已搭配 x/6。</li>
+ *   <li>空位显示「X号位」，点击打开背包选择（WndBag.Mode.ALL），只能选号位一致的 {@link Memory}；
+ *       放入 {@code BrokenSeal.memories[slot-1]}；</li>
+ *   <li>已搭配显示「巴顿X」，点击把该意识卸下放回背包（背包满则掉在脚下）；</li>
+ *   <li>每颗已搭配意识使防御 +1（Hero.drRoll 读取 memoryCount()）；顶部显示已搭配 x/6 与巴顿套装件数。</li>
  * </ul>
  */
 public class WndMemorySlots extends Window {
@@ -36,6 +44,13 @@ public class WndMemorySlots extends Window {
     private RenderedTextBlock countLabel;
     private final RedButton[] slotButtons = new RedButton[6];
 
+    /** 格子索引 i（i%3 = 列 0..2，i/3 = 行 0..1）对应的号位。 */
+    public static int slotForGrid(int i) {
+        int col = i % 3;
+        int row = i / 3;
+        return (3 - col) + row * 3;
+    }
+
     public WndMemorySlots(Armor armor) {
         super();
         this.armor = armor;
@@ -43,34 +58,35 @@ public class WndMemorySlots extends Window {
             hide();
             return;
         }
-        final studio.baka.satoripixeldungeon.items.BrokenSeal seal = armor.checkSeal();
 
         RenderedTextBlock title = PixelScene.renderTextBlock("搭配意识（2×3）", 9);
         title.hardlight(Window.TITLE_COLOR);
         title.setPos((WIDTH - title.width()) / 2f, 2f);
         add(title);
 
-        RenderedTextBlock tip = PixelScene.renderTextBlock("点击空位镶嵌背包里的意识；点击已搭配意识可卸下", 5);
+        RenderedTextBlock tip = PixelScene.renderTextBlock(
+                "号位：上排 3 2 1，下排 6 5 4（左→右每列 3/6、2/5、1/4）。点空位镶嵌对应号位意识，点已搭配可卸下。", 5);
         tip.maxWidth(WIDTH - 4);
         tip.setPos(2f, title.bottom() + 2f);
         add(tip);
 
         countLabel = PixelScene.renderTextBlock(6);
+        countLabel.maxWidth(WIDTH - 4);
         countLabel.setPos(2f, tip.bottom() + 2f);
         add(countLabel);
 
-        float pos = countLabel.bottom() + 4f;
+        float pos = 30f;
         float slotW = (WIDTH - GAP * 4f) / 3f;
         for (int i = 0; i < 6; i++) {
-            final int idx = i;
-            RedButton b = new RedButton("空", 7) {
+            final int slot = slotForGrid(i);
+            RedButton b = new RedButton("", 7) {
                 @Override
                 protected void onClick() {
                     if (armor.checkSeal() == null) return;
-                    if (armor.checkSeal().memories[idx] == null) {
-                        pickMemory(idx);
+                    if (armor.checkSeal().memories[slot - 1] == null) {
+                        pickMemory(slot);
                     } else {
-                        unequipMemory(idx);
+                        unequipMemory(slot);
                     }
                 }
             };
@@ -93,11 +109,22 @@ public class WndMemorySlots extends Window {
         pos += 16f + 3f;
 
         refresh();
-        resize(WIDTH, (int) Math.ceil(pos));
+        // 顶部提示文字行数不固定，用 countLabel.bottom() 校正按钮起点，避免重叠
+        float newPos = countLabel.bottom() + 4f;
+        float slotW2 = (WIDTH - GAP * 4f) / 3f;
+        for (int i = 0; i < 6; i++) {
+            int col = i % 3;
+            int row = i / 3;
+            slotButtons[i].setRect(2f + col * (slotW2 + GAP), newPos + row * (SLOT_H + GAP), slotW2, SLOT_H);
+        }
+        newPos += 2 * (SLOT_H + GAP);
+        close.setRect(0f, newPos, WIDTH, 16f);
+        newPos += 16f + 3f;
+        resize(WIDTH, (int) Math.ceil(newPos));
     }
 
-    /** 点击空位：从背包选择一颗意识放入该格。 */
-    private void pickMemory(final int idx) {
+    /** 点击空位：从背包选择一张号位一致的意识放入该格。 */
+    private void pickMemory(final int slot) {
         Item.setCurUser(Dungeon.hero);
         GameScene.selectItem(item -> {
             if (item == null) return;
@@ -105,21 +132,26 @@ public class WndMemorySlots extends Window {
                 GLog.w("只能搭配「意识」。");
                 return;
             }
+            Memory picked = (Memory) item;
+            if (picked.slot != slot) {
+                GLog.w("号位不匹配：此格需要 " + slot + " 号位意识（选中的是 " + picked.slot + " 号位）。");
+                return;
+            }
             if (armor.checkSeal() == null) return;
             Memory m = (Memory) item.detach(Dungeon.hero.belongings.backpack);
             if (m == null) return;
-            armor.checkSeal().memories[idx] = m;
-            GLog.p("已搭配意识（" + armor.checkSeal().memoryCount() + "/6）");
+            armor.checkSeal().memories[slot - 1] = m;
+            GLog.p("已搭配 " + slot + " 号位 " + m.name() + "（" + armor.checkSeal().memoryCount() + "/6）");
             refresh();
-        }, WndBag.Mode.ALL, "选择要搭配的意识");
+        }, WndBag.Mode.ALL, "选择 " + slot + " 号位的意识");
     }
 
     /** 点击已搭配意识：卸下放回背包。 */
-    private void unequipMemory(final int idx) {
+    private void unequipMemory(final int slot) {
         if (armor.checkSeal() == null) return;
-        Memory m = armor.checkSeal().memories[idx];
+        Memory m = armor.checkSeal().memories[slot - 1];
         if (m == null) return;
-        armor.checkSeal().memories[idx] = null;
+        armor.checkSeal().memories[slot - 1] = null;
         if (!m.collect()) {
             Dungeon.level.drop(m, Dungeon.hero.pos);
         }
@@ -128,13 +160,21 @@ public class WndMemorySlots extends Window {
 
     private void refresh() {
         if (armor == null || armor.checkSeal() == null) return;
-        int count = armor.checkSeal().memoryCount();
+        BrokenSeal seal = armor.checkSeal();
+        int count = seal.memoryCount();
+        int patton = seal.countSet(Memory.SET_PATTON);
         if (countLabel != null) {
-            countLabel.text("已搭配意识：" + count + "/6（每颗攻击伤害 +1）");
+            countLabel.text("已搭配 " + count + "/6（防御 +" + count + "）｜巴顿 " + patton + " 件"
+                    + (patton >= 4 ? "（4件套生效）" : patton >= 2 ? "（2件套生效）" : ""));
         }
         for (int i = 0; i < 6; i++) {
-            if (slotButtons[i] != null) {
-                slotButtons[i].text(armor.checkSeal().memories[i] != null ? "意识" : "空");
+            if (slotButtons[i] == null) continue;
+            int slot = slotForGrid(i);
+            Memory m = seal.memories[slot - 1];
+            if (m == null) {
+                slotButtons[i].text(slot + "号位");
+            } else {
+                slotButtons[i].text("巴顿" + slot);
             }
         }
     }

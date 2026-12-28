@@ -595,6 +595,13 @@ public abstract class Mob extends Char {
     }
 
     public void rollToDropLoot() {
+        // 用户 2026-12-28：打败 Boss 必掉 1 张「意识」（Yog 的四个拳头不算独立 Boss）
+        if (alignment == Alignment.ENEMY && properties.contains(Property.BOSS)
+                && !(this instanceof Yog.RottingFist) && !(this instanceof Yog.BurningFist)
+                && !(this instanceof Yog.ElectricityFist) && !(this instanceof Yog.FreezingFist)) {
+            Dungeon.level.drop(Memory.randomCard(), pos).sprite.drop();
+        }
+
         if (Dungeon.hero.lvl > maxLvl + 2) return;
 
         float lootChance = this.lootChance;
@@ -630,9 +637,9 @@ public abstract class Mob extends Char {
             Dungeon.level.drop(Lucky.genLoot(), pos).sprite.drop();
         }
 
-        // 用户 2026-12-28：敌人额外有 15% 概率掉落「意识」（可在装有意识卡槽的防具上搭配）
-        if (Dungeon.hero.lvl <= maxLvl + 2 && Random.Float() < 0.15f) {
-            Dungeon.level.drop(new Memory(), pos).sprite.drop();
+        // 用户 2026-12-28：打怪有小概率（8%）掉落随机号位的巴顿「意识」
+        if (Dungeon.hero.lvl <= maxLvl + 2 && Random.Float() < 0.08f) {
+            Dungeon.level.drop(Memory.randomCard(), pos).sprite.drop();
         }
     }
 

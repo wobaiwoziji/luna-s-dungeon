@@ -95,7 +95,10 @@
   一击必杀（DebugCheats.oneHitKill，Char.damage 对 ENEMY 改为 HP+1000）、回满血、等级+1、力量+1、获得红樱/近战武器（匕首）、
   信号球四色各+1/随机10颗/清空（SignalOrbs.debugAdd/debugClear）。改楼层/调试后可配合 `D:\mywork\luna-s-dungeon\dist` 导出 APK。
 
-- **意识卡槽 / 意识（2026-12-28）**：原第三只眼 `BrokenSeal` 改名**意识卡槽**（安装护甲/转移/升级/逆元护盾保留；随机移动（传送 AC_TP）已按要求删除）；
-  装有它的护甲多一个 `AC_MEMORY`「搭配意识」按钮 → `WndMemorySlots`（**2 排 × 3 列共 6 格（3 列 2 行）**，点击空位从背包选 `items/Memory`「意识」镶嵌，
-  点击已搭配可卸下回背包）；意识存于 `BrokenSeal.memories[6]`（存档 `mem_0..5`）；每颗意识使 `Hero.damageRoll` +1 攻击伤害；
-  敌人 `Mob.rollToDropLoot` 额外 15% 掉落意识；调试修改器有「获得意识」「获得意识卡槽」。
+- **意识卡槽 / 意识（2026-12-28）**：原第三只眼 `BrokenSeal` 改名**意识卡槽**（安装护甲/转移/升级/逆元护盾保留；随机移动 AC_TP 已删除）；
+  装有它的护甲多一个 `AC_MEMORY`「搭配意识」按钮 → `WndMemorySlots`（**2 排 × 3 列共 6 格**；号位左→右每列 3/6、2/5、1/4，即上排 3 2 1、下排 6 5 4）；
+  空位必须镶嵌号位一致的 `items/Memory`「意识」，已搭配可卸下；每颗意识使 `Hero.drRoll` **防御 +1**。
+- **意识套装「巴顿」**（`Memory.SET_PATTON`，6 张 1..6 号位，售价 110）：2 件套 攻击 +3% / 伤害 +7%；4 件套 额外伤害 +10%、
+  攻击施加刺伤（`Puncture` 8 回合，伤害抗性 -7%，同目标 10 回合冷却 `PunctureCooldown`）、攻击刺伤目标爆炸 200%（同目标 6 回合冷却 `PunctureBoomCooldown`）。
+  掉落：偶数层全图随机 1 张（`Level.create`）、宝箱 20%（`Heap.open`）、小怪 8%、Boss 必掉 1 张（`Mob.rollToDropLoot`）；
+  商店 NPC 对话菜单「购买意识」→ `WndBuyMemories`（六张不同号位，每张 110 金币，直接扣 `Dungeon.gold`）。

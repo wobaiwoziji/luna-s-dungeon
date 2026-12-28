@@ -9,6 +9,8 @@ import studio.baka.satoripixeldungeon.messages.Messages;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.ShopkeeperSprite;
 import studio.baka.satoripixeldungeon.windows.WndBag;
+import studio.baka.satoripixeldungeon.windows.WndBuyMemories;
+import studio.baka.satoripixeldungeon.windows.WndOptions;
 import studio.baka.satoripixeldungeon.windows.WndTradeItem;
 import com.watabou.noosa.Game;
 
@@ -74,9 +76,23 @@ public class Shopkeeper extends NPC {
         }
     };
 
+    /** 用户 2026-12-28：与商店 NPC 对话先弹菜单，可出售物品或购买意识（六张不同号位，每张 110 金币）。 */
+    private static void menu() {
+        GameScene.show(new WndOptions("赫卡提亚", "要出售物品，还是购买意识？", "出售物品", "购买意识") {
+            @Override
+            protected void onSelect(int index) {
+                if (index == 0) {
+                    sell();
+                } else if (index == 1) {
+                    GameScene.show(new WndBuyMemories());
+                }
+            }
+        });
+    }
+
     @Override
     public boolean interact() {
-        Game.runOnRenderThread(Shopkeeper::sell);
+        Game.runOnRenderThread(Shopkeeper::menu);
         return false;
     }
 }
