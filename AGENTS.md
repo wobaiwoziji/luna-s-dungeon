@@ -27,9 +27,9 @@
   先 `spawnTriangleThenSlash` 围绕目标画三角形——三边按 0→1、1→2、2→0 顺序用 `TriEdge`（`signal_red_tri_edge.png`
   64×14 白色渐尖笔画+末端箭头，frame 裁剪从起点画到终点，每笔 `TRI_EDGE_TIME=0.08s`，延迟 0/0.10/0.20s，头部白点
   `EdgeHead`）；**每笔 `TRI_HOLD=0.05s` 后 `TRI_FADE=0.14s` 淡出（画一笔就消失，三角形不完整）**，弹出 7 枚白色
-  三笔画完 `TRI_TOTAL=0.28s` 后在目标身上依次插出**三笔交叉白色刀光**（参考图 9668da59…png + 视频帧 m_2.5.png：像刀光插到敌人身上；
+  **画三角与交叉刀光同时进行**（不再等 TRI_TOTAL）：在目标身上依次插出**三笔交叉白色刀光**（参考图 9668da59…png + 视频帧 m_2.5.png：像刀光插到敌人身上；
   `\` 长斜线、`/` 长斜线、`—` 短横线，起点粗亮、向敌人方向渐细；**后面的刀光要小且细**（约 34→23px，纵向缩放 0.60，贴图半宽 ≤1.5px，碎片 scale 0.65））
-  脚本 `make_red_slash_line.py`），每笔 `SLASH_LINE_TIME=0.07s`、延迟 TRI_TOTAL+0/0.05/0.10s、保持 0.10s 后 0.22s 淡出；
+  脚本 `make_red_slash_line.py`），每笔 `SLASH_LINE_TIME=0.07s`、延迟 0/0.05/0.10s、保持 0.10s 后 0.22s 淡出；
   另加 14 颗火花（白/冰白为主 + 约 20% 红火花）。**旧的 beams/burst/arc 多光束星爆弧斩已全部删除（不要加回来）**；
   `weaponLayer`；素材脚本 `make_red_triangle_fx.py`（三角）与 `make_red_slash_line.py`（斩线）。
   伤害由 `actors/hero/RedOrbAttack.use(consumed)` 对每个目标结算：按消球数 25%/50%/75% 攻击伤害

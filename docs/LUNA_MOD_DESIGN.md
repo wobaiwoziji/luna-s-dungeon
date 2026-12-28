@@ -163,19 +163,19 @@
   `GameScene.weaponLayer`；中心 = 目标敌人格（优先 `QuickSlotButton.lastTarget`，否则视野内最近 ENEMY；
   没有可见敌人则自机面向方向前方 20px）。特效本身为纯视觉；伤害/击飞由 RedOrbAttack.use(consumed) 另行结算（见 1.2 红/黄球效果）：
   - **画三角（`spawnTriangleThenSlash`，用户 2026-12-28 强调；参考手绘图 1→2→3 三笔箭头形笔画）**：围绕每个目标画一个随机轻微旋转（±10°）、
-    纵向 ×0.8 压扁、外接半径 26px 的三角形；三条边按 0→1、1→2、2→0 依次用 `TriEdge`
+    纵向 ×0.8 压扁、外接半径 17px（用户要求再小一点，原 26px）的三角形；三条边按 0→1、1→2、2→0 依次用 `TriEdge`
     （`signal_red_tri_edge.png` 64×14 **白色**渐尖笔画 + 末端箭头）通过 `frame(RectF)` 从起点到终点裁剪逐段画出
     （每笔 `TRI_EDGE_TIME=0.08s`，延迟 0/`TRI_EDGE_DELAY=0.10`/0.20s），笔触头部有白色亮点 `EdgeHead`（`spark_white.png`）；
     **每一笔画完只保持 `TRI_HOLD=0.05s` 就 `TRI_FADE=0.14s` 淡出**——第一笔在第二/三笔出现时已消失，三角形不完整、
     呈“画一笔就消失”的趋势；同时弹出 7 枚白色三角碎片 `signal_red_tri_shard.png` 向外飞散。
-    三笔画完（`TRI_TOTAL=0.28s`）后进入中间交叉斩线；素材脚本 `D:\temp\luna-art\make_red_triangle_fx.py`。
+    **三角与后面的刀光同时进行**（用户 2026-12-28；不再等 `TRI_TOTAL`）；素材脚本 `D:\temp\luna-art\make_red_triangle_fx.py`。
   - **中间三笔交叉白色刀光（像刀光插在敌人身上：参考图 9668da59…png + 视频帧 m_2.5.png；旧的 beams/burst/arc 多光束爆发已删除）**：
     在目标（敌人）身上依次插出两长一短三笔白色刀光——`\`（左上→右下穿过敌人，约 34px）、`/`（右上→左下穿过敌人，约 34px）、
     `—`（左→右微上斜短横线，约 23px），三笔在敌人处交叉；每笔起点粗亮、向敌人方向渐细，读作“刀光插到敌人身上”。
     **用户 2026-12-28 要求后面的刀光“小一点、再小一点、细一些”**：长度缩到约 55%、`SlashLine` 纵向缩放 0.60、
     `signal_red_slash_line.png` 笔触最大半宽 1.5px（更细）、三角碎片 scale 0.65。`SlashLine` 用 `signal_red_slash_line.png` 64×12（左端粗亮、向右渐细渐淡的白色笔触，脚本
     `D:\temp\luna-art\make_red_slash_line.py`）通过 `frame(RectF)` 从左到右裁剪画出：每笔 `SLASH_LINE_TIME=0.07s`，
-    延迟 `TRI_TOTAL + 0/0.05/0.10s`，保持 `SLASH_LINE_HOLD=0.10s` 后 `SLASH_LINE_FADE=0.22s` 淡出。
+    延迟 `0/0.05/0.10s`（与画三角同时），保持 `SLASH_LINE_HOLD=0.10s` 后 `SLASH_LINE_FADE=0.22s` 淡出。
     同时弹出 7 枚白色三角碎片（`signal_red_tri_shard.png`）+ 14 颗火花（白 50% / 冰白 0xE6EEFF 30% /
     红 0xE63B4E 12% / 深红 0xC4141C 8%，只伴一点点红火花）。
 - **蓝球额外世界特效**（`effects/SignalCrackFx.java`，参考录屏 屏幕录制 2026-12-27 113856.mp4 的裂地效果）：

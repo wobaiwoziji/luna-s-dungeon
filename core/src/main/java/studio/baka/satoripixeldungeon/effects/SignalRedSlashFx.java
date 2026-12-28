@@ -21,7 +21,7 @@ import java.util.ArrayList;
  * 红色信号球点击攻击特效（参考用户录屏 屏幕录制 2026-12-28 125356.mp4）：
  * 点击红球时在目标敌人处（没有可见敌人则在自机前方）<b>只做画三角这一套特效</b> ——
  * 1) <b>画三角过程（用户 2026-12-28 强调的重中之重，参考手绘图 1→2→3 三笔箭头形笔画）</b>：
- *    以目标为中心画一个略扁、略旋转的三角形，三条边按顺序（0→1、1→2、2→0）用 {@link TriEdge}
+ *    以目标为中心画一个略扁、略旋转的较小三角形（{@link #TRI_RADIUS}=17px，用户要求再小一点），三条边按顺序（0→1、1→2、2→0）用 {@link TriEdge}
  *    画成三笔<b>白色箭头形斜划</b>（signal_red_tri_edge.png 64×14：白色渐尖笔画 + 末端箭头）：
  *    每条边 {@link #TRI_EDGE_TIME}=0.08s 用 frame 裁剪从起点画到终点，延迟 0/
  *    {@link #TRI_EDGE_DELAY}=0.10/0.20s，头部有白色亮点 {@link EdgeHead} 跟随；<b>每一笔画完只保持
@@ -32,7 +32,7 @@ import java.util.ArrayList;
  *    （用户参考图 9668da59…png：两条长斜线 \ 与 / + 一条较短横线 — 在中心交叉，左端粗亮、向右逐渐变细变淡）：
  *    {@link SlashLine} 用 signal_red_slash_line.png 64×12 白色渐细笔触，每笔 {@link #SLASH_LINE_TIME}=0.07s
  *    画出、延迟 0/0.05/0.10s、保持 {@link #SLASH_LINE_HOLD}=0.10s 后 {@link #SLASH_LINE_FADE}=0.22s 淡出；
- *    同时弹出 7 枚白色小三角碎片 + 少量白色/冰白火花 + 一点点红色火花（约 20%，14 颗中 3 颗红）。
+ *    同时弹出 7 枚白色小三角碎片（0.04s 起）+ 少量白色/冰白火花 + 一点点红色火花（0.04s 起，约 20% 红）。
  *    <b>不再播放旧的多光束/星爆/弧斩那“一堆”</b>（用户 2026-12-28 反馈：三角形对了，中间只要参考图那种交叉斩线）。
  *
  * <p>素材（脚本 D:\temp\luna-art\make_red_slash_fx.py，全部在 android/src/main/assets/）：
@@ -50,8 +50,8 @@ import java.util.ArrayList;
  */
 public class SignalRedSlashFx {
 
-    /** 整体特效参考时长（秒）：三角 0.28s + 交叉斩线最晚 0.28+0.10+0.07+0.10+0.22 = 0.77s；带火花约 1.1s 结束。 */
-    public static final float DURATION = 1.1f;
+    /** 整体特效参考时长（秒）：三角与刀光同时（最晚约 0.10+0.07+0.10+0.22=0.49s）；带火花约 0.9s 结束。 */
+    public static final float DURATION = 0.9f;
 
     /** 红球攻击范围：以自机为中心的 3 格（不含自机）：与自机切比雪夫 distance ≤ 3。 */
     public static final int ATTACK_RANGE = 3;
@@ -69,12 +69,12 @@ public class SignalRedSlashFx {
     /** 三笔全部画完的总时长（秒）= 2 * TRI_EDGE_DELAY + TRI_EDGE_TIME = 0.28s；之后才爆发斩击。 */
     public static final float TRI_TOTAL = TRI_EDGE_DELAY * 2f + TRI_EDGE_TIME;
     /** 三角形外接半径（px，纵向压扁 0.8 模拟地面透视）。 */
-    private static final float TRI_RADIUS = 26f;
+    private static final float TRI_RADIUS = 17f;   // 用户 2026-12-28：三角形再画小一点（26 → 17px）
 
     // ---- 中间三笔交叉白色斩线（用户参考图：两条长斜线 \ 和 / + 一条较短横线 —，在中心交叉）----
     /** 每笔斩线“画”出来的时长（秒）。 */
     public static final float SLASH_LINE_TIME = 0.07f;
-    /** 相邻两笔的启动间隔（秒）：三笔依次在 TRI_TOTAL + 0 / 0.05 / 0.10s 出现。 */
+    /** 相邻两笔的启动间隔（秒）：三笔依次在 0 / 0.05 / 0.10s 出现（与画三角同时进行）。 */
     public static final float SLASH_LINE_DELAY = 0.05f;
     /** 每笔画完后保持的时长（秒），随后 SLASH_LINE_FADE 内淡出。 */
     public static final float SLASH_LINE_HOLD = 0.10f;
@@ -146,10 +146,10 @@ public class SignalRedSlashFx {
         for (int i = 0; i < shards; i++) {
             float a = (float) Math.toRadians(Random.Float(0f, 360f));
             float sp = Random.Float(45f, 110f);
-            layer.add(new Shard(tx + Random.Float(-8f, 8f), ty + Random.Float(-6f, 6f),
+            layer.add(new Shard(tx + Random.Float(-7f, 7f), ty + Random.Float(-5f, 5f),
                     (float) Math.cos(a) * sp, (float) Math.sin(a) * sp - 10f,
                     Random.Float(0f, 360f), Random.Float(30f, 90f),
-                    Random.Float(0.30f, 0.50f), TRI_TOTAL + Random.Float(0f, 0.05f)));
+                    Random.Float(0.30f, 0.50f), 0.04f + Random.Float(0f, 0.06f)));
         }
         // 中间三笔交叉白色斩线（参考图：\ 长斜线、/ 长斜线、— 短横线，在中心交叉；左端粗亮→右端细淡）
         // 位置相对目标中心 (tx,ty)
@@ -160,10 +160,12 @@ public class SignalRedSlashFx {
                 {8f, -12f, -10f, 14f},       // 右上→左下（/）
                 {-11f, 0.5f, 10f, -3.5f},    // 左→右微上斜短横线（—）
         };
+        // 用户 2026-12-28：前面（画三角）和后面（交叉刀光）同时进行——刀光延迟不再加 TRI_TOTAL，
+        // 从点击后 0 / 0.05 / 0.10s 就与三角笔画一起出现。
         for (int i = 0; i < lines.length; i++) {
             float[] l = lines[i];
             layer.add(new SlashLine(tx + l[0], ty + l[1], tx + l[2], ty + l[3],
-                    TRI_TOTAL + i * SLASH_LINE_DELAY));
+                    i * SLASH_LINE_DELAY));
         }
         // 三角画完 → 只补少量火花（白色/冰白为主 + 一点点红色；不再播旧的多光束/星爆/弧斩）
         int[] cols = {0xFFFFFF, 0xE6EEFF, 0xE63B4E, 0xC4141C};
@@ -172,7 +174,7 @@ public class SignalRedSlashFx {
         for (int i = 0; i < count; i++) {
             float ang = (float) (Math.PI * 2 * i / count + Random.Float(-0.35f, 0.35f));
             float sp = Random.Float(26f, 78f);
-            float delay = TRI_TOTAL + Random.Float(0.05f, 0.28f);
+            float delay = Random.Float(0.04f, 0.28f);   // 与三角/刀光同时
             float vx = (float) Math.cos(ang) * sp;
             float vy = (float) Math.sin(ang) * sp * 0.8f - 8f;
             float pick = Random.Float();
