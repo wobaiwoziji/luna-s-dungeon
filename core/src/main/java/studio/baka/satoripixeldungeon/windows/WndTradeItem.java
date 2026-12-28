@@ -1,5 +1,6 @@
 package studio.baka.satoripixeldungeon.windows;
 
+import studio.baka.satoripixeldungeon.items.weapon.WornShortsword;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
@@ -234,6 +235,9 @@ public class WndTradeItem extends Window {
 	}
 	
 	private int price( Item item ) {
+        // 用户 2026-12-28：红樱（WornShortsword）商店售价固定 615 金币，不再乘 5*(depth/5+1) 深度倍率
+        // （之前 648 * 10 = 6480 就是被倍率放大的）
+        if (item instanceof WornShortsword) return WornShortsword.PRICE;
         return item.price() * 5 * (Dungeon.depth / 5 + 1);
 	}
 	

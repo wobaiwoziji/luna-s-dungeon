@@ -43,7 +43,7 @@
   1 阶解锁效果①：消除信号球（任意颜色、每颗）累积 1 层剑意 `orbStacks`（上限 10 层），每层红樱伤害 +2%
   （`damageRoll` ×(1+0.02×stacks)）；2 阶解锁效果②：进入剑气状态时额外 +1 个剑意球（`SignalOrbs.enterSwordState`：总额外 3 个）。
 - **商店固定刷新**：`ShopRoom.generateItems` 中仅当 `Dungeon.hero.heroClass == WARRIOR` 时每个商店额外上架一把红樱，
-  `price()=648` 金币；其他角色游玩不刷新红樱。
+  售价固定 615 金币（`WornShortsword.PRICE=615`；`WndTradeItem.price` 对红樱特判直接返回 615，不乘 `5*(depth/5+1)` 深度倍率，之前 648 被放大成 6480）；其他角色游玩不刷新红樱。
 - 存档字段：`hy_fed` / `hy_asc` / `hy_stacks`（`WornShortsword.storeInBundle/restoreFromBundle`）。
 
 ## 0.9 阿尔法专精（三消专精）

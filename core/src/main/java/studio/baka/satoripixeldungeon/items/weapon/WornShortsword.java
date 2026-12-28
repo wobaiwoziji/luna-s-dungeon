@@ -38,7 +38,7 @@ import java.util.ArrayList;
  *       1 阶解锁效果①：消除信号球时（任意颜色）每颗累积 1 层剑意（{@link #orbStacks}，上限 10 层），
  *       每层使红樱伤害 +2%（{@code damageRoll} 中 ×(1+0.02*stacks)）；<br>
  *       2 阶解锁效果②：进入剑气状态（核心）时额外获得 1 个剑意球（见 SignalOrbs.enterSwordState）。</li>
- *   <li>商店固定刷新：仅当玩家角色为阿尔法时每个商店额外上架一把红樱，售价 648 金币（{@link #price()}，
+ *   <li>商店固定刷新：仅当玩家角色为阿尔法时每个商店额外上架一把红樱，售价固定 615 金币（{@link #price()} + WndTradeItem.price 对红樱特判不乘深度倍率，
  *       见 ShopRoom.generateItems）。</li>
  *   <li>存档：fedMelee / ascension / orbStacks 存 Bundle（hy_fed / hy_asc / hy_stacks）。</li>
  * </ul>
@@ -59,7 +59,7 @@ public class WornShortsword extends Weapon {
     public static final int ASCEND_MAX = 2;
     public static final int MAX_ORB_STACKS = 10;
     public static final float STACK_PCT = 0.02f;
-    public static final int PRICE = 648;
+    public static final int PRICE = 615;   // 用户 2026-12-28：商店售价固定 615 金币（不被深度倍率放大）
 
     public boolean sniperSpecial = false;
     public int tier;

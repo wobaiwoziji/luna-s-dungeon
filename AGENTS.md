@@ -82,7 +82,7 @@
   （`WornShortsword.isHeld(hero)`：不获得新球、已有球在 SignalOrbBar 变灰不可点、SignalReadyFx 雾气特效停止、点击被拦）；
   不支持强化卷轴（`isUpgradable=false`）；界面多「升阶」「强化」两按钮：强化只能喂近战武器 `MeleeWeapon`（每喂 1 把 +1 伤害），
   升阶只能喂另一把红樱（最多 2 阶，每阶 +3 伤害；1 阶：消球每颗 +1 层剑意上限 10 层每层伤害 +2%；2 阶：进入剑意状态额外 +1 剑意球，
-  共 +3 个）；商店仅阿尔法游玩时固定上架一把红樱，售价 648 金币（ShopRoom.generateItems + WornShortsword.price()）。
+  共 +3 个）；商店仅阿尔法游玩时固定上架一把红樱，售价固定 615 金币（WndTradeItem.price 特判红樱不乘深度倍率）（ShopRoom.generateItems + WornShortsword.price()）。
 
 - **阿尔法攻击动画/受击反馈（2026-12-28）**：`HeroSprite.showWeapon` WARRIOR 分支只有 `WornShortsword.isHeld(hero)` 时才显示
   `weapon_warrior.png` 挥剑动画，否则不画武器（空手挥击动画）；`HeroSprite.onAttackHit` WARRIOR 的受击反馈统一为
