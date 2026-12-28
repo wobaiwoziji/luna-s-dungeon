@@ -80,6 +80,12 @@
   `hero.damageRoll()` 的 **4%/8%/12%**（消 1/2/3 个；`PCT_PER_TIER=0.04f`，`EXTRA_HITS=2`，
   `round(base * tier * 0.04)`，base>0 最低 1，base==0 时 damage(0)；`Hero.onAttackComplete` 命中块调用
   `SignalBoost.onMeleeHit`）。重复触发刷新时长并替换等级。投掷不触发、未命中不触发、主伤害击杀后剩余附伤不再结算。
+  三消蓝球（consumed==3 且 color==BLUE）后设置 `SignalOrbs.blueTripleReady=true` 并调用 `SignalReadyFx.start()`：
+  角色身边持续**雾气缭绕 + 红色竖线火花粒子**（`effects/SignalReadyFx.java`：作为 Group 加到 `weaponLayer` 并跟随英雄；
+  每 0.07s 生成 1 个白色/冰白雾团 `signal_mist_puff.png` 32×32，缓慢上飘外扩、alpha 峰值约 0.40；每 0.09s 生成 1 条
+  `signal_red_spark_line.png` 3×14 红色竖线向上飘起 22~36px/s；贴图脚本 `D:\temp\luna-art\make_blue_triple_ready_fx.py`）。
+  该特效一直持续到**下一次任意三消触发剑意状态**（`SignalOrbBar.onClick` 里 `enterSwordState()` 后立即 `SignalReadyFx.stop()`；
+  `SignalReadyFx.update` 也会在 `blueTripleReady` 为 false/英雄死亡时自动清除）；`SignalOrbBar.update` 负责读档/切层后恢复。
 - **红/黄球效果**：
   - **红球（伤害/击飞机制）**：`actors/hero/RedOrbAttack.java`，点击红球时
     `SignalOrbBar.onClick` 在 `SignalRedSlashFx.show()` 后调用 `RedOrbAttack.use(consumed)`：

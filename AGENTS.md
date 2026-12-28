@@ -12,6 +12,7 @@
   一组（三连组），段左端余 2 个相邻同色球为二连组，余 1 个为散球；只有同组内部无白点，其余相邻球
   之间都有白点（组|别的球、散球|散球都画，参考图 `[B][BBB][Y][RR][BBB] → B·BBB·Y·RR·BBB`）；
   点击消整组（3 或 2 个）或散球 1 个；
+  三消蓝球后（`SignalOrbs.blueTripleReady`）角色身边持续**雾气 + 红色竖线火花粒子**特效 `effects.SignalReadyFx`（Group 跟随英雄：每 0.07s 白色雾团 `signal_mist_puff.png` + 每 0.09s `signal_red_spark_line.png` 红色竖线上升；持续到下一次任意三消触发剑意状态时 `SignalReadyFx.stop()` 解除；`SignalOrbBar.update` 自动恢复）。
   蓝球消耗进入强化状态 `SignalBoost` 5 回合（等级=消球数 1/2/3），三消同时给 `Adrenaline` 二倍速 5 回合；强化期间近战命中按消球数额外附加 2 次伤害，每次 4%/8%/12% 攻击伤害（`PCT_PER_TIER=0.04f`、`EXTRA_HITS=2`，`round(base*tier*0.04)`，base>0 最低 1）；强化状态下消除剑意球额外释放 2 段剑气，每段 8%/16%/24% 攻击伤害（`SwordIntent.EXTRA_QI_COUNT=2`、`EXTRA_QI_PCT_PER_ORB=0.08f`）；点击反馈：单球=球周围粒子+小白环+轻音效，成组=每颗被消球粒子+
   组中心放射粒子+大白环+较响音效（`SignalOrbBar.playClickFeedback`，光环 `orb_ring.png`）；
   三色点击音效均来自用户录屏并由 `SignalOrbBar.orbSfx(color)` 映射：红 `SND_RED_ORB=snd_red_orb.mp3`

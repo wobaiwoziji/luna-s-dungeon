@@ -18,6 +18,7 @@ import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
 import studio.baka.satoripixeldungeon.actors.hero.SwordIntent;
 import studio.baka.satoripixeldungeon.effects.HeroTipSpark;
 import studio.baka.satoripixeldungeon.effects.SignalCrackFx;
+import studio.baka.satoripixeldungeon.effects.SignalReadyFx;
 import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
 import studio.baka.satoripixeldungeon.effects.SignalSlashFx;
 import studio.baka.satoripixeldungeon.effects.YellowOrbDash;
@@ -140,6 +141,11 @@ public class SignalOrbBar extends Component {
         }
         if (SignalOrbs.revision() != lastRevision) {
             refresh();
+        }
+        // 三消蓝球后等待任意三消期间的角色持续特效（雾气 + 红色竖线火花）：读档/切层/首帧保证存在；
+        // 状态结束（任意三消进入剑意状态、exitSwordState、reset）由 SignalReadyFx.update 自动移除。
+        if (SignalOrbs.isBlueTripleReady()) {
+            SignalReadyFx.start();
         }
     }
 
@@ -459,14 +465,18 @@ public class SignalOrbBar extends Component {
             // 1) 先三消一次蓝色信号球（consumed==3 且 color==BLUE）→ blueTripleReady=true；
             // 2) 之后任意一次三消（任意颜色、consumed==3，包括再次蓝色三消）→ 后撤 + 进入剑意状态：
             //    现有全部信号球转化为剑意球 + 额外 2 个剑意球；之后普通攻击获得的球也都是剑意球；
-            // 3) 剑意状态永久（本局重开 reset 才清），不再重复触发。
+            // 3) 剑意状态持续 6 回合（SwordState Buff），期间不再重复触发；蓝三消就绪特效由 SignalReadyFx 负责。
             boolean swordTrigger = consumed >= 3 && !SignalOrbs.isSwordState() && SignalOrbs.isBlueTripleReady();
             if (consumed >= 3 && color == SignalOrbs.BLUE && !SignalOrbs.isSwordState()) {
                 SignalOrbs.setBlueTripleReady(true);
+                // 三消蓝球后：角色身边持续雾气 + 红色竖线火花，直到下一次任意三消触发剑意状态解除
+                SignalReadyFx.start();
             }
             boolean deferredTurn = false;
             if (swordTrigger) {
                 SignalOrbs.enterSwordState();
+                // 进入剑意状态：立即解除身上的雾气/红色火花持续特效
+                SignalReadyFx.stop();
                 // 后撤 1 格（0.18s 滑动）；失败（墙/被占/越界）则原地进入剑意状态，回合仍由下方延迟结算
                 deferredTurn = SwordIntent.backstep();
                 refresh();
