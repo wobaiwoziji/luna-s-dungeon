@@ -5,7 +5,6 @@ import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.buffs.ShieldBuff;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.items.armor.Armor;
-import studio.baka.satoripixeldungeon.items.scrolls.ScrollOfTeleportation;
 import studio.baka.satoripixeldungeon.messages.Messages;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.ItemSpriteSheet;
@@ -20,10 +19,7 @@ import java.util.ArrayList;
 public class BrokenSeal extends Item {
 
     private static final String AC_AFFIX = "AFFIX";
-    private static final String AC_TP = "TP";
     private static final String AC_DP = "DP";
-
-    private static final int manaRequire = 6;
 
     //only to be used from the quickslot, for tutorial purposes mostly.
     public static final String AC_INFO = "INFO_WINDOW";
@@ -39,7 +35,7 @@ public class BrokenSeal extends Item {
         unique = true;
         bones = false;
 
-        defaultAction = AC_TP;
+        defaultAction = AC_AFFIX;
     }
 
     /** 已搭配的意识数量（0..6）：每颗使英雄攻击伤害 +1（见 Hero.damageRoll）。 */
@@ -74,7 +70,6 @@ public class BrokenSeal extends Item {
         actions.add(AC_DP);
         actions.remove(AC_THROW);
         actions.add(AC_AFFIX);
-        actions.add(AC_TP);
         return actions;
     }
 
@@ -90,17 +85,6 @@ public class BrokenSeal extends Item {
                 break;
             case AC_INFO:
                 GameScene.show(new WndItem(null, this, true));
-                break;
-            case AC_TP:
-                curUser = hero;
-                curItem = this;
-                //GameScene.selectCell(shooter);
-                if (hero.mana >= manaRequire) {
-                    new ScrollOfTeleportation().doRead2();
-                    hero.mana -= manaRequire;
-                } else {
-                    GLog.w(Messages.get(this, "not_enough_mana"), hero.mana, hero.getMaxmana(), manaRequire);
-                }
                 break;
             case AC_DP:
                 if (hero.belongings.backpack.contains(this) || isEquipped(hero)) {

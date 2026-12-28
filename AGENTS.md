@@ -95,7 +95,7 @@
   一击必杀（DebugCheats.oneHitKill，Char.damage 对 ENEMY 改为 HP+1000）、回满血、等级+1、力量+1、获得红樱/近战武器（匕首）、
   信号球四色各+1/随机10颗/清空（SignalOrbs.debugAdd/debugClear）。改楼层/调试后可配合 `D:\mywork\luna-s-dungeon\dist` 导出 APK。
 
-- **意识卡槽 / 意识（2026-12-28）**：原第三只眼 `BrokenSeal` 改名**意识卡槽**（安装护甲/转移/升级/逆元护盾/耗6灵力传送保留）；
+- **意识卡槽 / 意识（2026-12-28）**：原第三只眼 `BrokenSeal` 改名**意识卡槽**（安装护甲/转移/升级/逆元护盾保留；随机移动（传送 AC_TP）已按要求删除）；
   装有它的护甲多一个 `AC_MEMORY`「搭配意识」按钮 → `WndMemorySlots`（**横 2 列 × 竖 3 行共 6 格**，点击空位从背包选 `items/Memory`「意识」镶嵌，
   点击已搭配可卸下回背包）；意识存于 `BrokenSeal.memories[6]`（存档 `mem_0..5`）；每颗意识使 `Hero.damageRoll` +1 攻击伤害；
   敌人 `Mob.rollToDropLoot` 额外 15% 掉落意识；调试修改器有「获得意识」「获得意识卡槽」。

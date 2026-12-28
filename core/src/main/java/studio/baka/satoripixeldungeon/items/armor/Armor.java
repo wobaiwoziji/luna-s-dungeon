@@ -14,7 +14,6 @@ import studio.baka.satoripixeldungeon.items.EquipableItem;
 import studio.baka.satoripixeldungeon.items.Item;
 import studio.baka.satoripixeldungeon.items.armor.curses.*;
 import studio.baka.satoripixeldungeon.items.armor.glyphs.*;
-import studio.baka.satoripixeldungeon.items.scrolls.ScrollOfTeleportation;
 import studio.baka.satoripixeldungeon.levels.Terrain;
 import studio.baka.satoripixeldungeon.messages.Messages;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
@@ -35,11 +34,9 @@ import java.util.Arrays;
 public class Armor extends EquipableItem {
 
     protected static final String AC_DETACH = "DETACH";
-    protected static final String AC_TP = "TP";
     /** 用户 2026-12-28：装有意识卡槽的防具多一个「搭配意识」按钮（2×3 六格意识槽）。 */
     protected static final String AC_MEMORY = "MEMORY";
 
-    public static final int manaRequire = 6;
 
     public enum Augment {
         EVASION(1.5f, -1f),
@@ -111,7 +108,7 @@ public class Armor extends EquipableItem {
         curseInfusionBonus = bundle.getBoolean(CURSE_INFUSION_BONUS);
         seal = (BrokenSeal) bundle.get(SEAL);
 
-        if (seal != null) defaultAction = AC_TP;
+        // 意识卡槽不再带传送技能（用户 2026-12-28：删除随机移动效果）
 
         //pre-0.7.2 saves
         if (bundle.contains("unfamiliarity")) {
@@ -138,7 +135,6 @@ public class Armor extends EquipableItem {
         if (seal != null) {
             actions.add(AC_DETACH);
             actions.add(AC_MEMORY);
-            actions.add(AC_TP);
         }
         return actions;
     }
@@ -180,16 +176,6 @@ public class Armor extends EquipableItem {
             curUser = hero;
             curItem = this;
             GameScene.show(new WndMemorySlots(this));
-        } else if (action.equals(AC_TP) && seal != null) {
-            curUser = hero;
-            curItem = this;
-            //GameScene.selectCell(shooter);
-            if (hero.mana >= manaRequire) {
-                new ScrollOfTeleportation().doRead2();
-                hero.mana -= manaRequire;
-            } else {
-                GLog.w(Messages.get(this, "not_enough_mana"), hero.mana, hero.getMaxmana(), manaRequire);
-            }
         }
     }
 
@@ -202,7 +188,6 @@ public class Armor extends EquipableItem {
 
             hero.belongings.armor = this;
 
-            if (seal != null) defaultAction = AC_TP;
 
             cursedKnown = true;
             if (cursed) {

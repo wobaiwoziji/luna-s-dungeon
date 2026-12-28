@@ -458,7 +458,7 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 ## 0.6 「意识卡槽」与「意识」（2026-12-28，替换第三只眼）
 
 - **第三只眼 → 意识卡槽**：`items/BrokenSeal.java` 原机制保留（安装到护甲 / 随护甲转移 / 携带一次升级 /
-  逆元护盾上限护甲等级+阶数+1 / 随机移动耗 6 灵力），文案 `items.brokenseal.*`、`items.armor.armor.detach_seal`、
+  逆元护盾上限护甲等级+阶数+1）；**随机移动（传送）效果已删除**（用户 2026-12-28：护甲和意识卡槽都不再有 TP，Armor/BrokenSeal 的 AC_TP、manaRequire、ScrollOfTeleportation 相关代码移除），文案 `items.brokenseal.*`、`items.armor.armor.detach_seal`、
   `seal_attached`（带 `%d/6` 意识数量）、选人界面 `warrior_desc_misc` 全部改名「意识卡槽」；安装按钮 `ac_affix`=「安装」。
 - **护甲新增按钮「搭配意识」**（`Armor.AC_MEMORY`，仅 `seal != null` 时在 `Armor.actions` 出现）→ `windows/WndMemorySlots.java`：
   横 2 列 × 竖 3 行共 6 格意识槽；空位「空」点击弹出背包选「意识」（`WndBag.Mode.ALL`，只接受 `items/Memory.java`）放入该格，
