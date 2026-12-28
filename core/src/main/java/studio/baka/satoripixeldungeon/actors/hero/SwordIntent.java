@@ -122,6 +122,8 @@ public class SwordIntent {
             if (hero.sprite instanceof HeroSprite) {
                 ((HeroSprite) hero.sprite).onAttackHit(mob);
             }
+            // 用户 2026-12-28：「凯瑟琳」2 件套：剑意球 3 消命中目标时施加破防（防御 -20%，8 回合，10 回合冷却）
+            if (consumed >= 3) CatherineSet.tryDefenseDown(hero, java.util.Collections.singletonList(mob));
             for (int i = 0; i < hits; i++) {
                 if (!mob.isAlive()) break;
                 mob.damage(dmg, hero);

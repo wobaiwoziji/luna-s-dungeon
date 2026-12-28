@@ -177,17 +177,17 @@ public class ItemSpriteSheet {
 		}
 	}
 
-	// 用户 2026-12-28：达尔文「意识」卡片像素画（6 张，1..6 号位），占用 row 32 紧接巴顿的 6 个空位
-	private static final int DARWIN_MEMORY  =                                       xy(7, 32);  //6 slots
-	public static final int DARWIN_MEMORY_1 = DARWIN_MEMORY;
-	public static final int DARWIN_MEMORY_2 = DARWIN_MEMORY+1;
-	public static final int DARWIN_MEMORY_3 = DARWIN_MEMORY+2;
-	public static final int DARWIN_MEMORY_4 = DARWIN_MEMORY+3;
-	public static final int DARWIN_MEMORY_5 = DARWIN_MEMORY+4;
-	public static final int DARWIN_MEMORY_6 = DARWIN_MEMORY+5;
+	// 用户 2026-12-28：凯瑟琳「意识」卡片像素画（6 张，1..6 号位），占用 row 32 紧接巴顿的 6 个空位
+	private static final int CATHERINE_MEMORY  =                                       xy(7, 32);  //6 slots
+	public static final int CATHERINE_MEMORY_1 = CATHERINE_MEMORY;
+	public static final int CATHERINE_MEMORY_2 = CATHERINE_MEMORY+1;
+	public static final int CATHERINE_MEMORY_3 = CATHERINE_MEMORY+2;
+	public static final int CATHERINE_MEMORY_4 = CATHERINE_MEMORY+3;
+	public static final int CATHERINE_MEMORY_5 = CATHERINE_MEMORY+4;
+	public static final int CATHERINE_MEMORY_6 = CATHERINE_MEMORY+5;
 	static{
 		for (int i = 0; i < 6; i++){
-			assignItemRect(DARWIN_MEMORY + i, 16, 16);
+			assignItemRect(CATHERINE_MEMORY + i, 16, 16);
 		}
 	}
 

@@ -422,10 +422,9 @@ public class Hero extends Char {
         if (dmg > 0 && Memory.pattonCount(this) >= 2) {
             dmg = Math.max(1, Math.round(dmg * 1.03f));
         }
-        // 用户 2026-12-28：「达尔文」2 件套：消球叠层，每层额外伤害加成 +3%（最多 5 层，4 回合，见 DarwinBoost）
-        DarwinBoost darwinBoost = buff(DarwinBoost.class);
-        if (dmg > 0 && darwinBoost != null && darwinBoost.stacks() > 0) {
-            dmg = Math.max(1, Math.round(dmg * (1f + DarwinBoost.BONUS_PER_STACK * darwinBoost.stacks())));
+        // 用户 2026-12-28：「凯瑟琳」4 件套：受到伤害后 5 回合内自身伤害 +15%（见 CatherinePower）
+        if (dmg > 0 && buff(CatherinePower.class) != null) {
+            dmg = Math.max(1, Math.round(dmg * (1f + CatherinePower.DMG_BONUS)));
         }
         if (dmg < 0) dmg = 0;
 
@@ -1157,6 +1156,12 @@ public class Hero extends Char {
         }
 
         super.damage(dmg, src);
+
+        // 用户 2026-12-28：「凯瑟琳」4 件套：受到伤害时获得 10 点生命护盾 + 自身伤害 +15% 5 回合，8 回合冷却
+        // （排除饥饿与延迟伤害；仅在结算后仍存活且本次伤害 > 0 时触发，见 actors.hero.CatherineSet）
+        if (dmg > 0 && isAlive() && !(src instanceof Hunger) && !(src instanceof Viscosity.DeferedDamage)) {
+            CatherineSet.onHeroDamaged(this);
+        }
     }
 
     public void checkVisibleMobs() {

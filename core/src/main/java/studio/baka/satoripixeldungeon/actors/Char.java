@@ -361,6 +361,10 @@ public abstract class Char extends Actor {
         if (dmg > 0 && buff(Puncture.class) != null) {
             dmg = Math.max(1, Math.round(dmg * 1.07f));
         }
+        // 用户 2026-12-28：「凯瑟琳」2 件套破防状态：目标防御降低 20%（受到的伤害 +20%，与巴顿刺伤同样乘算）
+        if (dmg > 0 && buff(studio.baka.satoripixeldungeon.actors.buffs.CatherineDefenseDown.class) != null) {
+            dmg = Math.max(1, Math.round(dmg * studio.baka.satoripixeldungeon.actors.buffs.CatherineDefenseDown.MULT));
+        }
 
         //TODO improve this when I have proper damage source logic
         if (AntiMagic.RESISTS.contains(src.getClass()) && buff(ArcaneArmor.class) != null) {

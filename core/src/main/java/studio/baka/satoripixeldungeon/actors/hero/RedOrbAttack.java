@@ -80,6 +80,10 @@ public class RedOrbAttack {
         int dmg = scaledDamage(base, damagePercent(consumed));
         int extra = consumed >= 3 ? scaledDamage(base, EXTRA_TRIPLE_PCT) : 0;
 
+        // 用户 2026-12-28：「凯瑟琳」2 件套：红球 3 消对 3 格内全部命中目标施加破防（防御 -20%，8 回合，10 回合冷却），
+        // 在伤害结算前施加，使本次 3 消伤害即享受 +20%
+        if (consumed >= 3) CatherineSet.tryDefenseDown(hero, targets);
+
         for (Mob target : targets) {
             if (target == null || !target.isAlive()) continue;
             // 三消：先击飞 1 格（此刻目标必然还活着；之后伤害即使把它打死也照常结算）

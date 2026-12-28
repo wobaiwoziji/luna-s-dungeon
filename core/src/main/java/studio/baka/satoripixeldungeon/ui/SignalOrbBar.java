@@ -11,7 +11,7 @@ import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.actors.buffs.SignalBoost;
-import studio.baka.satoripixeldungeon.actors.hero.DarwinSet;
+import studio.baka.satoripixeldungeon.actors.hero.CatherineSet;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.RedOrbAttack;
@@ -534,9 +534,10 @@ public class SignalOrbBar extends Component {
             WornShortsword hy = WornShortsword.equipped(hero);
             if (hy != null && hy.ascension >= 1) hy.addOrbStacks(consumed);
 
-            // 达尔文套装（用户 2026-12-28）：2 件套消球叠额外伤害加成；4 件套记录红/蓝/黄三色，
-            // 集齐后以角色为中心释放直径 10 格冲击波（200% 伤害）并刷新标记（见 actors.hero.DarwinSet）
-            DarwinSet.onOrbConsumed(hero, consumed, color);
+            // 凯瑟琳 2 件套（用户 2026-12-28）：3 消技能降低目标 20% 防御 8 回合（10 回合冷却）。
+            // 红/黄/剑意 3 消在各自攻击类（RedOrbAttack / YellowOrbDash / SwordIntent）结算伤害前对命中目标调用
+            // CatherineSet.tryDefenseDown；蓝球 3 消无直接目标，这里取 5 格内最近可见敌人作为破防目标。
+            if (consumed >= 3 && color == SignalOrbs.BLUE) CatherineSet.onBlueTriple(hero);
 
             // 核心被动“剑意状态”（用户需求，数据状态见 SignalOrbs，战斗见 SwordIntent）：
             // 1) 先三消一次蓝色信号球（consumed==3 且 color==BLUE）→ blueTripleReady=true；

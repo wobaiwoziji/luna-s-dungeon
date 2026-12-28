@@ -8,6 +8,7 @@ import com.watabou.utils.PointF;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.Actor;
 import studio.baka.satoripixeldungeon.actors.Char;
+import studio.baka.satoripixeldungeon.actors.hero.CatherineSet;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
 import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
@@ -161,6 +162,8 @@ public class YellowOrbDash {
         if (base < 0) base = 0;
         float pct = Math.max(1, Math.min(3, consumed)) * PCT_PER_ORB;
         int dmg = base <= 0 ? 0 : Math.max(1, Math.round(base * pct));
+        // 用户 2026-12-28：「凯瑟琳」2 件套：黄球 3 消对沿途全部目标施加破防（防御 -20%，8 回合，10 回合冷却）
+        if (consumed >= 3) CatherineSet.tryDefenseDown(hero, victims);
         for (Char ch : victims) {
             if (ch != null && ch.isAlive() && ch.alignment == Char.Alignment.ENEMY) {
                 ch.damage(dmg, hero);

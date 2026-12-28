@@ -9,7 +9,7 @@ import studio.baka.satoripixeldungeon.ui.Window;
 import studio.baka.satoripixeldungeon.utils.GLog;
 
 /**
- * 商店 NPC「购买意识」窗口（用户 2026-12-28）：展示「巴顿」「达尔文」两套意识，
+ * 商店 NPC「购买意识」窗口（用户 2026-12-28）：展示「巴顿」「凯瑟琳」两套意识，
  * 每套 6 张不同号位（1..6 号位），每张固定售价 {@link Memory#PRICE}=110 金币，
  * 直接扣 Dungeon.gold（不走 WndTradeItem 的深度倍率）。
  *
@@ -22,8 +22,8 @@ public class WndBuyMemories extends Window {
     private static final float GAP = 2f;
     private static final float BTN_H = 14f;
 
-    private static final String[] SET_KEYS = {Memory.SET_PATTON, Memory.SET_DARWIN};
-    private static final String[] SET_NAMES = {"巴顿", "达尔文"};
+    private static final String[] SET_KEYS = {Memory.SET_PATTON, Memory.SET_CATHERINE};
+    private static final String[] SET_NAMES = {"巴顿", "凯瑟琳"};
 
     private final boolean[][] sold = new boolean[SET_KEYS.length][Memory.SLOTS];
     private RenderedTextBlock goldLabel;
@@ -32,7 +32,7 @@ public class WndBuyMemories extends Window {
     public WndBuyMemories() {
         super();
 
-        RenderedTextBlock title = PixelScene.renderTextBlock("购买意识（巴顿 / 达尔文）", 9);
+        RenderedTextBlock title = PixelScene.renderTextBlock("购买意识（巴顿 / 凯瑟琳）", 9);
         title.hardlight(Window.TITLE_COLOR);
         title.setPos((WIDTH - title.width()) / 2f, 2f);
         add(title);
