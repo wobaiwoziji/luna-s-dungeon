@@ -582,3 +582,5 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 2026-12-29：修复打开调试修改器报错 `NullPointerException at ScrollPane.layout(ScrollPane.java:64)`——`ScrollPane.setRect()` 的 layout 需要 `camera()`，必须先 `add(pane)` 再 `setRect`。已修正 `WndDebugCheats`、`WndBuyMemories`、`WndMessage`、`WndTitledMessage`、`WndInfoItem`、`WndItem`、`WndChooseWay`、`WndOptions`、`WndStory`；`WndClass` 的 Tab 在构造时未挂到窗口，改为加入窗口后再 `layoutPane()`。
 
 - 2026-12-29：修复作弊菜单等滚动窗口错位——`ScrollPane.setRect()` 依赖 Window 的最终相机尺寸，必须先 `resize()` 窗口（及 `add(pane)`）后再 `setRect()`。已修正 `WndDebugCheats`/`WndBuyMemories`/`WndMessage`/`WndTitledMessage`/`WndInfoItem`/`WndItem`/`WndChooseWay`/`WndOptions`/`WndStory`/`WndClass`。
+
+- 2026-12-29：调试修改器标题「调试修改器」与状态文字移出 ScrollPane，固定在窗口顶部（按钮列表从 `listTop=status.bottom()+3` 开始滚动），避免滚动态遮住顶部文本。
