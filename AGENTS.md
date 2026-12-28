@@ -88,4 +88,4 @@
   `weapon_warrior.png` 挥剑动画，否则不画武器（空手挥击动画）；`HeroSprite.onAttackHit` WARRIOR 的受击反馈统一为
   `HeroSlashFx.impactRedCrescent`（`slash_hit_red_crescent.png` 40×14 红色细小月牙，0.24s 渐隐，脚本 `make_hit_crescent.py`）。
 
-- **信号球位置（2026-12-28）**：`SignalOrbBar.refresh` 以背包按钮为边界（`Toolbar.inventoryRightX()/inventoryLeftX()/inventoryOnLeft()`）对齐信号球（不再直接按屏幕宽度右对齐，修复手机溢出屏幕），并夹取在 2..width-BANK_W-2；`SignalOrbBar.update` 监听锚点变化自动 refresh。
+- **信号球位置（2026-12-28）**：`SignalOrbBar.refresh` 以背包按钮为边界（`Toolbar.inventoryRightX()/inventoryLeftX()/inventoryOnLeft()`）对齐信号球并夹在屏幕 [2, width-2] 内；可用宽度不足 BANK_W=142 时整排等比缩小（`scale=avail/BANK_W`），避免手机窄屏溢出；`SignalOrbBar.update` 监听锚点变化自动 refresh。

@@ -181,22 +181,38 @@ public class SignalOrbBar extends Component {
         int firstSlot = MAX - count;
         int[] group = SignalOrbs.groups();
 
-        // 用户 2026-12-28 手机适配：以背包图案为边界对齐信号球（不再用屏幕宽度直接右对齐，手机上会跑出屏幕外）。
-        // 普通布局：信号球整排以背包按钮的右边界为右边界（bank 右边缘 = 背包右边缘 - RIGHT_MARGIN），向左排；
-        // flipToolbar 背包在左半边时：以背包左边界为左边界（bank 左边缘 = 背包左边缘 + RIGHT_MARGIN），向右排。
-        // 最后再夹取到屏幕范围内（左右各留 2px），避免任何情况下溢出屏幕。
-        float bankLeft;
-        if (Toolbar.inventoryOnLeft()) {
-            float invLeft = Toolbar.inventoryLeftX();
-            bankLeft = invLeft >= 0f ? Math.round(invLeft + RIGHT_MARGIN)
-                    : Math.round(x + Math.max(0f, width - RIGHT_MARGIN - BANK_W));
+        // 用户 2026-12-28 手机适配：以背包按钮为边界，并且绝不能超出手机屏幕（不同手机 uiCamera 宽度
+        // 可能只有 135px 左右，比 12 格 bank 的 142px 还窄，之前会直接跑出屏幕）。
+        //   普通布局：bank 右边界 = min(背包按钮右边界 - RIGHT_MARGIN, 屏幕宽 - 2)，向左排；
+        //   flipToolbar（背包在左半边）：bank 左边界 = 背包左边界 + RIGHT_MARGIN，向右排（右侧夹到屏幕宽 - 2）。
+        // 可用宽度不足 BANK_W 时按比例缩小整排（格距 pitch、球大小 orbSize、白点同步缩放），保证整排都留在屏幕内。
+        boolean onLeft = Toolbar.inventoryOnLeft();
+        float invRight = Toolbar.inventoryRightX();
+        float invLeft = Toolbar.inventoryLeftX();
+        float screenW = width > 0f ? width : (camera != null ? camera.width : BANK_W + 4f);
+        float leftBound, rightBound;
+        if (onLeft && invLeft >= 0f) {
+            leftBound = Math.max(2f, invLeft + RIGHT_MARGIN);
+            rightBound = screenW - 2f;
+        } else if (!onLeft && invRight >= 0f) {
+            leftBound = 2f;
+            rightBound = Math.min(invRight - RIGHT_MARGIN, screenW - 2f);
         } else {
-            float invRight = Toolbar.inventoryRightX();
-            bankLeft = invRight >= 0f ? Math.round(invRight - RIGHT_MARGIN - BANK_W)
-                    : Math.round(x + Math.max(0f, width - RIGHT_MARGIN - BANK_W));
+            leftBound = 2f;
+            rightBound = screenW - 2f;
         }
-        float maxBankLeft = Math.max(2f, width - BANK_W - 2f);
-        bankLeft = Math.max(2f, Math.min(bankLeft, maxBankLeft));
+        float avail = rightBound - leftBound;
+        if (avail < 60f) {   // 极端布局兜底：直接用屏幕宽度
+            leftBound = 2f;
+            rightBound = screenW - 2f;
+            avail = rightBound - leftBound;
+        }
+        float scale = Math.min(1f, avail / BANK_W);
+        float pitch = SLOT * scale;
+        float orbSize = ORB * scale;
+        float bankSpan = BANK_W * scale;
+        float bankLeft = onLeft ? leftBound : rightBound - bankSpan;
+        bankLeft = Math.max(2f, Math.min(bankLeft, Math.max(2f, screenW - 2f - bankSpan)));
         float curY = Math.round(y + (HEIGHT - ORB) / 2f);
         // 未装备红樱（或不是阿尔法）：信号球变灰、不可点击
         boolean usable = WornShortsword.isHeld(Dungeon.hero);
@@ -206,29 +222,33 @@ public class SignalOrbBar extends Component {
                 int idx = start + k;             // 列表下标（k=0 较新/左，k=count-1 最老/右）
                 int id = SignalOrbs.idAt(idx);
                 int slot = firstSlot + k;
-                int targetX = Math.round(bankLeft + slot * SLOT);
+                float targetX = bankLeft + slot * pitch;
                 OrbButton b = orbs[k];
                 Float oldX = prevPos.get(id);
                 if (oldX == null) {
                     // 新进场的球（新获得，或从左侧隐藏堆补入）：从格位左侧滑入并轻微脉冲
                     b.setOrb(idx, id, SignalOrbs.colorAt(idx), true);
-                    b.setSize(ORB, ORB);
-                    b.startSlide(-OrbButton.SLIDE_DIST);
+                    b.setSize(orbSize, orbSize);
+                    b.setIconScale(scale);
+                    b.startSlide(-OrbButton.SLIDE_DIST * scale);
                 } else {
                     b.setOrb(idx, id, SignalOrbs.colorAt(idx), false);
-                    b.setSize(ORB, ORB);
+                    b.setSize(orbSize, orbSize);
+                    b.setIconScale(scale);
                     // 已在屏上的球换了格位：从旧格位滑到新格位（消耗补位时是向右滑）
                     float delta = oldX - targetX;
                     if (Math.round(delta) != 0) b.startSlide(delta);
                 }
-                b.setPos(targetX, curY);
+                b.setPos(Math.round(targetX * 10f) / 10f, curY);
                 b.visible = true;
                 b.setUsable(usable);
                 if (k < count - 1 && needsDot(group, idx, idx + 1)) {
                     Image d = dots[k];
-                    // 白点放在第 slot 格与第 slot+1 格之间的 2px 空位里
-                    d.x = Math.round(bankLeft + slot * SLOT + ORB);
-                    d.y = Math.round(curY + (ORB - d.height) / 2f);
+                    // 白点放在两球之间的空隙中心（随整排缩放）
+                    float gapCenter = bankLeft + slot * pitch + orbSize + (pitch - orbSize) / 2f;
+                    d.scale.set(scale);
+                    d.x = Math.round(gapCenter - (d.width * scale) / 2f);
+                    d.y = Math.round(curY + (orbSize - d.height * scale) / 2f);
                     if (usable) d.resetColor(); else d.tint(0x666666, 0.8f);
                     d.visible = true;
                 } else {
@@ -382,6 +402,7 @@ public class SignalOrbBar extends Component {
         private int orbId = -1;
         private float pulse = 0f;
         private boolean usable = true;
+        private float iconScale = 1f;   // 窄屏整排缩放（跟随 bank scale）
 
         /** 未装备红樱时图标变灰（可点击性由 onClick 与热区外层统一拦住）。 */
         void setUsable(boolean u) {
@@ -410,9 +431,19 @@ public class SignalOrbBar extends Component {
         protected void layout() {
             super.layout();
             if (icon != null) {
-                icon.x = x + slide;   // 按滑动偏移绘制，按钮热区仍在最终格位
-                icon.y = y;
+                // origin = 球中心 (ORB/2, ORB/2)，scale 后视觉左上角 = icon.x + ORB/2*(1-scale)；
+                // 减去该偏移让缩放后的图标与按钮/格位左上角对齐
+                float off = -(ORB / 2f) * (1f - iconScale);
+                icon.x = x + slide + off;   // 按滑动偏移绘制，按钮热区仍在最终格位
+                icon.y = y + off;
             }
+        }
+
+        /** 窄屏缩放：球图标按比例缩小（格距/热区同步由 bank 缩放）。 */
+        void setIconScale(float s) {
+            iconScale = s;
+            if (icon != null) icon.scale.set(s);
+            layout();
         }
 
         /** 当前最终格位的 x（Component.x 是 protected，外部类通过此方法读取）。 */
@@ -422,11 +453,11 @@ public class SignalOrbBar extends Component {
 
         /** 球心 UI 坐标（用于点击反馈的粒子/光环定位）。 */
         float orbCenterX() {
-            return x + ORB / 2f;
+            return x + (width > 0f ? width : ORB) / 2f;
         }
 
         float orbCenterY() {
-            return y + ORB / 2f;
+            return y + (height > 0f ? height : ORB) / 2f;
         }
 
         /** 设定一次水平滑动：从相对格位 offset 处开始均匀滑回 0（负=从左往右滑）。 */
@@ -450,7 +481,7 @@ public class SignalOrbBar extends Component {
             if (pulse > 0f) {
                 pulse -= Game.elapsed;
                 float s = pulse > 0f ? 1f + 0.35f * (pulse / 0.16f) : 1f;
-                icon.scale.set(s);
+                icon.scale.set(s * iconScale);
             }
             if (slide != 0f) {
                 float step = slideRate * Game.elapsed;

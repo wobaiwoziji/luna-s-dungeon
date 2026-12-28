@@ -437,4 +437,4 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 剧情旧设定文本约 98 条待批量替换。
 - 信号球消耗后的通用技能效果（当前仅蓝球强化 `SignalBoost`）。
 
-- **信号球位置（2026-12-28 手机适配）**：`SignalOrbBar.refresh` 默认以 Toolbar 背包按钮（`Toolbar.inventoryCenterX/onLeft`）上方为起点对齐：普通布局信号球整排右边界 = 背包按钮右边界（右边缘 - RIGHT_MARGIN），整排向左延伸；flipToolbar（背包在左半边）时左边界 = 背包左边界 + RIGHT_MARGIN，整排向右延伸；并夹取在屏幕宽度内（左右各留 2px），`SignalOrbBar.update` 在背包锚点变化时自动重新 refresh。修复手机信号球跑出屏幕外。
+- **信号球位置（2026-12-28 手机适配）**：`SignalOrbBar.refresh` 默认以 Toolbar 背包按钮（`Toolbar.inventoryCenterX/onLeft`）上方为起点对齐：普通布局信号球整排右边界 = min(背包按钮右边界 - RIGHT_MARGIN, 屏幕宽 - 2)，向左延伸；flipToolbar（背包在左半边）时左边界 = 背包左边界 + RIGHT_MARGIN，右侧夹到屏幕宽 - 2；可用宽度 < BANK_W 时按比例缩小整排（pitch=SLOT*scale、orb=ORB*scale、dots 同步 scale）保证 12 格全部留在屏幕内（手机窄屏 uiCamera 宽度可能 <142px 会溢出）；并夹取在屏幕宽度内（左右各留 2px），`SignalOrbBar.update` 在背包锚点变化时自动重新 refresh。修复手机信号球跑出屏幕外。
