@@ -584,3 +584,5 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 2026-12-29：修复作弊菜单等滚动窗口错位——`ScrollPane.setRect()` 依赖 Window 的最终相机尺寸，必须先 `resize()` 窗口（及 `add(pane)`）后再 `setRect()`。已修正 `WndDebugCheats`/`WndBuyMemories`/`WndMessage`/`WndTitledMessage`/`WndInfoItem`/`WndItem`/`WndChooseWay`/`WndOptions`/`WndStory`/`WndClass`。
 
 - 2026-12-29：调试修改器标题「调试修改器」与状态文字移出 ScrollPane，固定在窗口顶部（按钮列表从 `listTop=status.bottom()+3` 开始滚动），避免滚动态遮住顶部文本。
+
+- 2026-12-29：调试修改器顶部再留白——标题 y=8、标题与状态间距 6、状态与按钮列表间距 8；窗口高度改为 `listTop+paneH+4+16+4`，避免文字被边框/按钮遮挡。

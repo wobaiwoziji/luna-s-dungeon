@@ -71,15 +71,16 @@ public class WndDebugCheats extends Window {
         // 2026-12-29：标题与状态文字固定在窗口顶部（不放进 ScrollPane），避免滚动内容遮住顶部文本
         RenderedTextBlock title = PixelScene.renderTextBlock("调试修改器", 9);
         title.hardlight(Window.TITLE_COLOR);
-        title.setPos((contentWidth - title.width()) / 2f, 2f);
+        // 2026-12-29：顶部留白，标题/状态文字与窗口边框、下方按钮之间留出间距，不再被遮住
+        title.setPos((contentWidth - title.width()) / 2f, 8f);
         add(title);
 
         status = PixelScene.renderTextBlock(6);
         status.maxWidth((int) Math.max(60f, contentWidth - 4f));
-        status.setPos(2f, title.bottom() + 2f);
+        status.setPos(2f, title.bottom() + 6f);
         add(status);
 
-        float listTop = status.bottom() + 3f;
+        float listTop = status.bottom() + 8f;
         pos = 0f; // 以下按钮坐标改为 ScrollPane content 内部坐标（从 0 开始）
 
         row("楼层 -1", this::prevFloor, "楼层 +1", this::nextFloor);
@@ -113,11 +114,11 @@ public class WndDebugCheats extends Window {
 
         // 内容超出可用高度时滚动：滚动区高度最多 uiH-30，底部关闭按钮固定不滚
         content.setSize(contentWidth, Math.max(1f, pos));
-        float maxPaneH = Math.max(60f, uiH - listTop - 21f);
+        float maxPaneH = Math.max(60f, uiH - listTop - 24f);
         float paneH = Math.min(pos, maxPaneH);
         // 2026-12-29：必须先把窗口 resize 到最终尺寸，再对 ScrollPane setRect；
         // 否则 ScrollPane 按旧的 0 尺寸窗口相机计算 content camera 偏移，整个菜单会错位。
-        resize((int) Math.ceil(contentWidth), (int) Math.ceil(listTop + paneH + 3f + 15f + 3f));
+        resize((int) Math.ceil(contentWidth), (int) Math.ceil(listTop + paneH + 4f + 16f + 4f));
 
         // ScrollPane 的 PointerController 在上层会拦截点击，这里在 onClick（content 相机坐标）里手动转发到按钮
         ScrollPane list = new ScrollPane(content) {
@@ -135,7 +136,7 @@ public class WndDebugCheats extends Window {
                 hide();
             }
         };
-        close.setRect(0f, listTop + paneH + 3f, contentWidth, 15f);
+        close.setRect(0f, listTop + paneH + 4f, contentWidth, 16f);
         add(close);
     }
 
