@@ -35,6 +35,8 @@ import java.util.List;
  *   <li>身后格：自机 → 敌人方向（8 方向 sign(dx), sign(dy)）再越过敌人一格的格子。</li>
  *   <li>身后格可站立（在界内、非 solid、passable、无其他角色）→ 自机滑到身后格（敌人原地不动）。</li>
  *   <li>身后格是墙/不可站立/越界 → 与敌人<b>交换位置</b>（两者同时滑动到对方格子）。</li>
+ *   <li>凯瑟琳 2 件套：三消（consumed == 3）时，在 {@link #damageVictims} 伤害循环前对全部沿途目标调用
+ *       {@code CatherineSet.tryDefenseDown(hero, victims)}（防御 -20%，持续 8 回合、全局 10 回合冷却）。</li>
  * </ul>
  *
  * <p>动画：

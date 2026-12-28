@@ -101,19 +101,32 @@
 - **意识套装「巴顿」**（`Memory.SET_PATTON`，6 张 1..6 号位，售价 110）：2 件套 攻击 +3% / 伤害 +7%；4 件套 额外伤害 +10%、
   攻击施加刺伤（`Puncture` 8 回合，伤害抗性 -7%，同目标 10 回合冷却 `PunctureCooldown`）、攻击刺伤目标爆炸 200%（同目标 6 回合冷却 `PunctureBoomCooldown`）。
   掉落：偶数层全图随机 1 张（`Level.create`）、宝箱 20%（`Heap.open`）、小怪 8%、Boss 必掉 1 张（`Mob.rollToDropLoot`）；
-  商店 NPC 对话菜单「购买意识」→ `WndBuyMemories`（巴顿/凯瑟琳两套各六张不同号位，每张 110 金币，直接扣 `Dungeon.gold`；3 行×2 列按钮紧凑布局）。
+  商店 NPC 对话菜单「购买意识」→ `WndBuyMemories`（巴顿/达尔文/凯瑟琳三套各六张不同号位，每张 110 金币，直接扣 `Dungeon.gold`；每套 3 行×2 列按钮紧凑布局）。
   卡片像素画 16×16 由用户 3 张巴顿立绘按号位（1/4、2/5、3/6）裁切缩放（脚本 `D:\temp\luna-art\gen_patton_cards_from_refs.py`），
   写入 `items.png` 496..501（`ItemSpriteSheet.PATTON_MEMORY_1..6`，`Memory.updateImage()` 按号位切换）。
   高清大图：`android/src/main/assets/patton_art_1..3.png`（1/4、2/5、3/6 分组，`Memory.artAsset()`）；
   在 `WndItem` / `WndInfoItem` 单击卡片上方信息区打开 `WndMemoryArt`（最大 144×104 等比缩放，点任意处关闭）。
-- **意识套装「凯瑟琳」**（`Memory.SET_CATHERINE`，6 张 1..6 号位，售价 110，与巴顿同池掉落/商店购买/调试全套）：
-  - 2 件套：3 消技能使目标防御降低 20%（受到的伤害 ×1.2，`actors/buffs/CatherineDefenseDown`），持续 8 回合，全局冷却 10 回合
-    （`CatherineDefenseCooldown`）。入口：`RedOrbAttack.use` / `YellowOrbDash.damageVictims` / `SwordIntent.attack` 在 consumed==3 时
-    对命中目标调用 `CatherineSet.tryDefenseDown(hero, targets)`（结算伤害前，本次 3 消即享受 +20%）；蓝球 3 消由 `SignalOrbBar` 调
-    `CatherineSet.onBlueTriple(hero)` 选 5 格内最近可见敌人。`Char.damage` 中乘算 ×1.2。
-  - 4 件套：受到伤害时获得 10 点生命护盾（`actors/buffs/CatherineShield`，`ShieldBuff`，吸收完自动消失）并使自身伤害 +15%
-    （`actors/buffs/CatherinePower`，5 回合，`Hero.damageRoll` 乘算 ×1.15），全局冷却 8 回合（`CatherineRageCooldown`）。
-    入口：`Hero.damage` 在 `super.damage` 后调用 `CatherineSet.onHeroDamaged(this)`（仅 dmg>0、存活、非饥饿/延迟伤害）。
-  - 卡片像素画 16×16 来自用户 3 张凯瑟琳立绘（从左往右 1/4、2/5、3/6），写入 `items.png` 502..507
-    （`ItemSpriteSheet.CATHERINE_MEMORY_1..6 = xy(7,32)`），脚本 `D:\temp\luna-art\gen_catherine_cards_from_refs.py`（从 `items_before_catherine.png` 重建）；
-    高清大图 `android/src/main/assets/catherine_art_1..3.png`，`Memory.artAsset()` 按套装+号位分组返回（1/4→1、2/5→2、3/6→3）。
+- **意识套装「达尔文」**（`Memory.SET_DARWIN`，6 张 1..6 号位，售价 110，与巴顿/凯瑟琳同池掉落/商店购买/调试全套；旧存档 `"darwin"` 保持原样，不映射不改名）：
+  - 2 件套：每消除 1 个信号球，额外伤害加成 +3%，持续 4 回合，最多叠加 5 层（+15%），重复触发刷新持续时间。
+    `actors/buffs/DarwinBoost.java`（`DURATION=4f`、`BONUS_PER_STACK=0.03f`、`MAX_STACKS=5`；`Hero.damageRoll()` 乘算 `1+0.03*stacks`）；
+    入口 `SignalOrbBar.onClick` 消球后 `DarwinSet.onOrbConsumed(hero, consumed, color)`，一次消 N 球叠 N 层。
+  - 4 件套：消除红/蓝/黄信号球时记录该颜色标记（`actors/buffs/DarwinMarks.java`，3 位掩码 RED=1/BLUE=2/YELLOW=4，剑意球不计）；
+    三色集齐后以角色为中心释放直径 10 格（半径 5 格）冲击波，对范围内**可见**敌人造成 200% `hero.damageRoll()` 伤害并清空标记，
+    视觉 `effects/DarwinShockwaveFx.java`（`signal_slash_ring.png` 双环金白扩散 + 火花）；逻辑 `actors/hero/DarwinSet.java`。
+  - 卡片像素画 16×16 来自用户 3 张达尔文立绘（从左往右 1/4、2/5、3/6），写入 `items.png` 502..507
+    （`ItemSpriteSheet.DARWIN_MEMORY_1..6 = xy(7,32)`），脚本 `D:\temp\luna-art\gen_darwin_cards_from_refs.py`（从 `items_before_darwin.png` 重建）；
+    高清大图 `android/src/main/assets/darwin_art_1..3.png`，`Memory.artAsset()` 按套装+号位分组返回（1/4→1、2/5→2、3/6→3）。
+- **意识套装「凯瑟琳」**（`Memory.SET_CATHERINE`，用户 2026-12-28 新增第三套，6 张 1..6 号位，售价 110，与巴顿/达尔文同池掉落/商店购买/调试全套）：
+  - 2 件套：3 消技能使目标防御降低 20%（受到的伤害 ×1.2），持续 8 回合，10 回合冷却。
+    实现：`actors/buffs/CatherineDefenseDown.java`（`MULT=1.2f`，`Char.damage` 在巴顿刺伤 ×1.07 之后乘算）、
+    `actors/buffs/CatherineDefenseCooldown.java`（英雄全局冷却）；入口 `actors/hero/CatherineSet.java`：红球 `RedOrbAttack.use`、
+    黄球 `YellowOrbDash.damageVictims`、剑意 `SwordIntent.attack` 在三消（consumed==3）伤害结算前对命中目标调 `tryDefenseDown`；
+    蓝球三消由 `SignalOrbBar.onClick` 调 `CatherineSet.onBlueTriple(hero)`，取 5 格内最近可见敌人为目标。
+  - 4 件套：受到伤害时获得 10 点生命护盾（`actors/buffs/CatherineShield.java`，继承 `ShieldBuff`）并使自身伤害 +15% 持续 5 回合
+    （`actors/buffs/CatherinePower.java`，`Hero.damageRoll()` 在达尔文之后乘算），8 回合冷却（`actors/buffs/CatherineRageCooldown.java`）；
+    入口 `Hero.damage` 在 `super.damage` 后（`dmg>0`、仍存活、排除 `Hunger` 与 `Viscosity.DeferedDamage`）调 `CatherineSet.onHeroDamaged(this)`。
+  - 卡片像素画 16×16 来自用户 2026-12-28 第二轮消息的 3 张黑发红玫瑰哥特少女参考图（落盘 `D:\temp\luna-art\catherine_ref\catherine_ref_1..3.png`，
+    从左往右 1/4、2/5、3/6），写入 `items.png` 512..517（`ItemSpriteSheet.CATHERINE_MEMORY_1..6 = xy(1,33)`）；
+    `items.png` 扩高到 256×528（新增 row 33），脚本 `D:\temp\luna-art\gen_catherine_cards_from_refs.py` 从
+    `D:\temp\luna-art\items_before_catherine_third.png` 恢复后只写 512..517，不改巴顿 496..501 / 达尔文 502..507 像素；
+    高清大图 `android/src/main/assets/catherine_art_1..3.png`，`Memory.artAsset()` 返回 `catherine_art_*`。

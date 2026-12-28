@@ -50,6 +50,8 @@ import studio.baka.satoripixeldungeon.ui.QuickSlotButton;
  *   <li>释放剑气期间“霸体”：{@link #attack} 给英雄挂 {@link SwordArmor} <b>6 回合</b>
  *       （{@link SwordArmor#DURATION}=6f）——免疫攻击（Hero.damage 直接 return）、Paralysis / Vertigo
  *       （Hero.add 拦截）与击退（WandOfBlastWave.throwChar 跳过英雄）；重复释放刷新回 6 回合。</li>
+ *   <li>凯瑟琳 2 件套：三消剑意球（consumed == 3）时，在命中回调伤害结算前对命中的敌人调用
+ *       {@code CatherineSet.tryDefenseDown(hero, singletonList(mob))}（防御 -20%，持续 8 回合、全局 10 回合冷却）。</li>
  * </ol>
  *
  * <p>【怎么改】伤害百分比改 {@link #DMG_PCT}；剑气射程改 {@link SwordQiFx#FORWARD_TILES}（无目标时 6 格，有目标时直飞目标格）、飞行速度改 {@link SwordQiFx#SPEED}；

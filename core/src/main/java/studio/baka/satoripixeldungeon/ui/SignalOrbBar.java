@@ -12,6 +12,7 @@ import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.actors.buffs.SignalBoost;
 import studio.baka.satoripixeldungeon.actors.hero.CatherineSet;
+import studio.baka.satoripixeldungeon.actors.hero.DarwinSet;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.RedOrbAttack;
@@ -81,6 +82,14 @@ import java.util.Map;
  *       消耗后剩余球重新右对齐紧凑排列（老的仍在右，隐藏的新球从左侧补入显示）。
  *       点击反馈（粒子 + 光环 + 音效）在 {@link #playClickFeedback}：单球小反馈（同色粒子+小白环+轻音效），
  *       成组点击每颗被消球粒子 + 组中心放射粒子 + 大白环 + 较响音效。</li>
+ *   <li>意识套装联动（点击消耗信号球后，于 {@link OrbButton#onClick()} 内调用）：
+ *       <ul>
+ *         <li>达尔文 2 件套：每次消耗信号球调 {@code DarwinSet.onOrbConsumed(hero, consumed, color)} 叠加/刷新
+ *             {@code DarwinBoost}（每层 +3% 额外伤害，最多 5 层，4 回合）；4 件套记录红/蓝/黄标记，
+ *             三色集齐释放直径 10 格 200% 伤害冲击波（{@code DarwinSet.onOrbConsumed}）。</li>
+ *         <li>凯瑟琳 2 件套：消蓝球（consumed ≥ 3）时调 {@code CatherineSet.onBlueTriple(hero)}，
+ *             取 5 格内最近可见敌人施加防御 -20%（8 回合，10 回合冷却）；红/黄/剑意的三消触发见各自类文件。</li>
+ *       </ul></li>
  *   <li>刷新：update() 每帧对比 SignalOrbs.revision()，变了就调用 refresh()；进入可见行或换格位的球播放
  *       左→右滑动（新进场的还带 0.16s 放大脉冲）。</li>
  * </ul>
@@ -533,6 +542,10 @@ public class SignalOrbBar extends Component {
             // 红樱升阶 1 阶效果①：消除信号球时每颗累积 1 层剑意（上限 10 层，每层伤害 +2%）
             WornShortsword hy = WornShortsword.equipped(hero);
             if (hy != null && hy.ascension >= 1) hy.addOrbStacks(consumed);
+
+            // 达尔文套装（用户 2026-12-28）：2 件套消球叠额外伤害加成；4 件套记录红/蓝/黄三色，
+            // 集齐后以角色为中心释放直径 10 格冲击波（200% 伤害）并刷新标记（见 actors.hero.DarwinSet）
+            DarwinSet.onOrbConsumed(hero, consumed, color);
 
             // 凯瑟琳 2 件套（用户 2026-12-28）：3 消技能降低目标 20% 防御 8 回合（10 回合冷却）。
             // 红/黄/剑意 3 消在各自攻击类（RedOrbAttack / YellowOrbDash / SwordIntent）结算伤害前对命中目标调用

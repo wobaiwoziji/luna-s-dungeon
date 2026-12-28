@@ -177,8 +177,23 @@ public class ItemSpriteSheet {
 		}
 	}
 
-	// 用户 2026-12-28：凯瑟琳「意识」卡片像素画（6 张，1..6 号位），占用 row 32 紧接巴顿的 6 个空位
-	private static final int CATHERINE_MEMORY  =                                       xy(7, 32);  //6 slots
+	// 用户 2026-12-28：达尔文「意识」卡片像素画（6 张，1..6 号位），占用 row 32 紧接巴顿的 6 个空位
+	private static final int DARWIN_MEMORY  =                                       xy(7, 32);  //6 slots
+	public static final int DARWIN_MEMORY_1 = DARWIN_MEMORY;
+	public static final int DARWIN_MEMORY_2 = DARWIN_MEMORY+1;
+	public static final int DARWIN_MEMORY_3 = DARWIN_MEMORY+2;
+	public static final int DARWIN_MEMORY_4 = DARWIN_MEMORY+3;
+	public static final int DARWIN_MEMORY_5 = DARWIN_MEMORY+4;
+	public static final int DARWIN_MEMORY_6 = DARWIN_MEMORY+5;
+	static{
+		for (int i = 0; i < 6; i++){
+			assignItemRect(DARWIN_MEMORY + i, 16, 16);
+		}
+	}
+
+	// 用户 2026-12-28：凯瑟琳「意识」卡片像素画（6 张，1..6 号位）。第三套 6 格放不下 row 32 剩余 4 格，
+	// 因此 items.png 扩高到 256x528（新增 row 33），沿用 xy(1,33) = 512..517；巴顿/达尔文原像素不变。
+	private static final int CATHERINE_MEMORY  =                                    xy(1, 33);  //6 slots
 	public static final int CATHERINE_MEMORY_1 = CATHERINE_MEMORY;
 	public static final int CATHERINE_MEMORY_2 = CATHERINE_MEMORY+1;
 	public static final int CATHERINE_MEMORY_3 = CATHERINE_MEMORY+2;
@@ -191,7 +206,7 @@ public class ItemSpriteSheet {
 		}
 	}
 
-	                                                                                    //4 free slots
+	                                                                                    //4 free slots (row 32)
 
 	private static final int WEP_TIER1      =                               xy(1, 7);   //8 slots
 	public static final int WORN_SHORTSWORD = WEP_TIER1;

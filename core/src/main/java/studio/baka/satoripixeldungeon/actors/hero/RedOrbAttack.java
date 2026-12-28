@@ -43,6 +43,9 @@ import java.util.ArrayList;
  *       </ul>
  *   </li>
  *   <li>伤害来源记为 Hero（保留击杀/经验归属）；不经过敌人 drRoll 闪避（红球攻击必中）。</li>
+ *   <li>凯瑟琳 2 件套：三消（consumed == 3）时，在伤害循环前对全部目标调用
+ *       {@code CatherineSet.tryDefenseDown(hero, targets)}，使目标防御 -20%（持续 8 回合、全局 10 回合冷却），
+ *       本次三消伤害即享受加成（见 CatherineDefenseDown / Char.damage）。</li>
  * </ul>
  * 改数值：百分比看 {@link #damagePercent(int)}；额外伤害看 {@link #EXTRA_TRIPLE_PCT}；击飞格数改 {@link #KNOCK_POWER}
  * （当前算法写死 1 格，改多格需把落点改成沿方向走 KNOCK_POWER 格并检查沿途格子）。

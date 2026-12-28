@@ -18,10 +18,14 @@ import studio.baka.satoripixeldungeon.sprites.ItemSpriteSheet;
  *   <li><b>巴顿</b>（{@link #SET_PATTON}）：2 件套攻击 +3%、伤害 +7%；4 件套额外伤害 +10%、
  *       攻击施加刺伤 8 回合（抗性 -7%，同目标 10 回合冷却）、攻击刺伤目标爆炸 200%
  *       （同目标 6 回合冷却）。</li>
+ *   <li><b>达尔文</b>（{@link #SET_DARWIN}）：2 件套每消除 1 个球额外伤害加成 +3%，持续 4 回合，
+ *       最多 5 层，重复触发刷新（见 {@code DarwinBoost}）；4 件套消除红/蓝/黄信号球记录对应标记，
+ *       三色集齐后以角色为中心释放直径 10 格冲击波，造成 200% 伤害并清空记录标记
+ *       （见 {@code DarwinSet} / {@code DarwinMarks} / {@code DarwinShockwaveFx}）。</li>
  *   <li><b>凯瑟琳</b>（{@link #SET_CATHERINE}）：2 件套 3 消技能使目标防御降低 20%（受到的伤害 +20%），
  *       持续 8 回合、10 回合冷却（{@code CatherineDefenseDown} / {@code CatherineDefenseCooldown}）；
  *       4 件套受到伤害时获得 10 点生命护盾（{@code CatherineShield}），并使自身伤害 +15% 持续 5 回合、
- *       8 回合冷却（{@code CatherinePower} / {@code CatherineRageCooldown}）；逻辑入口见 {@code CatherineSet}。</li>
+ *       8 回合冷却（{@code CatherinePower} / {@code CatherineRageCooldown}）；逻辑入口 {@code CatherineSet}。</li>
  * </ul>
  *
  * <p>获取途径：
@@ -29,7 +33,7 @@ import studio.baka.satoripixeldungeon.sprites.ItemSpriteSheet;
  *   <li>每两层（偶数层，非 Boss 层）全图随机掉落 1 张（Level.create → itemsToSpawn）；</li>
  *   <li>开宝箱 20% 概率与其他物品同时掉落（Heap.open）；</li>
  *   <li>打怪 8% 小概率掉落、Boss 必定掉落 1 张（Mob.rollToDropLoot）；</li>
- *   <li>商店 NPC 对话选择「购买意识」，两套各六张不同号位，每张 110 金币（WndBuyMemories）。</li>
+ *   <li>商店 NPC 对话选择「购买意识」，三套各六张不同号位，每张 110 金币（WndBuyMemories）。</li>
  * </ul>
  *
  * <p>镶嵌在防具的「意识卡槽」（{@code BrokenSeal.memories[slot-1]}）中：每颗意识使英雄防御 +1
@@ -38,6 +42,7 @@ import studio.baka.satoripixeldungeon.sprites.ItemSpriteSheet;
 public class Memory extends Item {
 
     public static final String SET_PATTON = "patton";
+    public static final String SET_DARWIN = "darwin";
     public static final String SET_CATHERINE = "catherine";
     public static final int SLOTS = 6;
     public static final int PRICE = 110;
@@ -69,10 +74,15 @@ public class Memory extends Item {
         updateImage();
     }
 
-    /** 用户 2026-12-28：按套装 + 号位换用对应的卡片像素画（items.png 最后一行：巴顿 496..501，凯瑟琳 502..507）。 */
+    /**
+     * 用户 2026-12-28：按套装 + 号位换用对应的卡片像素画。
+     * items.png row 32：巴顿 496..501，达尔文 502..507；row 33（items.png 扩高到 256x528）：凯瑟琳 512..517。
+     */
     private void updateImage() {
         int idx = Math.max(1, Math.min(SLOTS, slot)) - 1;
-        if (isSet(SET_CATHERINE)) {
+        if (isSet(SET_DARWIN)) {
+            image = ItemSpriteSheet.DARWIN_MEMORY_1 + idx;
+        } else if (isSet(SET_CATHERINE)) {
             image = ItemSpriteSheet.CATHERINE_MEMORY_1 + idx;
         } else {
             image = ItemSpriteSheet.PATTON_MEMORY_1 + idx;
@@ -81,24 +91,36 @@ public class Memory extends Item {
 
     /**
      * 详情窗「看高清大图」用的 asset 路径（用户 2026-12-28）。号位分组沿用参考图：
-     * 1/4 -> art_1，2/5 -> art_2，3/6 -> art_3；巴顿 / 凯瑟琳各有 patton_art_* / catherine_art_* 三张。
+     * 1/4 -> art_1，2/5 -> art_2，3/6 -> art_3；巴顿 / 达尔文 / 凯瑟琳各有 patton_art_* /
+     * darwin_art_* / catherine_art_* 三张。
      */
     public String artAsset() {
         int group = ((Math.max(1, Math.min(SLOTS, slot)) - 1) % 3) + 1;
         if (isSet(SET_PATTON)) return "patton_art_" + group + ".png";
+        if (isSet(SET_DARWIN)) return "darwin_art_" + group + ".png";
         if (isSet(SET_CATHERINE)) return "catherine_art_" + group + ".png";
         return null;
     }
 
-    /** 随机一张意识（套装巴顿/凯瑟琳各 50%，号位随机 1..6）。 */
+    /** 随机一张意识（套装巴顿/达尔文/凯瑟琳各 1/3，号位随机 1..6）。 */
     public static Memory randomCard() {
-        String set = Random.Int(2) == 0 ? SET_PATTON : SET_CATHERINE;
+        String set;
+        switch (Random.Int(3)) {
+            case 0: set = SET_PATTON; break;
+            case 1: set = SET_DARWIN; break;
+            default: set = SET_CATHERINE; break;
+        }
         return new Memory(set, Random.Int(1, SLOTS + 1));
     }
 
     /** 指定号位的「巴顿」意识。 */
     public static Memory patton(int slot) {
         return new Memory(SET_PATTON, slot);
+    }
+
+    /** 指定号位的「达尔文」意识。 */
+    public static Memory darwin(int slot) {
+        return new Memory(SET_DARWIN, slot);
     }
 
     /** 指定号位的「凯瑟琳」意识。 */
@@ -122,14 +144,33 @@ public class Memory extends Item {
         return count(hero, SET_PATTON);
     }
 
+    /** 英雄防具的意识卡槽里已镶嵌的「达尔文」件数（0..6）。 */
+    public static int darwinCount(Hero hero) {
+        return count(hero, SET_DARWIN);
+    }
+
     /** 英雄防具的意识卡槽里已镶嵌的「凯瑟琳」件数（0..6）。 */
     public static int catherineCount(Hero hero) {
         return count(hero, SET_CATHERINE);
     }
 
+    /** 名字 key：巴顿用 name，达尔文/凯瑟琳用各自的 name_*。 */
+    private String nameKey() {
+        if (isSet(SET_DARWIN)) return "name_darwin";
+        if (isSet(SET_CATHERINE)) return "name_catherine";
+        return "name";
+    }
+
+    /** 说明 key：巴顿用 desc，达尔文/凯瑟琳用各自的 desc_*。 */
+    private String descKey() {
+        if (isSet(SET_DARWIN)) return "desc_darwin";
+        if (isSet(SET_CATHERINE)) return "desc_catherine";
+        return "desc";
+    }
+
     @Override
     public String name() {
-        return Messages.get(this, isSet(SET_CATHERINE) ? "name_catherine" : "name", slot);
+        return Messages.get(this, nameKey(), slot);
     }
 
     @Override
@@ -149,7 +190,7 @@ public class Memory extends Item {
 
     @Override
     public String desc() {
-        return Messages.get(this, isSet(SET_CATHERINE) ? "desc_catherine" : "desc");
+        return Messages.get(this, descKey());
     }
 
     @Override
@@ -163,8 +204,6 @@ public class Memory extends Item {
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
         if (bundle.contains(SET)) set = bundle.getString(SET);
-        // 旧存档兼容：上一版测试名 "darwin" 映射为新套装 "catherine"
-        if ("darwin".equals(set)) set = SET_CATHERINE;
         slot = bundle.contains(SLOT) ? bundle.getInt(SLOT) : 1;
         name = name();
         updateImage();

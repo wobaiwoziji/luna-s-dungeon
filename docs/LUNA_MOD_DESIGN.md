@@ -471,27 +471,38 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
     攻击已刺伤目标触发爆炸 200% 伤害（`PunctureBoomCooldown` 6 回合冷却）。
 - **获取途径**：每两层（偶数层非 Boss 层）全图随机掉落 1 张（`Level.create` → `itemsToSpawn`）；开宝箱 20% 概率与其他物品同时掉落
   （`Heap.open`）；打怪 8% 小概率掉落、Boss 必掉 1 张（`Mob.rollToDropLoot`，Yog 四拳头不单独掉落）；
-  商店 NPC 对话菜单（`Shopkeeper.menu`）新增「购买意识」→ `windows/WndBuyMemories.java`（巴顿/凯瑟琳两套各六张不同号位，每张 110 金币，
+  商店 NPC 对话菜单（`Shopkeeper.menu`）新增「购买意识」→ `windows/WndBuyMemories.java`（巴顿/达尔文/凯瑟琳三套各六张不同号位，每张 110 金币，
   直接扣 `Dungeon.gold`；每套 3 行×2 列紧凑按钮布局）。
-- 调试修改器「获得意识」给随机号位巴顿/凯瑟琳意识；「获得巴顿全套」「获得凯瑟琳全套」给 1..6 号位各一张；「获得意识卡槽」给卡槽。
-- **意识套装「凯瑟琳」**（`items/Memory.java`，`SET_CATHERINE`）：6 张卡（1..6 号位，`Memory.catherine(slot)` / `Memory.randomCard()` 两套 50/50 随机），售价 110；
-  - 2 件套：3 消技能使目标防御降低 20%（目标受到的伤害 ×1.2，`actors/buffs/CatherineDefenseDown.MULT`），持续 8 回合；全局冷却 10 回合
-    （英雄挂 `actors/buffs/CatherineDefenseCooldown`）。入口：`RedOrbAttack.use` / `YellowOrbDash.damageVictims` / `SwordIntent.attack`
-    在 consumed==3 时对命中目标调用 `CatherineSet.tryDefenseDown(hero, targets)`（伤害结算前施加，本次 3 消即享受 +20%）；
-    蓝球 3 消无直接目标，由 `SignalOrbBar` 调 `CatherineSet.onBlueTriple(hero)` 选 5 格内最近可见敌人。
-    伤害乘算在 `Char.damage` 中（与巴顿刺伤 ×1.07 同位置，两者可叠加）。
-  - 4 件套：受到伤害时获得 10 点生命护盾（`actors/buffs/CatherineShield`，继承 `ShieldBuff`，吸收 10 点伤害后自动消失），
-    并使自身伤害 +15%（`actors/buffs/CatherinePower`，`DMG_BONUS=0.15f`，5 回合，`Hero.damageRoll` 乘算 `1.15`）；全局冷却 8 回合
-    （`actors/buffs/CatherineRageCooldown`）。入口：`Hero.damage` 在 `super.damage` 后调用 `CatherineSet.onHeroDamaged(this)`
-    （仅 dmg>0、结算后存活、非饥饿/延迟伤害）。触发时在自机处播一圈金色/白色扩散光环（`CatherineSet.PulseFx`，复用 `signal_slash_wave.png`，0.35s）。
-  - 旧测试存档兼容：`set == "darwin"` 在 `Memory.restoreFromBundle` 中映射为 `catherine`。
+- 调试修改器「获得意识」给随机号位巴顿/达尔文/凯瑟琳意识；「获得巴顿全套」「获得达尔文全套」「获得凯瑟琳全套」给 1..6 号位各一张；「获得意识卡槽」给卡槽。
+- **意识套装「达尔文」**（`items/Memory.java`，`SET_DARWIN`）：6 张卡（1..6 号位，`Memory.darwin(slot)` / `Memory.randomCard()` 三套各 1/3 随机），售价 110；
+  - 2 件套：每消除 1 个信号球，额外伤害加成 +3%，持续 4 回合，最多叠加 5 层（+15%），重复触发刷新持续时间。
+    实现：`actors/buffs/DarwinBoost.java`（FlavourBuff，`DURATION=4f`、`BONUS_PER_STACK=0.03f`、`MAX_STACKS=5`，`storeInBundle/restoreFromBundle` 保存层数）；
+    入口 `SignalOrbBar.onClick` 消球后 `DarwinSet.onOrbConsumed(hero, consumed, color)` → `DarwinBoost.onOrbsConsumed`（一次消 N 球叠 N 层，`Buff.prolong` 刷新 4 回合）；
+    伤害结算 `Hero.damageRoll()` 中按 `1 + 0.03 * stacks` 乘算（与巴顿 2 件套乘算叠加）。
+  - 4 件套：消除红/蓝/黄信号球时记录该颜色标记（`actors/buffs/DarwinMarks.java`，无到期 Buff 随英雄存档，3 位掩码 RED=1/BLUE=2/YELLOW=4，剑意球不计，有标记时显示金色 MARK 图标）；
+    三色集齐（7）后以角色为中心释放直径 10 格（半径 5 格，切比雪夫距离）冲击波，对范围内 `heroFOV` 可见存活敌人造成 200% `hero.damageRoll()` 伤害并清空标记，
+    视觉 `effects/DarwinShockwaveFx.java`（双圈金白 `signal_slash_ring.png` 扩散至约 10 格直径 + 18 颗金白火花，`weaponLayer`）；逻辑 `actors/hero/DarwinSet.java`（`SHOCKWAVE_PCT=2.0f`）。
+- **意识套装「凯瑟琳」**（`items/Memory.java`，`SET_CATHERINE`，用户 2026-12-28 新增第三套，与巴顿/达尔文并存）：6 张卡（1..6 号位，`Memory.catherine(slot)`），售价 110；
+  - 2 件套：3 消技能使目标防御降低 20%（受到的伤害 ×1.2，持续 8 回合，10 回合冷却）。
+    实现：`actors/buffs/CatherineDefenseDown.java`（`MULT=1.2f`，`Char.damage` 在巴顿刺伤 ×1.07 之后乘算）、
+    `actors/buffs/CatherineDefenseCooldown.java`（英雄全局 10 回合冷却）；入口 `actors/hero/CatherineSet.java` 的 `tryDefenseDown`：
+    红球 `RedOrbAttack.use`、黄球 `YellowOrbDash.damageVictims`、剑意 `SwordIntent.attack` 在 consumed==3 且伤害结算前对命中目标施加；
+    蓝球 3 消无直接目标，`SignalOrbBar.onClick` 调 `CatherineSet.onBlueTriple(hero)`，取 5 格内最近可见敌人为目标；施加后当前 3 消即享受 +20%。
+  - 4 件套：受到伤害时获得 10 点生命护盾（`actors/buffs/CatherineShield.java`，继承 `ShieldBuff`，`SHIELD_AMOUNT=10`）并使自身伤害 +15% 持续 5 回合
+    （`actors/buffs/CatherinePower.java`，`Hero.damageRoll()` 在达尔文加成之后乘算），8 回合全局冷却（`actors/buffs/CatherineRageCooldown.java`）；
+    入口 `Hero.damage` 在 `super.damage(dmg, src)` 后（`dmg>0`、仍存活、排除 `Hunger` 与 `Viscosity.DeferedDamage`）调 `CatherineSet.onHeroDamaged(this)`。
+  - 参考图来源：用户 2026-12-28 第二轮消息的 3 张黑发红玫瑰哥特少女附件，落盘 `D:\temp\luna-art\catherine_ref\catherine_ref_1..3.png`（350×441 RGBA），
+    从左往右 1/4、2/5、3/6 号位；旧 Downloads 白发图属于达尔文，不要混用。`Memory.SET_DARWIN` 与旧存档 `"darwin"` 保持原样，不做映射/改名。
 - **卡片像素画**：16×16，来自用户给的 3 张巴顿立绘按号位裁切缩放（1/4 号位=举刀前倾图，2/5 号位=粉外套站姿图，3/6 号位=红雷动态图），
   左上角金色号位数字 + 1px 深色描边；写入 `android/src/main/assets/items.png` 496..501 号格
   （`ItemSpriteSheet.PATTON_MEMORY_1..6 = xy(1,32)`，rect 16×16），`Memory.updateImage()` 按套装+号位切换；脚本 `D:\temp\luna-art\gen_patton_cards_from_refs.py`（从 `items_before_patton.png` 重建）。
-  凯瑟琳卡片同样 16×16（3 张立绘按 1/4、2/5、3/6 裁切缩放），写入 `items.png` 502..507（`CATHERINE_MEMORY_1..6 = xy(7,32)`）；
-  脚本 `D:\temp\luna-art\gen_catherine_cards_from_refs.py`（从 `items_before_catherine.png` 重建）。两套脚本各自会覆盖 items.png，先跑巴顿再跑凯瑟琳。
-- **高清大图**：用户 2026-12-28 要求单击可看高清大图。`Memory.artAsset()` 按套装+号位分组返回 `patton_art_1..3.png` / `catherine_art_1..3.png`
+  达尔文卡片同样 16×16（3 张立绘按 1/4、2/5、3/6 裁切缩放），写入 `items.png` 502..507（`DARWIN_MEMORY_1..6 = xy(7,32)`）；
+  脚本 `D:\temp\luna-art\gen_darwin_cards_from_refs.py`（从 `items_before_darwin.png` 重建）。两套脚本各自会覆盖 items.png，先跑巴顿再跑达尔文。
+  凯瑟琳卡片 16×16（`catherine_ref_1..3.png` 按 1/4、2/5、3/6 裁切缩放），写入 `items.png` 512..517（`CATHERINE_MEMORY_1..6 = xy(1,33)`）；
+  `items.png` 已从 256×512 扩高到 256×528（新增 row 33），脚本 `D:\temp\luna-art\gen_catherine_cards_from_refs.py` 从
+  `D:\temp\luna-art\items_before_catherine_third.png`（256×512 含巴顿+达尔文）恢复后只写 512..517，并断言前 512 像素行未变；不要用旧的 `items_before_catherine.png`。
+- **高清大图**：用户 2026-12-28 要求单击可看高清大图。`Memory.artAsset()` 按套装+号位分组返回 `patton_art_1..3.png` / `darwin_art_1..3.png` / `catherine_art_1..3.png`
   （1/4→1、2/5→2、3/6→3；原始分辨率立绘裁掉透明边后放 `android/src/main/assets/`）；
   `WndItem` / `WndInfoItem` 在卡片图标 + 标题 + 说明区域覆盖透明 `Button`，单击该区域打开 `WndMemoryArt`
   （线性过滤，按最大 144×104 等比缩放，单击任意处/返回关闭）；底部「放下/扔出」按钮优先级更高不受影响。
-- **文案**：`items_zh.properties` / `items.properties` 新增 `items.memory.name_catherine`、`items.memory.desc_catherine`（`Memory.name()/desc()` 按套装取 key）。
+- **文案**：`items_zh.properties` / `items.properties` 新增 `items.memory.name_darwin`、`items.memory.desc_darwin`、`items.memory.name_catherine`、`items.memory.desc_catherine`（`Memory.name()/desc()` 按套装取 key）。
