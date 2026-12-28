@@ -135,7 +135,7 @@ public class HeroSlashFx {
     /**
      * 阿尔法（红樱）敌人受击反馈（用户 2026-12-28）：在敌人身上闪一个**红色细小的月牙**
      * （slash_hit_red_crescent.png 40×14，亮红芯 + 红色体 + 暗红 glow）。
-     * 方向跟随攻击方向（screenDeg，朝右为 0，顺时针每 45° 一档但这里连续旋转）；
+     * 方向跟随攻击方向：凸面朝攻击方向（angle = screenDeg + 90°，朝右=90° 月牙凸向右、朝左凸向左、朝上凸向上）；
      * 生命 0.24s：0.8→1.15 倍轻微放大并淡出，只加在 weaponLayer（真实命中才调用：Hero.onAttackComplete）。
      */
     public static void impactRedCrescent(final CharSprite target, final float cx, final float cy, float screenDeg) {
@@ -145,7 +145,8 @@ public class HeroSlashFx {
 
             {
                 origin.set(width / 2f, height / 2f);
-                angle = screenDeg;
+                // 月牙贴图凸面朝上 (0,-1)；顺时针再转 90° 让凸面指向攻击方向（用户反馈之前方向不对）
+                angle = screenDeg + 90f;
                 x = cx - origin.x;
                 y = cy - origin.y;
                 scale.set(0.8f);

@@ -26,7 +26,7 @@
   不持有红樱时不叠加任何武器贴图，只播英雄自身的攻击帧 = 统一**空手挥击动画**。
   `HeroSprite.onAttackHit` 中 WARRIOR 的敌人受击反馈改为 `HeroSlashFx.impactRedCrescent`：在敌人身上闪一个
   **红色细小月牙**（新贴图 `slash_hit_red_crescent.png` 40×14，亮红芯+红体+暗红 glow；0.24s 内 0.8→1.15 倍并淡出，
-  角度随攻击方向 screenDeg 旋转）；旧的 impactCross 叉斩+血滴不再用于阿尔法。
+  角度 = screenDeg + 90°（月牙凸面朝攻击方向））；旧的 impactCross 叉斩+血滴不再用于阿尔法。
   素材脚本 `D:\temp\luna-art\make_hit_crescent.py`。
 
 

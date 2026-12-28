@@ -86,7 +86,7 @@
 
 - **阿尔法攻击动画/受击反馈（2026-12-28）**：`HeroSprite.showWeapon` WARRIOR 分支只有 `WornShortsword.isHeld(hero)` 时才显示
   `weapon_warrior.png` 挥剑动画，否则不画武器（空手挥击动画）；`HeroSprite.onAttackHit` WARRIOR 的受击反馈统一为
-  `HeroSlashFx.impactRedCrescent`（`slash_hit_red_crescent.png` 40×14 红色细小月牙，0.24s 渐隐，脚本 `make_hit_crescent.py`）。
+  `HeroSlashFx.impactRedCrescent`（`slash_hit_red_crescent.png` 40×14 红色细小月牙，凸面朝攻击方向（angle=screenDeg+90°），0.24s 渐隐，脚本 `make_hit_crescent.py`）。
 
 - **信号球位置（2026-12-28）**：`SignalOrbBar.refresh` 以背包按钮为边界（`Toolbar.inventoryRightX()/inventoryLeftX()/inventoryOnLeft()`）对齐信号球并夹在屏幕 [2, width-2] 内；可用宽度不足 BANK_W=142 时整排等比缩小（`scale=avail/BANK_W`），避免手机窄屏溢出；`SignalOrbBar.update` 监听锚点变化自动 refresh。
 
