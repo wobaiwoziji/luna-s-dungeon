@@ -264,6 +264,22 @@ public class SignalOrbs {
         return 1;
     }
 
+    /** 调试修改器：无条件塞入一颗球（绕过装备红樱限制，不触发随机/其他逻辑），满 20 个则忽略。 */
+    public static void debugAdd(int color) {
+        if (ORBS.size() >= MAX_ORBS) return;
+        int c = Math.max(RED, Math.min(SWORD, color));
+        ORBS.add(0, c);
+        IDS.add(0, nextId++);
+        revision++;
+    }
+
+    /** 调试修改器：清空信号球（保留剑意状态/蓝三消就绪标志）。 */
+    public static void debugClear() {
+        ORBS.clear();
+        IDS.clear();
+        revision++;
+    }
+
     public static void store(Bundle bundle) {
         int[] arr = new int[ORBS.size()];
         for (int i = 0; i < arr.length; i++) arr[i] = ORBS.get(i);

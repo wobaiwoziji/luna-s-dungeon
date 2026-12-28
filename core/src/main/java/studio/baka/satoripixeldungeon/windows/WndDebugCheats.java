@@ -1,0 +1,219 @@
+package studio.baka.satoripixeldungeon.windows;
+
+import com.watabou.noosa.Game;
+import com.watabou.utils.Random;
+import studio.baka.satoripixeldungeon.Dungeon;
+import studio.baka.satoripixeldungeon.actors.hero.Hero;
+import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
+import studio.baka.satoripixeldungeon.items.weapon.WornShortsword;
+import studio.baka.satoripixeldungeon.items.weapon.melee.Dagger;
+import studio.baka.satoripixeldungeon.items.weapon.melee.MeleeWeapon;
+import studio.baka.satoripixeldungeon.scenes.InterlevelScene;
+import studio.baka.satoripixeldungeon.scenes.PixelScene;
+import studio.baka.satoripixeldungeon.ui.RedButton;
+import studio.baka.satoripixeldungeon.ui.RenderedTextBlock;
+import studio.baka.satoripixeldungeon.ui.Window;
+import studio.baka.satoripixeldungeon.utils.DebugCheats;
+import studio.baka.satoripixeldungeon.utils.GLog;
+
+/**
+ * 调试修改器窗口（用户 2026-12-28：方便快速检验/调试）。
+ * 入口：GameScene 左上角状态栏下方齿轮按钮（仅 Badges.DEV_MODE=true 时显示）。
+ *
+ * <p>功能：
+ * <ul>
+ *   <li>楼层：当前层 -1 / +1，以及跳至 5/10/15/20/25/30 层（InterlevelScene.JUMP 重新生成目标层）；</li>
+ *   <li>金币：+100 / +1000 / 设为 99999 / 清空；</li>
+ *   <li>锁血挂（{@link DebugCheats#godMode}）开关、一击必杀（{@link DebugCheats#oneHitKill}）开关；</li>
+ *   <li>回满血；获得红樱（测试喂养/升阶）；获得近战武器（测试强化喂食）；</li>
+ *   <li>信号球调试：四色球各 +1（红/蓝/黄/剑意）、随机 +10 颗、清空信号球。</li>
+ * </ul>
+ */
+public class WndDebugCheats extends Window {
+
+    private static final int WIDTH = 136;
+    private static final float GAP = 1.5f;
+    private static final float BTN_H = 14f;
+
+    private RenderedTextBlock status;
+    private RedButton btnGod;
+    private RedButton btnOneHit;
+    private float pos;
+
+    public WndDebugCheats() {
+        super();
+
+        RenderedTextBlock title = PixelScene.renderTextBlock("调试修改器", 9);
+        title.hardlight(Window.TITLE_COLOR);
+        title.setPos((WIDTH - title.width()) / 2f, 2f);
+        add(title);
+
+        status = PixelScene.renderTextBlock(6);
+        status.maxWidth(WIDTH - 4);
+        status.setPos(2f, title.bottom() + 2f);
+        add(status);
+
+        pos = status.bottom() + 3f;
+
+        row("楼层 -1", this::prevFloor, "楼层 +1", this::nextFloor);
+        row("跳至 5 层", () -> jumpTo(5), "跳至 10 层", () -> jumpTo(10));
+        row("跳至 15 层", () -> jumpTo(15), "跳至 20 层", () -> jumpTo(20));
+        row("跳至 25 层", () -> jumpTo(25), "跳至 30 层", () -> jumpTo(30));
+        row("金币 +100", () -> addGold(100), "金币 +1000", () -> addGold(1000));
+        row("金币 = 99999", () -> setGold(99999), "金币清空", () -> setGold(0));
+
+        btnGod = btn("锁血: 关", this::toggleGod);
+        btnOneHit = btn("一击必杀: 关", this::toggleOneHit);
+        addBtn(btnGod, 0, true);
+        addBtn(btnOneHit, GAP + btnW(), false);
+        pos += BTN_H + GAP;
+
+        row("回满血", this::healFull, "获得红樱", this::giveHongYing);
+        row("获得近战武器", this::giveMelee, "四色球各 +1", this::addAllOrbs);
+        row("随机 10 颗球", this::addRandomOrbs, "清空信号球", this::clearOrbs);
+
+        RedButton close = new RedButton("关闭", 7) {
+            @Override
+            protected void onClick() {
+                hide();
+            }
+        };
+        close.setRect(0f, pos, WIDTH, 15f);
+        add(close);
+        pos += 15f + 3f;
+
+        updateStatus();
+        resize(WIDTH, (int) Math.ceil(pos));
+    }
+
+    @Override
+    public void update() {
+        super.update();
+        updateStatus();
+    }
+
+    private float btnW() {
+        return (WIDTH - GAP * 3f) / 2f;
+    }
+
+    private RedButton btn(String label, Runnable action) {
+        RedButton b = new RedButton(label, 7) {
+            @Override
+            protected void onClick() {
+                action.run();
+            }
+        };
+        b.setRect(0, 0, btnW(), BTN_H);
+        return b;
+    }
+
+    private void addBtn(RedButton b, float x, boolean left) {
+        b.setRect(x, pos, btnW(), BTN_H);
+        add(b);
+    }
+
+    private void row(String l1, Runnable r1, String l2, Runnable r2) {
+        RedButton b1 = btn(l1, r1);
+        RedButton b2 = btn(l2, r2);
+        addBtn(b1, 0, true);
+        addBtn(b2, GAP + btnW(), false);
+        pos += BTN_H + GAP;
+    }
+
+    private void updateStatus() {
+        if (status == null) return;
+        String s = "楼层 " + Dungeon.depth + " ｜ 金币 " + Dungeon.gold
+                + "\n锁血 " + (DebugCheats.godMode ? "开" : "关")
+                + " ｜ 一击必杀 " + (DebugCheats.oneHitKill ? "开" : "关")
+                + " ｜ 信号球 " + SignalOrbs.size();
+        if (!s.equals(status.text())) {
+            status.text(s);
+        }
+    }
+
+    // ---------------- 楼层 ----------------
+    private void prevFloor() {
+        jumpTo(Dungeon.depth - 1);
+    }
+
+    private void nextFloor() {
+        jumpTo(Dungeon.depth + 1);
+    }
+
+    private void jumpTo(int depth) {
+        int target = Math.max(1, Math.min(30, depth));
+        hide();
+        InterlevelScene.jumpDepth = target;
+        InterlevelScene.mode = InterlevelScene.Mode.JUMP;
+        Game.switchScene(InterlevelScene.class);
+    }
+
+    // ---------------- 金币 ----------------
+    private void addGold(int n) {
+        Dungeon.gold = Math.max(0, Dungeon.gold + n);
+        GLog.p("金币：" + Dungeon.gold);
+        updateStatus();
+    }
+
+    private void setGold(int n) {
+        Dungeon.gold = Math.max(0, n);
+        GLog.p("金币：" + Dungeon.gold);
+        updateStatus();
+    }
+
+    // ---------------- 开关 / 治疗 ----------------
+    private void toggleGod() {
+        DebugCheats.godMode = !DebugCheats.godMode;
+        btnGod.text("锁血: " + (DebugCheats.godMode ? "开" : "关"));
+        updateStatus();
+    }
+
+    private void toggleOneHit() {
+        DebugCheats.oneHitKill = !DebugCheats.oneHitKill;
+        btnOneHit.text("一击必杀: " + (DebugCheats.oneHitKill ? "开" : "关"));
+        updateStatus();
+    }
+
+    private void healFull() {
+        Hero hero = Dungeon.hero;
+        if (hero == null) return;
+        hero.HP = hero.HT;
+        GLog.p("已回满血：" + hero.HP + "/" + hero.HT);
+        updateStatus();
+    }
+
+    // ---------------- 物品 / 信号球 ----------------
+    private void giveHongYing() {
+        if (Dungeon.hero == null) return;
+        WornShortsword w = new WornShortsword();
+        w.identify().collect();
+        GLog.p("获得红樱（背包）");
+    }
+
+    private void giveMelee() {
+        if (Dungeon.hero == null) return;
+        MeleeWeapon w = new Dagger();
+        w.identify().collect();
+        GLog.p("获得近战武器：匕首（背包，可喂给红樱测试强化）");
+    }
+
+    private void addAllOrbs() {
+        SignalOrbs.debugAdd(SignalOrbs.RED);
+        SignalOrbs.debugAdd(SignalOrbs.BLUE);
+        SignalOrbs.debugAdd(SignalOrbs.YELLOW);
+        SignalOrbs.debugAdd(SignalOrbs.SWORD);
+        updateStatus();
+    }
+
+    private void addRandomOrbs() {
+        for (int i = 0; i < 10; i++) {
+            SignalOrbs.debugAdd(Random.Int(4));
+        }
+        updateStatus();
+    }
+
+    private void clearOrbs() {
+        SignalOrbs.debugClear();
+        updateStatus();
+    }
+}

@@ -273,6 +273,19 @@ public class GameScene extends PixelScene {
         signalOrbs.setRect(0, toolbar.top() - SignalOrbBar.HEIGHT, uiCamera.width, SignalOrbBar.HEIGHT);
         add(signalOrbs);
 
+        // 调试修改器入口（用户 2026-12-28）：左上角状态栏下方齿轮按钮（仅 DEV_MODE=true 显示）
+        if (Badges.DEV_MODE) {
+            IconButton dbg = new IconButton(Icons.get(Icons.PREFS)) {
+                @Override
+                protected void onClick() {
+                    GameScene.show(new WndDebugCheats());
+                }
+            };
+            dbg.camera = uiCamera;
+            dbg.setRect(2, 22, 16, 16);
+            add(dbg);
+        }
+
         attack = new AttackIndicator();
         attack.camera = uiCamera;
         add(attack);

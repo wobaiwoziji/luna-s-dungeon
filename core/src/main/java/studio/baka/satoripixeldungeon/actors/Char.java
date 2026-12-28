@@ -326,6 +326,13 @@ public abstract class Char extends Actor {
         if (!isAlive() || dmg < 0) {
             return;
         }
+        // 调试修改器·一击必杀：英雄对 ENEMY 造成的任何伤害直接致死（测试用，见 DebugCheats）
+        if (studio.baka.satoripixeldungeon.utils.DebugCheats.oneHitKill
+                && src == studio.baka.satoripixeldungeon.Dungeon.hero
+                && this != studio.baka.satoripixeldungeon.Dungeon.hero
+                && alignment == Char.Alignment.ENEMY) {
+            dmg = Math.max(dmg, HP + 1000);
+        }
         Terror t = buff(Terror.class);
         if (t != null) {
             t.recover();

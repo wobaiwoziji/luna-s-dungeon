@@ -1,0 +1,23 @@
+package studio.baka.satoripixeldungeon.utils;
+
+/**
+ * 调试修改器的全局开关（用户 2026-12-28：方便快速检验/调试）。
+ *
+ * <p>窗口在 {@code windows.WndDebugCheats}（游戏内左上角状态栏下方齿轮按钮打开）：
+ * 调楼层、调金币、锁血挂、一击必杀、回满血、获得红樱/近战武器、给/清空信号球等。
+ *
+ * <p>这里的开关是运行时静态变量（不存档）：
+ * <ul>
+ *   <li>{@link #godMode} 锁血：{@code Hero.damage} 开头直接回满血并 return，不扣血；</li>
+ *   <li>{@link #oneHitKill} 一击必杀：{@code Char.damage} 中，英雄对 ENEMY 造成的任何伤害直接改为致命
+ *       （{@code HP + 1000}），方便测试红/黄/蓝/剑意球的伤害与受击反馈。</li>
+ * </ul>
+ */
+public class DebugCheats {
+
+    /** 锁血挂：开启后英雄不受伤（受击时直接满血）。 */
+    public static boolean godMode = false;
+
+    /** 一击必杀：英雄对敌人造成的任意伤害都直接致死。 */
+    public static boolean oneHitKill = false;
+}

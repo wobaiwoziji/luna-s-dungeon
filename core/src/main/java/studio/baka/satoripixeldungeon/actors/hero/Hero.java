@@ -1073,6 +1073,12 @@ public class Hero extends Char {
         if (buff(TimekeepersHourglass.timeStasis.class) != null)
             return;
 
+        // 调试修改器·锁血挂：直接回满血并跳过本次伤害（见 DebugCheats）
+        if (studio.baka.satoripixeldungeon.utils.DebugCheats.godMode) {
+            HP = HT;
+            return;
+        }
+
         // 剑意·霸体（SwordArmor，6 回合）：免疫攻击（不结算任何伤害）
         if (buff(studio.baka.satoripixeldungeon.actors.buffs.SwordArmor.class) != null)
             return;

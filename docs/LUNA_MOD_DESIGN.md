@@ -29,6 +29,21 @@
   角度随攻击方向 screenDeg 旋转）；旧的 impactCross 叉斩+血滴不再用于阿尔法。
   素材脚本 `D:\temp\luna-art\make_hit_crescent.py`。
 
+
+## 0.7 调试修改器（2026-12-28）
+
+用户要求做一个快速检验调试用的修改器。入口：游戏内**左上角状态栏下方齿轮按钮**（`GameScene` 添加，仅 `Badges.DEV_MODE=true` 时显示）→ 打开 `windows/WndDebugCheats.java`。
+
+- **楼层**：`楼层 -1 / +1`，`跳至 5/10/15/20/25/30 层`（`InterlevelScene.Mode.JUMP` + `InterlevelScene.jumpDepth`；`jump()` 直接 `Dungeon.depth = target-1; Dungeon.newLevel()` 重新生成目标层并保留英雄/背包/金币；loading 文案 `scenes.interlevelscene$mode.jump`）。
+- **金币**：`+100`、`+1000`、`=99999`、清空（直接改 `Dungeon.gold`）。
+- **锁血挂**：`DebugCheats.godMode` 开关；`Hero.damage` 开头若为 true 直接 `HP = HT; return;` 不扣血。
+- **一击必杀**（附加）：`DebugCheats.oneHitKill` 开关；`Char.damage` 中英雄对 ENEMY 的伤害改为 `max(dmg, HP+1000)`。
+- **回满血**：`hero.HP = hero.HT`。
+- **物品**：`获得红樱`（新 `WornShortsword` 进背包，用于测试升阶/喂养）、`获得近战武器`（匕首，用于测试强化喂食）。
+- **信号球**：`四色球各+1`（`SignalOrbs.debugAdd` 绕过装备红樱限制）、`随机 10 颗球`、`清空信号球`（`SignalOrbs.debugClear`）。
+- 状态栏实时显示：当前楼层 / 金币 / 锁血 / 一击必杀 / 信号球数量。
+- 开关为运行时静态变量（不存档）。注意 `Badges.DEV_MODE` 当前为 true，关闭它调试按钮就不显示。
+
 ## 0.8 阿尔法初始武器「红樱」（WornShortsword 改，2026-12-28）
 
 - 阿尔法初始武器 `items/weapon/WornShortsword.java`（原 恋恋的刀）改名 **红樱**（文案 `items.weapon.wornshortsword.*`，中英）。

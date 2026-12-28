@@ -37,7 +37,9 @@ public class InterlevelScene extends PixelScene {
     private static float fadeTime;
 
     public enum Mode {
-        DESCEND, ASCEND, CONTINUE, RESURRECT, RETURN, FALL, RESET, NONE
+        DESCEND, ASCEND, CONTINUE, RESURRECT, RETURN, FALL, RESET, NONE,
+        /** 调试修改器：直接跳到 jumpDepth 指定的楼层（重新生成该层）。 */
+        JUMP
     }
 
     public static Mode mode;
@@ -48,6 +50,9 @@ public class InterlevelScene extends PixelScene {
     public static boolean noStory = false;
 
     public static boolean fallIntoPit;
+
+    /** 调试修改器 JUMP 模式的目标楼层（1..30）。 */
+    public static int jumpDepth = 1;
 
     private enum Phase {
         FADE_IN, STATIC, FADE_OUT
@@ -104,6 +109,10 @@ public class InterlevelScene extends PixelScene {
             case FALL:
                 loadingDepth = Dungeon.depth + 1;
                 scrollSpeed = 50;
+                break;
+            case JUMP:
+                loadingDepth = Math.max(1, Math.min(30, jumpDepth));
+                scrollSpeed = 5;
                 break;
             case ASCEND:
                 fadeTime = FAST_FADE;
@@ -213,6 +222,9 @@ public class InterlevelScene extends PixelScene {
                             break;
                         case RESET:
                             reset();
+                            break;
+                        case JUMP:
+                            jump();
                             break;
                     }
 
@@ -399,6 +411,16 @@ public class InterlevelScene extends PixelScene {
             Dungeon.hero.resurrect(-1);
             Dungeon.resetLevel();
         }
+    }
+
+    /** 调试修改器：直接跳到 jumpDepth 层（重新生成该层，保留英雄/背包/金币等）。 */
+    private void jump() throws IOException {
+        Mob.holdAllies(Dungeon.level);
+        Dungeon.saveAll();
+        int target = Math.max(1, Math.min(30, jumpDepth));
+        Dungeon.depth = target - 1;
+        Level level = Dungeon.newLevel();   // newLevel 会 depth++ 到 target 并生成对应区域
+        Dungeon.switchLevel(level, level.entrance);
     }
 
     private void reset() {

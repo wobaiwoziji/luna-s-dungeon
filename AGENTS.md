@@ -89,3 +89,8 @@
   `HeroSlashFx.impactRedCrescent`（`slash_hit_red_crescent.png` 40×14 红色细小月牙，0.24s 渐隐，脚本 `make_hit_crescent.py`）。
 
 - **信号球位置（2026-12-28）**：`SignalOrbBar.refresh` 以背包按钮为边界（`Toolbar.inventoryRightX()/inventoryLeftX()/inventoryOnLeft()`）对齐信号球并夹在屏幕 [2, width-2] 内；可用宽度不足 BANK_W=142 时整排等比缩小（`scale=avail/BANK_W`），避免手机窄屏溢出；`SignalOrbBar.update` 监听锚点变化自动 refresh。
+
+- **调试修改器（2026-12-28）**：`windows/WndDebugCheats.java`，GameScene 左上角状态栏下方齿轮按钮打开（`Badges.DEV_MODE` 控制）；
+  支持楼层跳转（InterlevelScene.Mode.JUMP / jumpDepth）、金币调整、锁血挂（DebugCheats.godMode，Hero.damage 直接回满并 return）、
+  一击必杀（DebugCheats.oneHitKill，Char.damage 对 ENEMY 改为 HP+1000）、回满血、获得红樱/近战武器（匕首）、
+  信号球四色各+1/随机10颗/清空（SignalOrbs.debugAdd/debugClear）。改楼层/调试后可配合 `D:\mywork\luna-s-dungeon\dist` 导出 APK。
