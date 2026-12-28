@@ -195,7 +195,10 @@ public class AlphaUltimateFx {
         private float cgTimer = 0f;
         private Runnable onFinished;
         private RenderedTextBlock ultNameLabel;
-        // 伤害：释放瞬间抓取前方目标 + 其周围 2 格内的可见敌人；七连/横扫/终斩分段结算，共 750%
+        // 伤害（2026-12-29 修订）：以自机为圆心半径 6 格，只命中面向方向（特效方向）半区内的可见存活敌人；
+        // 角色背后（与特效方向相反）的敌人不受伤。七连/横扫/终斩分段结算，共 750%
+        /** 2026-12-29：大招范围——以自机为半径 6 格（Dungeon.level.distance），且仅面向（特效）方向半区。 */
+        private static final int ULT_RANGE = 6;
         private final ArrayList<Mob> victims = new ArrayList<>();
         private final int baseDamage;
         private final float specDamageMult;
@@ -207,7 +210,7 @@ public class AlphaUltimateFx {
             this.world = world;
             this.onFinished = onFinished;
             this.hero = Dungeon.hero;
-            this.target = pickFrontTarget(hero, 8);
+            this.target = pickFrontTarget(hero, ULT_RANGE);
             this.hc = hero.sprite.center();
             this.dir = hero.sprite.facingLeft() ? -1f : 1f;
 
@@ -226,12 +229,20 @@ public class AlphaUltimateFx {
             this.baseDamage = Math.max(0, hero.damageRoll());
             // 专精「终式·渊裂」(HeroSubClass.ULTIMATE)：大招总伤害 ×1.2（750%→900%）
             this.specDamageMult = hero.subClass == HeroSubClass.ULTIMATE ? ULTIMATE_SPEC_MULT : 1f;
-            // 目标 + 目标周围 2 格（切比雪夫距离）内的存活可见敌人
+            // 2026-12-29：以自机为半径 6 格、仅面向方向（特效方向）半区内的可见存活敌人；
+            // 与特效方向相反的背后敌人不进入 victims（不再以目标为中心波及身后）。
             if (target != null) {
+                boolean left = hero.sprite.facingLeft();
+                int w = Dungeon.level.width();
+                int hx = hero.pos % w;
                 for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
                     if (m == null || !m.isAlive() || m.alignment != Char.Alignment.ENEMY) continue;
                     if (!Dungeon.level.heroFOV[m.pos]) continue;
-                    if (m == target || Dungeon.level.distance(target.pos, m.pos) <= 2) victims.add(m);
+                    int d = Dungeon.level.distance(hero.pos, m.pos);
+                    if (d <= 0 || d > ULT_RANGE) continue;
+                    int dx = (m.pos % w) - hx;
+                    if (!inFrontHalf(dx, left)) continue; // 正前方半区（含左右两侧）有效；仅反方向（背后）无效
+                    victims.add(m);
                 }
             }
             this.total = style == STYLE_B ? B_TOTAL : A_TOTAL;
@@ -252,8 +263,17 @@ public class AlphaUltimateFx {
         }
 
         /**
+         * 2026-12-29：正方向半区判定——以 facingLeft 为前向轴，前向投影 >= 0 有效：
+         * 正前方、正前方的左右两侧（垂直方向 dx=0）、左右斜前方都算命中范围；
+         * 只有与前向相反的一侧（背后，投影 < 0）不命中。
+         */
+        private static boolean inFrontHalf(int dx, boolean facingLeft) {
+            return (facingLeft ? -dx : dx) >= 0;
+        }
+
+        /**
          * 前方目标选择（用户 2026-12-29「攻击前方目标」）：自机面向（facingLeft）半区内最近的可视存活 ENEMY，
-         * 范围 8 格；没有前方目标时返回 null（演出朝面向方向释放，不结算伤害）。
+         * 范围 {@link #ULT_RANGE}=6 格；没有前方目标时返回 null（演出朝面向方向释放，不结算伤害）。
          */
         private static Mob pickFrontTarget(Hero hero, int range) {
             if (hero == null || hero.sprite == null || Dungeon.level == null) return null;
@@ -268,7 +288,7 @@ public class AlphaUltimateFx {
                 int d = Dungeon.level.distance(hero.pos, m.pos);
                 if (d <= 0 || d > range) continue;
                 int dx = (m.pos % w) - hx;
-                if (left ? dx > 0 : dx < 0) continue; // 只打面向半区（前方）
+                if (!inFrontHalf(dx, left)) continue; // 只打面向半区（前方，含左右两侧）
                 if (d < bestDist) {
                     bestDist = d;
                     best = m;

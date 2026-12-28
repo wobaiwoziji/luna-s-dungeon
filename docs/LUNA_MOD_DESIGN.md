@@ -590,3 +590,7 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 2026-12-29：调试修改器状态文字第二行被遮修复——`updateStatus()` 提前到计算 `listTop` 之前，按实际两行高度留出 8px 间距。
 
 - 2026-12-29：大招按钮整体移到左下角（`GameScene` 中 `x = 8`，y 仍在信号球条上方 `toolbar.top()-SignalOrbBar.HEIGHT-40`），光环外沿距左 2px 不裁切。
+
+- 2026-12-29：阿尔法大招范围改为以自机为半径 **6 格**（`Dungeon.level.distance`），victims 仅包含面向方向（特效方向，`facingLeft` 半区）内可见存活敌人；与特效方向相反的背后敌人不受伤（不再以目标为中心波及 2 格）。`pickFrontTarget(hero, 6)`。
+
+- 2026-12-29：明确大招命中方向判定 `inFrontHalf(dx, facingLeft)`：正方向半区含正前方、正前方左右两侧（dx=0）与左右斜前方（投影>=0）全部可命中；只有反方向一侧（背后，投影<0）不受伤。
