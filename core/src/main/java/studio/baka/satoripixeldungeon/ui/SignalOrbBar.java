@@ -23,6 +23,7 @@ import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
 import studio.baka.satoripixeldungeon.effects.SignalSlashFx;
 import studio.baka.satoripixeldungeon.effects.YellowOrbDash;
 import studio.baka.satoripixeldungeon.items.weapon.WornShortsword;
+import studio.baka.satoripixeldungeon.SPDSettings;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -105,6 +106,7 @@ public class SignalOrbBar extends Component {
     private Image[] dots;
     private int lastRevision = -1;
     private boolean lastUsable = true;   // 上次刷新时是否装备红樱（阿尔法）——用于变灰/恢复
+    private float lastAnchorX = -999f;   // 上次布局时背包图标中心 x（手机适配：以背包上方为起点对齐）
 
     public static boolean isActiveHero() {
         return Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.WARRIOR;
@@ -142,8 +144,11 @@ public class SignalOrbBar extends Component {
             return;
         }
         boolean usable = WornShortsword.isHeld(Dungeon.hero);
-        if (SignalOrbs.revision() != lastRevision || usable != lastUsable) {
+        float anchorX = Toolbar.inventoryCenterX();
+        if (SignalOrbs.revision() != lastRevision || usable != lastUsable
+                || Math.abs(anchorX - lastAnchorX) > 0.5f) {
             lastUsable = usable;
+            lastAnchorX = anchorX;
             refresh();
         }
         // 三消蓝球后等待任意三消期间的角色持续特效（雾气 + 橙色竖线火花）：读档/切层/首帧保证存在；
@@ -176,7 +181,22 @@ public class SignalOrbBar extends Component {
         int firstSlot = MAX - count;
         int[] group = SignalOrbs.groups();
 
-        float bankLeft = Math.round(x + Math.max(0f, width - RIGHT_MARGIN - BANK_W));
+        // 用户 2026-12-28 手机适配：以背包图案为边界对齐信号球（不再用屏幕宽度直接右对齐，手机上会跑出屏幕外）。
+        // 普通布局：信号球整排以背包按钮的右边界为右边界（bank 右边缘 = 背包右边缘 - RIGHT_MARGIN），向左排；
+        // flipToolbar 背包在左半边时：以背包左边界为左边界（bank 左边缘 = 背包左边缘 + RIGHT_MARGIN），向右排。
+        // 最后再夹取到屏幕范围内（左右各留 2px），避免任何情况下溢出屏幕。
+        float bankLeft;
+        if (Toolbar.inventoryOnLeft()) {
+            float invLeft = Toolbar.inventoryLeftX();
+            bankLeft = invLeft >= 0f ? Math.round(invLeft + RIGHT_MARGIN)
+                    : Math.round(x + Math.max(0f, width - RIGHT_MARGIN - BANK_W));
+        } else {
+            float invRight = Toolbar.inventoryRightX();
+            bankLeft = invRight >= 0f ? Math.round(invRight - RIGHT_MARGIN - BANK_W)
+                    : Math.round(x + Math.max(0f, width - RIGHT_MARGIN - BANK_W));
+        }
+        float maxBankLeft = Math.max(2f, width - BANK_W - 2f);
+        bankLeft = Math.max(2f, Math.min(bankLeft, maxBankLeft));
         float curY = Math.round(y + (HEIGHT - ORB) / 2f);
         // 未装备红樱（或不是阿尔法）：信号球变灰、不可点击
         boolean usable = WornShortsword.isHeld(Dungeon.hero);

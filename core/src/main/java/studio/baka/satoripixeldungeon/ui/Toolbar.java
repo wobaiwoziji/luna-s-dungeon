@@ -222,6 +222,32 @@ public class Toolbar extends Component {
         if (instance != null) instance.layout();
     }
 
+    /** 背包按钮中心 x（UI 坐标）；SignalOrbBar 以背包图案上方为起点对齐信号球（修复手机屏幕外溢）。 */
+    public static float inventoryCenterX() {
+        return instance != null && instance.btnInventory != null ? instance.btnInventory.centerX() : -1f;
+    }
+
+    /** 背包按钮左边界 x（UI 坐标）：信号球以背包为边界对齐用。 */
+    public static float inventoryLeftX() {
+        return instance != null && instance.btnInventory != null ? instance.btnInventory.left() : -1f;
+    }
+
+    /** 背包按钮右边界 x（UI 坐标）：信号球以背包为边界对齐用。 */
+    public static float inventoryRightX() {
+        return instance != null && instance.btnInventory != null ? instance.btnInventory.right() : -1f;
+    }
+
+    /** 背包按钮是否在屏幕左半边（工具栏镜像 flipToolbar 时）；是则信号球从背包上方往右排。 */
+    public static boolean inventoryOnLeft() {
+        return instance != null && instance.btnInventory != null
+                && instance.btnInventory.centerX() < instance.width / 2f;
+    }
+
+    /** 背包按钮中心 y（UI 坐标）。 */
+    public static float inventoryCenterY() {
+        return instance != null && instance.btnInventory != null ? instance.btnInventory.centerY() : 0f;
+    }
+
     @Override
     public void update() {
         super.update();
