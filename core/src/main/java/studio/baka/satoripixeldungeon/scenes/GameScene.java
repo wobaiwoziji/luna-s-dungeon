@@ -4,6 +4,8 @@ import studio.baka.satoripixeldungeon.*;
 import studio.baka.satoripixeldungeon.actors.Actor;
 import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.blobs.Blob;
+import studio.baka.satoripixeldungeon.actors.hero.Hero;
+import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
 import studio.baka.satoripixeldungeon.effects.*;
 import studio.baka.satoripixeldungeon.items.Heap;
@@ -90,6 +92,7 @@ public class GameScene extends PixelScene {
 
     private Toolbar toolbar;
     private SignalOrbBar signalOrbs;
+    private AlphaUltimateButton ultimateBtn;  // 阿尔法能量 ≥45 时才显示（用户 2026-12-29）
     private IconButton debugCheatsBtn;   // 开发者模式开启后才显示（DebugCheats.enabled）
     private Toast prompt;
 
@@ -284,6 +287,14 @@ public class GameScene extends PixelScene {
         signalOrbs.camera = uiCamera;
         signalOrbs.setRect(0, toolbar.top() - SignalOrbBar.HEIGHT, uiCamera.width, SignalOrbBar.HEIGHT);
         add(signalOrbs);
+
+        // 阿尔法大招按钮（用户 2026-12-29）：只在能量 ≥45 时由 GameScene.update 显示；
+        // 放在右下角、信号球条上方，避免挡住工具栏/信号球。
+        ultimateBtn = new AlphaUltimateButton();
+        ultimateBtn.camera = uiCamera;
+        ultimateBtn.setRect(uiCamera.width - 32, toolbar.top() - SignalOrbBar.HEIGHT - 34, 30, 30);
+        ultimateBtn.visible = false;
+        add(ultimateBtn);
 
         // 调试修改器入口（用户 2026-12-28）：默认隐藏；在暂停菜单「开发者模式」输入密码
         // 1145141919810 后 DebugCheats.enabled=true，本齿轮按钮才会在游戏界面出现。
@@ -547,6 +558,15 @@ public class GameScene extends PixelScene {
         // 开发者模式：暂停菜单输入正确密码后（DebugCheats.enabled=true）才显示左上角作弊按钮
         if (debugCheatsBtn != null) {
             debugCheatsBtn.visible = debugCheatsBtn.active = DebugCheats.enabled;
+        }
+        // 阿尔法大招按钮：能量达到 45 才显示（0..60，见 Hero.energy/ULT_ENERGY）；
+        // active 统一在此维护（英雄 ready 且不在演出中才可点），防止按钮自己置 false 后再也不更新
+        if (ultimateBtn != null) {
+            Hero h = Dungeon.hero;
+            boolean showUlt = h != null && h.isAlive() && h.heroClass == HeroClass.WARRIOR
+                    && h.energy >= Hero.ULT_ENERGY;
+            ultimateBtn.visible = showUlt;
+            ultimateBtn.active = showUlt && h.ready && !AlphaUltimateFx.isPlaying();
         }
 
         if (!freezeEmitters) water.offset(0, -5 * Game.elapsed);

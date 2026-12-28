@@ -81,6 +81,11 @@ public class Hero extends Char {
 
     public static final int STARTING_STR = 10;
 
+    /** 阿尔法大招能量（用户 2026-12-29）：普攻命中 +1、每消除 1 个信号球 +1；上限 60，达到 45 激活大招并显示按钮。 */
+    public static final int MAX_ENERGY = 60;
+    /** 激活/释放大招所需能量；释放一次扣除 45。 */
+    public static final int ULT_ENERGY = 45;
+
     private static final float TIME_TO_REST = 1f;
     private static final float TIME_TO_SEARCH = 2f;
     private static final float HUNGER_FOR_SEARCH = 6f;
@@ -148,6 +153,30 @@ public class Hero extends Char {
 
     public float hunger = 0;
     public int mana = 10;
+    /** 阿尔法大招能量（0..{@link #MAX_ENERGY}）；普通角色不使用。存档字段见 ENERGY。 */
+    public int energy = 0;
+
+    /** 增加大招能量（仅阿尔法 WARRIOR 生效），自动限制在 [0, MAX_ENERGY]；跨越 45 时提示大招就绪。 */
+    public void addEnergy(int amount) {
+        if (amount <= 0 || heroClass != HeroClass.WARRIOR) return;
+        int before = energy;
+        energy = Math.max(0, Math.min(MAX_ENERGY, energy + amount));
+        if (before < ULT_ENERGY && energy >= ULT_ENERGY) {
+            GLog.p("能量已集满（" + ULT_ENERGY + "/" + MAX_ENERGY + "），大招「次元斩」已就绪！");
+        }
+    }
+
+    /** 能量是否达到大招激活/释放门槛（仅阿尔法）。 */
+    public boolean ultReady() {
+        return heroClass == HeroClass.WARRIOR && energy >= ULT_ENERGY;
+    }
+
+    /** 释放大招时扣除 45 能量；不足返回 false。 */
+    public boolean spendUltEnergy() {
+        if (!ultReady()) return false;
+        energy -= ULT_ENERGY;
+        return true;
+    }
 
     public void setMana(int value) {
         mana = value;
@@ -215,6 +244,7 @@ public class Hero extends Char {
     private static final String HUNGER = "hunger";
     private static final String MANA = "mana";
     private static final String MAXMANA = "maxmana";
+    private static final String ENERGY = "energy";
 
     private static final String HAVENTSTARTED = "haventstarted";
     private static final String HAVENTGETDOWN = "haventgetdown";
@@ -240,6 +270,7 @@ public class Hero extends Char {
         bundle.put(HUNGER, hunger);
         bundle.put(MANA, mana);
         bundle.put(MAXMANA, maxmana);
+        bundle.put(ENERGY, energy);
 
         bundle.put(HAVENTSTARTED, haventstart);
         bundle.put(HAVENTGETDOWN, haventgetdown);
@@ -266,6 +297,9 @@ public class Hero extends Char {
         hunger = bundle.getFloat(HUNGER);
         mana = bundle.getInt(MANA);
         maxmana = bundle.getInt(MAXMANA);
+        // 旧存档没有 energy 字段时默认 0（不破坏旧存档）
+        energy = bundle.contains(ENERGY) ? bundle.getInt(ENERGY) : 0;
+        energy = Math.max(0, Math.min(MAX_ENERGY, energy));
 
         haventstart = bundle.getBoolean(HAVENTSTARTED);
         haventgetdown = bundle.getBoolean(HAVENTGETDOWN);
@@ -1699,6 +1733,8 @@ public class Hero extends Char {
             if (heroClass == HeroClass.WARRIOR) SignalOrbs.gainRandom();
             if (sprite instanceof HeroSprite) ((HeroSprite) sprite).onAttackHit(enemy);
             if (heroClass == HeroClass.WARRIOR) SignalBoost.onMeleeHit(this, enemy);
+            // 用户 2026-12-29：阿尔法普通攻击命中 +1 点大招能量（被闪避不触发）
+            if (heroClass == HeroClass.WARRIOR) addEnergy(1);
         }
 
         if (subClass == HeroSubClass.GLADIATOR) {

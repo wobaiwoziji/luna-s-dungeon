@@ -34,7 +34,8 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  *   <li>信号球调试：四色球各 +1（红/蓝/黄/剑意）、随机 +10 颗、清空信号球。</li>
  *   <li>阿尔法大招演出预览（2026-12-28）：大招A·场内（5.0s 纯场内像素次元斩）与
  *       大招B·特写（6.7s 带全屏 cut-in）；仅第一角色 WARRIOR 可用，只播动作/特效/音效，
- *       伤害与「能量集满才可释放」后续接入（见 effects/AlphaUltimateFx）。</li>
+ *       伤害结算后续接入（见 effects/AlphaUltimateFx）。</li>
+ *   <li>阿尔法能量调试（2026-12-29）：能量 +15 / 能量 = 60（上限 60，达到 45 显示大招按钮）。</li>
  * </ul>
  */
 public class WndDebugCheats extends Window {
@@ -80,6 +81,7 @@ public class WndDebugCheats extends Window {
         row("等级 +1", this::levelUp, "力量 +1", this::addStr);
         row("大招A·场内", () -> previewUlt(AlphaUltimateFx.STYLE_A),
                 "大招B·特写", () -> previewUlt(AlphaUltimateFx.STYLE_B));
+        row("能量 +15", this::addUltEnergy, "能量 = 60", this::fillUltEnergy);
         row("获得意识", this::giveMemory, "获得近战武器", this::giveMelee);
         row("获得巴顿全套", this::giveAllPatton, "获得达尔文全套", this::giveAllDarwin);
         row("获得凯瑟琳全套", this::giveAllCatherine, "获得腓特烈全套", this::giveAllFrederick);
@@ -252,7 +254,30 @@ public class WndDebugCheats extends Window {
         giveSet(Memory.SET_FREDERICK, "腓特烈");
     }
 
-    /** 阿尔法大招演出预览（只播动作/特效/音效；能量与伤害后续接入）。 */
+    /** 调试：阿尔法能量 +15（上限 60；达到 45 时 GameScene 显示大招按钮）。 */
+    private void addUltEnergy() {
+        Hero hero = Dungeon.hero;
+        if (hero == null) return;
+        int before = hero.energy;
+        hero.addEnergy(15);
+        if (hero.energy == before) {
+            // 普通角色 addEnergy 不生效，调试直接加方便测试任何角色
+            hero.energy = Math.min(Hero.MAX_ENERGY, hero.energy + 15);
+        }
+        GLog.p("能量：" + hero.energy + "/" + Hero.MAX_ENERGY);
+        updateStatus();
+    }
+
+    /** 调试：阿尔法能量直接设为上限 60。 */
+    private void fillUltEnergy() {
+        Hero hero = Dungeon.hero;
+        if (hero == null) return;
+        hero.energy = Hero.MAX_ENERGY;
+        GLog.p("能量：" + hero.energy + "/" + Hero.MAX_ENERGY + "（达到 " + Hero.ULT_ENERGY + " 可显示大招按钮）");
+        updateStatus();
+    }
+
+    /** 阿尔法大招演出预览（只播动作/特效/音效；不扣能量/回合）。 */
     private void previewUlt(int style) {
         if (Dungeon.hero == null) return;
         if (Dungeon.hero.heroClass != HeroClass.WARRIOR) {

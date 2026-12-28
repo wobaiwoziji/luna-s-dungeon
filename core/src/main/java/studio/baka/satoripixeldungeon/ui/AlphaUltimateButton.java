@@ -1,0 +1,107 @@
+package studio.baka.satoripixeldungeon.ui;
+
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Image;
+import com.watabou.noosa.audio.Sample;
+import com.watabou.noosa.ui.Button;
+import studio.baka.satoripixeldungeon.Assets;
+import studio.baka.satoripixeldungeon.Dungeon;
+import studio.baka.satoripixeldungeon.actors.hero.Hero;
+import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
+import studio.baka.satoripixeldungeon.effects.AlphaUltimateFx;
+import studio.baka.satoripixeldungeon.scenes.PixelScene;
+
+/**
+ * 阿尔法大招按钮（用户 2026-12-29）：只有阿尔法能量 ≥ {@link Hero#ULT_ENERGY}=45 时才在 GameScene 显示
+ * （可见性由 GameScene.update 控制）。图标使用用户提供的白色斩击线稿 {@code alpha_ult_icon.png}，
+ * 外圈为脉冲光环 {@code alpha_ult_ring.png} + 黑洞底 {@code alpha_ult_orb.png}。
+ *
+ * <p>点击：检查英雄 ready / 能量 ≥45 / 未在演出中 → 扣除 45 能量 → hero.busy() 锁输入 →
+ * 播放方案 B 大招演出（{@code AlphaUltimateFx.playB(onFinished)}）→ 演出结束后
+ * {@code hero.spendAndNext(1f)} 结算 1 回合。能量不足/未就绪/演出中点击无效。
+ *
+ * <p>怎么改：尺寸/外观改 createChildren/layout/update 里的 36/30/22；扣能量与释放逻辑在 onClick。
+ */
+public class AlphaUltimateButton extends Button {
+
+    private static final float SIZE = 30f;
+    private static final float HALO_SIZE = 38f;
+    private static final float ORB_SIZE = 30f;
+    private static final float ICON_SIZE = 22f;
+
+    private Image halo;
+    private Image orb;
+    private Image icon;
+    private float time = 0f;
+
+    public AlphaUltimateButton() {
+        super();
+        visible = false;
+    }
+
+    @Override
+    protected void createChildren() {
+        super.createChildren();
+        halo = new Image("alpha_ult_ring.png");
+        add(halo);
+        orb = new Image("alpha_ult_orb.png");
+        add(orb);
+        icon = new Image(Assets.ALPHA_ULT_ICON);
+        add(icon);
+    }
+
+    @Override
+    protected void layout() {
+        super.layout();
+        center(halo, HALO_SIZE);
+        center(orb, ORB_SIZE);
+        center(icon, ICON_SIZE);
+    }
+
+    private void center(Image img, float size) {
+        float s = size / Math.max(1f, img.width);
+        img.scale.set(s);
+        img.x = x + (width - img.width * s) / 2f;
+        img.y = y + (height - img.height * s) / 2f;
+        PixelScene.align(img);
+    }
+
+    @Override
+    public void update() {
+        super.update();
+        if (!visible) return;
+        time += Game.elapsed;
+        halo.angle = time * 28f;
+        halo.alpha(0.55f + 0.35f * (float) Math.abs(Math.sin(time * 4f)));
+        orb.angle = -time * 18f;
+        center(orb, ORB_SIZE * (1f + 0.04f * (float) Math.sin(time * 5f)));
+        // 英雄未就绪（正在行动/演出中）时图标稍微变暗；active 由 GameScene.update 统一控制，避免自锁
+        Hero hero = Dungeon.hero;
+        boolean usable = hero != null && hero.ready && !AlphaUltimateFx.isPlaying();
+        float baseAlpha = 0.82f + 0.18f * (float) Math.abs(Math.sin(time * 4f));
+        icon.alpha(usable ? baseAlpha : baseAlpha * 0.5f);
+    }
+
+    @Override
+    protected void onPointerDown() {
+        Sample.INSTANCE.play(Assets.SND_CLICK);
+    }
+
+    @Override
+    protected void onClick() {
+        Hero hero = Dungeon.hero;
+        if (hero == null || !hero.isAlive() || !hero.ready) return;
+        if (hero.heroClass != HeroClass.WARRIOR || !hero.ultReady()) return;
+        if (AlphaUltimateFx.isPlaying()) return;
+        if (Dungeon.level == null || hero.sprite == null) return;
+
+        if (!hero.spendUltEnergy()) return;
+        hero.busy();
+        // 真实释放使用方案 B（开场优先只亮 CG，CG 消失后再放其他特效）；演出结束结算 1 回合
+        boolean started = AlphaUltimateFx.playB(() -> hero.spendAndNext(1f));
+        if (!started) {
+            hero.energy = Math.min(Hero.MAX_ENERGY, hero.energy + Hero.ULT_ENERGY);
+            hero.ready = true;
+        }
+    }
+}

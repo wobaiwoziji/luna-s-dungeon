@@ -68,3 +68,15 @@
 ## 后续（下一轮）
 
 能量系统（命中/消球积攒、满能量才可释放）、伤害结算、正式大招按钮（使用 `alpha_ult_icon.png` + 能量环/进度）、消耗回合与输入锁定、数值平衡与文档补全。
+
+## 大招能量系统（2026-12-29 新增）
+
+- 数据：`Hero.energy`（0..`Hero.MAX_ENERGY`=60；`Hero.ULT_ENERGY`=45 为激活/释放门槛），随英雄存档（`energy` 字段，旧存档缺省 0）。
+- 积攒：阿尔法（`HeroClass.WARRIOR`）**普通近战攻击命中** +1（`Hero.onAttackComplete` 的 `hit && enemy != null` 内，闪避不加）；**每消除 1 个信号球** +1（`SignalOrbBar.OrbButton.onClick` 按 `consumed` 加，即一次消 1/2/3 个球加 1/2/3 点）。上限 60。
+- 显示：
+  - 顶部状态栏 `StatusPane` 在生命条（hp y=3..6）和蓝条（mp 可见 y=7）下面新增 2px 能量条（y=9，x=30）：底槽 `energy_bar_bg.png`（深色 + x=37 处 45/60 金色刻度），填充 `energy_bar.png` 按 `energy/60` 横向缩放；达到 45 后填充呼吸闪烁。
+  - 角色属性 `WndHero` 的 StatsTab 新增「能量」一行：`energy/60`（文案 `windows.wndhero$statstab.energy`，中文「能量」/ 默认 GBK「能量」）。
+  - 大招按钮 `ui/AlphaUltimateButton.java`：**只有阿尔法 energy ≥45 时才在 GameScene 显示**（右下角、信号球条上方，30×30；底为 `alpha_ult_orb.png` + 脉冲 `alpha_ult_ring.png` + 用户提供的 `alpha_ult_icon.png`）；`GameScene.update` 统一维护 `visible` 和 `active`（`hero.ready && !AlphaUltimateFx.isPlaying()`）。
+- 释放：点击大招按钮 → 检查 WARRIOR / ready / energy≥45 / 未在演出中 → `hero.spendUltEnergy()` 扣 45 → `hero.busy()` 锁输入 → `AlphaUltimateFx.playB(onFinished)` 播放方案 B（开场优先只亮 CG 2.05s，CG 消失后其他特效）→ 演出结束回调 `hero.spendAndNext(1f)` 结算 1 回合。能量不足/未就绪/播放中点击无效。
+- 调试修改器：新增「能量 +15」「能量 = 60」按钮，便于测试 45 门限/按钮显示/释放；「大招A·场内」「大招B·特写」仍为不扣能量/回合的预览。
+- 素材脚本：`D:\temp\luna-art\make_energy_bar.py` 生成 `energy_bar.png` / `energy_bar_bg.png`（64×2，有效宽 50px 与 hp_bar 一致；x=37 刻度对应 45/60）。

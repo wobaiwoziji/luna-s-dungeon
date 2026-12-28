@@ -526,3 +526,12 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 素材：脚本 `D:\temp\luna-art\make_alpha_ultimate_fx.py` 生成 `alpha_ult_slash.png`(256×28)、`alpha_ult_rift.png`(256×32)、`alpha_ult_ring.png`(256×256)、`alpha_ult_orb.png`(128×128)、`alpha_ult_vignette.png`(256×144)、`alpha_ult_flash.png`(8×8)、`alpha_ult_cutin.png`(1280×720，取自参考视频 1.8s 帧裁掉 HUD)；预览 `D:\temp\luna-art\alpha_ult_fx_preview.png`。
 - 音效：脚本 `D:\temp\luna-art\make_alpha_ult_sfx.py` 从参考视频连续截 6 段 `snd_alpha_ult_{charge,dash_cutin,cg,combo,sweep,finish}.mp3`（0-6.60s 完整台词/打击音、无截断无重叠；A/B 共用，B 开场用 cg 整段），已加入 `Assets.SND_ALPHA_ULT_*` 和 `SatoriPixelDungeon` 的 `Sample.load`。
 - 大招图标（用户提供）：`alpha_ult_icon.png`（原图 70×66 白色斩击线稿居中到 72×72 透明底，源 `D:\temp\luna-art\alpha_ult_icon_ref\icon_ref_1.png`），常量 `Assets.ALPHA_ULT_ICON`，供后续能量槽/大招按钮使用。
+
+## 0.11 阿尔法大招能量系统（2026-12-29）
+
+- `Hero.energy`：0..`MAX_ENERGY`=60，`ULT_ENERGY`=45；随存档保存（`energy` 字段，旧存档默认 0）。`Hero.addEnergy(int)` / `ultReady()` / `spendUltEnergy()`。
+- 积攒：阿尔法**近战普攻命中** +1（`Hero.onAttackComplete` 的 `hit && enemy!=null` 内，被闪避不加）；**每消除 1 个信号球** +1（`SignalOrbBar.OrbButton.onClick` 按 `consumed` 加）。上限 60。
+- 顶部状态栏 `StatusPane`：在生命条/蓝条下面新增 2px 能量条（y=9，x=30）：底槽 `energy_bar_bg.png`（深色 + x=37 金刻度=45/60），填充 `energy_bar.png` 按 `energy/60` 缩放；≥45 呼吸闪烁。脚本 `D:\temp\luna-art\make_energy_bar.py`。
+- 角色属性 `WndHero$StatsTab`：新增「能量」`energy/60`（`windows.wndhero$statstab.energy`，中英文/GBK 已加）。
+- 大招按钮 `ui/AlphaUltimateButton.java`：仅阿尔法 `energy ≥45` 时显示（右下角、信号球条上方，`alpha_ult_orb.png` + 脉冲 `alpha_ult_ring.png` + 用户图标 `alpha_ult_icon.png`）；`GameScene.update` 统一维护 `visible/active`（ready 且非演出中）。点击扣 45 能量 + `hero.busy()` 锁输入 + `AlphaUltimateFx.playB(onFinished)` 播放方案 B（开场优先只亮 CG 2.05s，之后其他特效）→ 结束回调 `hero.spendAndNext(1f)` 结算 1 回合并恢复输入。
+- 调试修改器新增「能量 +15」「能量 = 60」；原「大招A·场内」「大招B·特写」仍为不扣能量/回合的预览。

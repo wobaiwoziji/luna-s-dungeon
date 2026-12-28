@@ -89,21 +89,36 @@ public class AlphaUltimateFx {
         return currentDirector != null && currentDirector.parent != null;
     }
 
-    /** 播放方案 A（纯场内像素次元斩）。 */
+    /** 播放方案 A（纯场内像素次元斩，调试预览：不扣能量/回合）。 */
     public static boolean playA() {
-        return play(STYLE_A);
+        return play(STYLE_A, null);
     }
 
-    /** 播放方案 B（带特写 cut-in）。 */
+    /** 播放方案 B（带特写 cut-in，调试预览：不扣能量/回合）。 */
     public static boolean playB() {
-        return play(STYLE_B);
+        return play(STYLE_B, null);
+    }
+
+    /** 正式释放用：播放方案 A，演出结束后执行 onFinished（由大招按钮传入结算回合）。 */
+    public static boolean playA(Runnable onFinished) {
+        return play(STYLE_A, onFinished);
+    }
+
+    /** 正式释放用：播放方案 B，演出结束后执行 onFinished（由大招按钮传入结算回合）。 */
+    public static boolean playB(Runnable onFinished) {
+        return play(STYLE_B, onFinished);
+    }
+
+    public static boolean play(int style) {
+        return play(style, null);
     }
 
     /**
-     * 播放阿尔法大招演出。仅第一角色 WARRIOR 可用；当前只做动作/特效/音效，不结算伤害与能量。
+     * 播放阿尔法大招演出。仅第一角色 WARRIOR 可用；本类只做动作/特效/音效，不直接结算伤害/能量。
+     * 能量扣除与回合结算由调用方（ui/AlphaUltimateButton）负责；onFinished 在演出结束时回调（可为 null）。
      * 播放中再次调用会被忽略并返回 false。
      */
-    public static boolean play(int style) {
+    public static boolean play(int style, Runnable onFinished) {
         if (Dungeon.hero == null || Dungeon.hero.sprite == null || Dungeon.level == null) return false;
         if (Dungeon.hero.heroClass != HeroClass.WARRIOR) {
             GLog.w("大招演出仅第一角色阿尔法可用。");
@@ -117,7 +132,7 @@ public class AlphaUltimateFx {
                 : (Dungeon.hero.sprite.parent instanceof Group ? (Group) Dungeon.hero.sprite.parent : null));
         if (layer == null) return false;
 
-        Director d = new Director(style, layer);
+        Director d = new Director(style, layer, onFinished);
         currentDirector = d;
         layer.add(d);
         return true;
@@ -168,11 +183,13 @@ public class AlphaUltimateFx {
         // 方案 B 开场 CG：CG 期间时间轴暂停（优先亮 CG），CG 消失后才开始生成其他特效。
         private boolean cgActive = false;
         private float cgTimer = 0f;
+        private Runnable onFinished;
 
-        Director(int style, Group world) {
+        Director(int style, Group world, Runnable onFinished) {
             super();
             this.style = style;
             this.world = world;
+            this.onFinished = onFinished;
             this.hero = Dungeon.hero;
             this.target = SignalRedSlashFx.pickTarget(hero, 8);
             this.hc = hero.sprite.center();
@@ -309,6 +326,9 @@ public class AlphaUltimateFx {
             if (elapsed >= total) {
                 clearComboLabel();
                 if (currentDirector == this) currentDirector = null;
+                Runnable cb = onFinished;
+                onFinished = null;
+                if (cb != null) cb.run();
                 killAndErase();
             }
         }

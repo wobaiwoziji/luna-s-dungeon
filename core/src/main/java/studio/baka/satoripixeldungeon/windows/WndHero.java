@@ -98,6 +98,8 @@ public class WndHero extends WndTabbed {
 			statSlot( Messages.get(this, "exp"), hero.exp + "/" + hero.maxExp() );
 			statSlot( Messages.get(this, "hunger"), hero.buff(Hunger.class).hunger() + "/" + 450);
 			statSlot( Messages.get( this,"mana"),hero.mana+"/"+hero.getMaxmana());
+			// 用户 2026-12-29：阿尔法大招能量显示在角色属性里（0..60，45 可释放）
+			statSlot( Messages.get(this, "energy"), hero.energy + "/" + Hero.MAX_ENERGY );
 			statSlot( Messages.get(this, "gold"), Statistics.goldCollected );
 			statSlot( Messages.get(this, "depth"), Statistics.deepestFloor );
 
