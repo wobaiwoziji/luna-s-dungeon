@@ -539,8 +539,9 @@ public class SignalOrbBar extends Component {
             }
 
             int consumed = SignalOrbs.consumeAt(orbIndex);
-            // 用户 2026-12-29：阿尔法大招能量——每消除 1 个信号球 +1 点能量（上限 60；见 Hero.addEnergy）
-            if (consumed > 0 && hero.heroClass == HeroClass.WARRIOR) hero.addEnergy(consumed);
+            // 用户 2026-12-29：阿尔法大招能量——每消除 1 个信号球 +1 点能量（上限 60）；
+            // 库莉珂 2 件套消球额外 +20% 能量（Hero.addOrbEnergy 内部判断套装并乘 1.2）
+            if (consumed > 0 && hero.heroClass == HeroClass.WARRIOR) hero.addOrbEnergy(consumed);
             // 红樱升阶 1 阶效果①：消除信号球时每颗累积 1 层剑意（上限 10 层，每层伤害 +2%）
             WornShortsword hy = WornShortsword.equipped(hero);
             if (hy != null && hy.ascension >= 1) hy.addOrbStacks(consumed);

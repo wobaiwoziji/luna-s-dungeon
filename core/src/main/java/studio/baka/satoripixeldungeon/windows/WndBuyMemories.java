@@ -11,11 +11,11 @@ import studio.baka.satoripixeldungeon.utils.GLog;
 import com.watabou.noosa.ui.Component;
 
 /**
- * 商店 NPC「购买意识」窗口（用户 2026-12-28）：展示「巴顿」「达尔文」「凯瑟琳」「腓特烈」四套意识，
+ * 商店 NPC「购买意识」窗口（用户 2026-12-28）：展示「巴顿」「达尔文」「凯瑟琳」「腓特烈」「库莉珂」五套意识，
  * 每套 6 张不同号位（1..6 号位），每张固定售价 {@link Memory#PRICE}=110 金币，
  * 直接扣 Dungeon.gold（不走 WndTradeItem 的深度倍率）。
  *
- * <p>布局：每套占 3 行 × 2 列按钮（左列 1/2/3 号位、右列 4/5/6 号位），四套共 12 行按钮，
+ * <p>布局：每套占 3 行 × 2 列按钮（左列 1/2/3 号位、右列 4/5/6 号位），五套共 15 行按钮，
  * 紧凑排布以适配 640×360 逻辑屏。窗口内每套的每个号位限购 1 张，重新与 NPC 对话可再次打开。
  *
  * <p>2026-12-29：宽度按屏幕宽度自适应（min(148, 屏宽-6)，手机竖屏 135 逻辑宽时为 129）避免标题/提示左右溢出；
@@ -28,8 +28,8 @@ public class WndBuyMemories extends Window {
     private static final float GAP = 2f;
     private static final float BTN_H = 14f;
 
-    private static final String[] SET_KEYS = {Memory.SET_PATTON, Memory.SET_DARWIN, Memory.SET_CATHERINE, Memory.SET_FREDERICK};
-    private static final String[] SET_NAMES = {"巴顿", "达尔文", "凯瑟琳", "腓特烈"};
+    private static final String[] SET_KEYS = {Memory.SET_PATTON, Memory.SET_DARWIN, Memory.SET_CATHERINE, Memory.SET_FREDERICK, Memory.SET_KURIKO};
+    private static final String[] SET_NAMES = {"巴顿", "达尔文", "凯瑟琳", "腓特烈", "库莉珂"};
 
     private final boolean[][] sold = new boolean[SET_KEYS.length][Memory.SLOTS];
     private RenderedTextBlock goldLabel;
@@ -45,13 +45,13 @@ public class WndBuyMemories extends Window {
         width = Math.min(148f, Math.max(100f, uiW - 6f));
         Component content = new Component();
 
-        RenderedTextBlock title = PixelScene.renderTextBlock("购买意识（四套）", 9);
+        RenderedTextBlock title = PixelScene.renderTextBlock("购买意识（五套）", 9);
         title.hardlight(Window.TITLE_COLOR);
         title.setPos((width - title.width()) / 2f, 2f);
         content.add(title);
 
         RenderedTextBlock tip = PixelScene.renderTextBlock(
-                "巴顿 / 达尔文 / 凯瑟琳 / 腓特烈，各六张不同号位（1..6），每张 110 金币。", 6);
+                "巴顿 / 达尔文 / 凯瑟琳 / 腓特烈 / 库莉珂，各六张不同号位（1..6），每张 110 金币。", 6);
         tip.maxWidth((int) Math.max(60f, width - 4f));
         tip.setPos(2f, title.bottom() + 2f);
         content.add(tip);

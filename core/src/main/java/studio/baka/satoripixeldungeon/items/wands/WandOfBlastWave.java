@@ -5,6 +5,7 @@ import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.Actor;
 import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.buffs.Paralysis;
+import studio.baka.satoripixeldungeon.actors.buffs.KurikoStance;
 import studio.baka.satoripixeldungeon.actors.buffs.SwordArmor;
 import studio.baka.satoripixeldungeon.effects.Effects;
 import studio.baka.satoripixeldungeon.effects.MagicMissile;
@@ -91,8 +92,8 @@ public class WandOfBlastWave extends DamageWand {
     }
 
     public static void throwChar(final Char ch, final Ballistica trajectory, int power) {
-        // 剑意·霸体：释放剑气期间英雄免疫击退
-        if (ch == Dungeon.hero && ch.buff(SwordArmor.class) != null) return;
+        // 霸体：剑意 SwordArmor / 库莉珂4件套 KurikoStance 期间英雄免疫击退
+        if (ch == Dungeon.hero && (ch.buff(SwordArmor.class) != null || ch.buff(KurikoStance.class) != null)) return;
         int dist = Math.min(trajectory.dist, power);
 
         if (ch.properties().contains(Char.Property.BOSS))

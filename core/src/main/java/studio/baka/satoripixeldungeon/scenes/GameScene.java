@@ -564,7 +564,7 @@ public class GameScene extends PixelScene {
         if (ultimateBtn != null) {
             Hero h = Dungeon.hero;
             boolean showUlt = h != null && h.isAlive() && h.heroClass == HeroClass.WARRIOR
-                    && h.energy >= Hero.ULT_ENERGY;
+                    && h.ultReady(); // 门槛 45；装备库莉珂 2 件套时 ultEnergyCost() 降为 36
             ultimateBtn.visible = showUlt;
             ultimateBtn.active = showUlt && h.ready && !AlphaUltimateFx.isPlaying();
         }

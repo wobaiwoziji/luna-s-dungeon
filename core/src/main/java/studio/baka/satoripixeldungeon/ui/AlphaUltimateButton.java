@@ -8,6 +8,7 @@ import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
+import studio.baka.satoripixeldungeon.actors.hero.KurikoSet;
 import studio.baka.satoripixeldungeon.effects.AlphaUltimateFx;
 import studio.baka.satoripixeldungeon.scenes.PixelScene;
 
@@ -95,13 +96,17 @@ public class AlphaUltimateButton extends Button {
         if (AlphaUltimateFx.isPlaying()) return;
         if (Dungeon.level == null || hero.sprite == null) return;
 
+        float cost = hero.ultEnergyCost();
         if (!hero.spendUltEnergy()) return;
         hero.busy();
         // 真实释放使用方案 B（开场优先只亮 CG，CG 消失后再放其他特效）；演出结束结算 1 回合
         boolean started = AlphaUltimateFx.playB(() -> hero.spendAndNext(1f));
         if (!started) {
-            hero.energy = Math.min(Hero.MAX_ENERGY, hero.energy + Hero.ULT_ENERGY);
+            hero.energy = Math.min((float) Hero.MAX_ENERGY, hero.energy + cost);
             hero.ready = true;
+            return;
         }
+        // 用户 2026-12-29：库莉珂 4 件套——释放大招时 +15% 额外伤害 10 回合 + 霸体/20% 减伤 5 回合（刷新）
+        KurikoSet.onUltReleased(hero);
     }
 }

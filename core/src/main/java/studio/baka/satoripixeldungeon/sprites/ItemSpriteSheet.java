@@ -221,6 +221,21 @@ public class ItemSpriteSheet {
 		}
 	}
 
+	// 用户 2026-12-29：库莉珂「意识」卡片像素画（6 张，1..6 号位，第五套）。items.png 扩高到 256x560
+	// （新增 row 35），xy(1,35) = 544..549；前四套原像素不变。
+	private static final int KURIKO_MEMORY  =                                      xy(1, 35);  //6 slots
+	public static final int KURIKO_MEMORY_1 = KURIKO_MEMORY;
+	public static final int KURIKO_MEMORY_2 = KURIKO_MEMORY+1;
+	public static final int KURIKO_MEMORY_3 = KURIKO_MEMORY+2;
+	public static final int KURIKO_MEMORY_4 = KURIKO_MEMORY+3;
+	public static final int KURIKO_MEMORY_5 = KURIKO_MEMORY+4;
+	public static final int KURIKO_MEMORY_6 = KURIKO_MEMORY+5;
+	static{
+		for (int i = 0; i < 6; i++){
+			assignItemRect(KURIKO_MEMORY + i, 16, 16);
+		}
+	}
+
 	                                                                                    //4 free slots (row 32)
 
 	private static final int WEP_TIER1      =                               xy(1, 7);   //8 slots

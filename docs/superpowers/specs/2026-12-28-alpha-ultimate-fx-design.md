@@ -91,3 +91,10 @@
   - 粉白终斩：200%（`finisher()`）。
   - 每段伤害 `Math.max(1, Math.round(baseDamage * pct + carry))`（`baseDamage = hero.damageRoll()` 释放瞬间抓取，carry 保留四舍五入余数；base=0 时为 0），合计约等于 750%×攻击骰。
 - 调试修改器的「大招A·场内 / 大招B·特写」预览同样会触发上述伤害（不扣能量/回合）；正式释放仍需能量 ≥45 点击大招按钮并扣 45 能量、结算 1 回合。
+
+## 第五套意识「库莉珂」（2026-12-29）
+
+- 界面/资源：`Memory.SET_KURIKO="kuriko"`，6 张 1..6 号位卡；参考图 `D:\temp\luna-art\kuriko_ref\kuriko_ref_1..3.png`（从左往右 1/4、2/5、3/6），卡片写入 `items.png` 544..549（`ItemSpriteSheet.KURIKO_MEMORY_1..6 = xy(1,35)`，items.png 扩高到 256×560），高清大图 `kuriko_art_1..3.png`；脚本 `D:\temp\luna-art\gen_kuriko_cards_from_refs.py`（从 `items_before_kuriko_fifth.png` 256×544 恢复，断言前 544 行未变）。商店/调试全套/随机（五套各 1/5）均已加入。
+- 2 件套：消球时额外获得 20% 能量（`Hero.energy` 改 float；`Hero.addOrbEnergy(consumed)` 每球 1×1.2=1.2；`SignalOrbBar` 调用），必杀技（大招）所需能量减少 20%（`Hero.ultEnergyCost()`：基础 45，库莉珂 ≥2 件时 36；`ultReady/spendUltEnergy` 均使用动态门槛；能量条金线刻度随门槛移动；显示 `Hero.energyText()` 保留 1 位小数）。
+- 4 件套：释放大招时（`ui/AlphaUltimateButton` 成功 `playB` 后调 `KurikoSet.onUltReleased`）——自身额外伤害加成 +15% 持续 10 回合（`KurikoPower`，`Hero.damageRoll` 乘算），并获得霸体（`KurikoStance`：免疫麻痹/眩晕/击退，`Hero.add`、`WandOfBlastWave.throwChar` 检查）与受到伤害减免 20% 持续 5 回合（`KurikoGuard`，`Hero.damage` 乘算）；重复触发用 `Buff.prolong` 刷新持续时间。
+- 注意：库莉珂霸体只免疫控制/击退，**不免疫伤害**（与剑意 SwordArmor 的“免疫攻击”区分），20% 减伤同时生效。

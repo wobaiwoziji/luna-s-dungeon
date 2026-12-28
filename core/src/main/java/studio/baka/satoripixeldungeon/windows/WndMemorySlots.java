@@ -29,8 +29,8 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  * <ul>
  *   <li>空位显示「X号位」，点击打开背包选择（WndBag.Mode.ALL），只能选号位一致的 {@link Memory}；
  *       放入 {@code BrokenSeal.memories[slot-1]}；</li>
- *   <li>已搭配显示套装短名 + 号位（如「巴顿1」「达尔文2」「凯瑟琳3」「腓特烈4」），点击把该意识卸下放回背包（背包满则掉在脚下）；</li>
- *   <li>每颗已搭配意识使防御 +1（Hero.drRoll 读取 memoryCount()）；顶部显示已搭配 x/6 与巴顿/达尔文/凯瑟琳/腓特烈套装件数。</li>
+ *   <li>已搭配显示套装短名 + 号位（如「巴顿1」「达尔文2」「腓特烈4」「库莉珂5」），点击把该意识卸下放回背包（背包满则掉在脚下）；</li>
+ *   <li>每颗已搭配意识使防御 +1（Hero.drRoll 读取 memoryCount()）；顶部显示已搭配 x/6 与巴顿/达尔文/凯瑟琳/腓特烈/库莉珂套装件数。</li>
  * </ul>
  */
 public class WndMemorySlots extends Window {
@@ -166,6 +166,7 @@ public class WndMemorySlots extends Window {
         int darwin = seal.countSet(Memory.SET_DARWIN);
         int catherine = seal.countSet(Memory.SET_CATHERINE);
         int frederick = seal.countSet(Memory.SET_FREDERICK);
+        int kuriko = seal.countSet(Memory.SET_KURIKO);
         if (countLabel != null) {
             countLabel.text("已搭配 " + count + "/6（防御 +" + count + "）｜巴顿 " + patton + " 件"
                     + (patton >= 4 ? "（4件套生效）" : patton >= 2 ? "（2件套生效）" : "")
@@ -174,7 +175,9 @@ public class WndMemorySlots extends Window {
                     + "｜凯瑟琳 " + catherine + " 件"
                     + (catherine >= 4 ? "（4件套生效）" : catherine >= 2 ? "（2件套生效）" : "")
                     + "｜腓特烈 " + frederick + " 件"
-                    + (frederick >= 4 ? "（4件套生效）" : frederick >= 2 ? "（2件套生效）" : ""));
+                    + (frederick >= 4 ? "（4件套生效）" : frederick >= 2 ? "（2件套生效）" : "")
+                    + "｜库莉珂 " + kuriko + " 件"
+                    + (kuriko >= 4 ? "（4件套生效）" : kuriko >= 2 ? "（2件套生效）" : ""));
         }
         for (int i = 0; i < 6; i++) {
             if (slotButtons[i] == null) continue;
@@ -187,6 +190,7 @@ public class WndMemorySlots extends Window {
                 if (m.isSet(Memory.SET_DARWIN)) setLabel = "达尔文";
                 else if (m.isSet(Memory.SET_CATHERINE)) setLabel = "凯瑟琳";
                 else if (m.isSet(Memory.SET_FREDERICK)) setLabel = "腓特烈";
+                else if (m.isSet(Memory.SET_KURIKO)) setLabel = "库莉珂";
                 else setLabel = "巴顿";
                 slotButtons[i].text(setLabel + slot);
             }

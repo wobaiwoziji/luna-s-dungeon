@@ -37,7 +37,7 @@ import java.util.ArrayList;
  *   <li>金币：+100 / +1000 / 设为 99999 / 清空；</li>
  *   <li>锁血挂（{@link DebugCheats#godMode}）开关、一击必杀（{@link DebugCheats#oneHitKill}）开关；</li>
  *   <li>回满血；等级 +1、力量 +1（用户新增）；获得红樱（测试喂养/升阶）；获得近战武器（测试强化喂食）；</li>
- *   <li>意识：获得随机意识、获得「巴顿」/「达尔文」/「凯瑟琳」/「腓特烈」全套（1..6 号位）、获得意识卡槽；</li>
+ *   <li>意识：获得随机意识、获得「巴顿」/「达尔文」/「凯瑟琳」/「腓特烈」/「库莉珂」全套（1..6 号位）、获得意识卡槽；</li>
  *   <li>信号球调试：四色球各 +1（红/蓝/黄/剑意）、随机 +10 颗、清空信号球。</li>
  *   <li>阿尔法大招演出预览（2026-12-28）：大招A·场内（5.0s 纯场内像素次元斩）与
  *       大招B·特写（6.7s 带全屏 cut-in）；仅第一角色 WARRIOR 可用，只播动作/特效/音效，
@@ -100,6 +100,7 @@ public class WndDebugCheats extends Window {
         row("获得意识", this::giveMemory, "获得近战武器", this::giveMelee);
         row("获得巴顿全套", this::giveAllPatton, "获得达尔文全套", this::giveAllDarwin);
         row("获得凯瑟琳全套", this::giveAllCatherine, "获得腓特烈全套", this::giveAllFrederick);
+        singleRow("获得库莉珂全套", this::giveAllKuriko);
         row("四色球各 +1", this::addAllOrbs, "清空信号球", this::clearOrbs);
         row("随机 10 颗球", this::addRandomOrbs, "获得意识卡槽", this::giveSeal);
 
@@ -188,6 +189,15 @@ public class WndDebugCheats extends Window {
         RedButton b2 = btn(l2, r2);
         addBtn(b1, 0, true);
         addBtn(b2, GAP + btnW(), false);
+        pos += BTN_H + GAP;
+    }
+
+    /** 独占一整行的按钮（第五套意识按钮把两列排满后使用，宽度=contentWidth）。 */
+    private void singleRow(String label, Runnable action) {
+        CheatButton b = new CheatButton(label, action);
+        b.setRect(0f, pos, contentWidth, BTN_H);
+        contentButtons.add(b);
+        content.add(b);
         pos += BTN_H + GAP;
     }
 
@@ -309,17 +319,21 @@ public class WndDebugCheats extends Window {
         giveSet(Memory.SET_FREDERICK, "腓特烈");
     }
 
+    private void giveAllKuriko() {
+        giveSet(Memory.SET_KURIKO, "库莉珂");
+    }
+
     /** 调试：阿尔法能量 +15（上限 60；达到 45 时 GameScene 显示大招按钮）。 */
     private void addUltEnergy() {
         Hero hero = Dungeon.hero;
         if (hero == null) return;
-        int before = hero.energy;
-        hero.addEnergy(15);
-        if (hero.energy == before) {
+        float before = hero.energy;
+        hero.addEnergy(15f);
+        if (Math.abs(hero.energy - before) < 0.0001f) {
             // 普通角色 addEnergy 不生效，调试直接加方便测试任何角色
-            hero.energy = Math.min(Hero.MAX_ENERGY, hero.energy + 15);
+            hero.energy = Math.min((float) Hero.MAX_ENERGY, hero.energy + 15f);
         }
-        GLog.p("能量：" + hero.energy + "/" + Hero.MAX_ENERGY);
+        GLog.p("能量：" + hero.energyText() + "/" + Hero.MAX_ENERGY);
         updateStatus();
     }
 
@@ -327,8 +341,8 @@ public class WndDebugCheats extends Window {
     private void fillUltEnergy() {
         Hero hero = Dungeon.hero;
         if (hero == null) return;
-        hero.energy = Hero.MAX_ENERGY;
-        GLog.p("能量：" + hero.energy + "/" + Hero.MAX_ENERGY + "（达到 " + Hero.ULT_ENERGY + " 可显示大招按钮）");
+        hero.energy = (float) Hero.MAX_ENERGY;
+        GLog.p("能量：" + hero.energyText() + "/" + Hero.MAX_ENERGY + "（达到 " + (int) Math.ceil(hero.ultEnergyCost()) + " 可显示大招按钮）");
         updateStatus();
     }
 

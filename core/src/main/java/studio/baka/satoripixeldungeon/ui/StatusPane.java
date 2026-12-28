@@ -4,6 +4,7 @@ import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.Statistics;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
+import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.effects.Speck;
 import studio.baka.satoripixeldungeon.items.Item;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
@@ -36,6 +37,8 @@ public class StatusPane extends Component {
     /** 阿尔法大招能量条（用户 2026-12-29）：位于生命条、蓝条下面，0..60，x=37 处有 45 金刻度。 */
     private Image energyBg;
     private Image energy;
+    /** 大招能量门槛刻度（金线）：普通 45/60，库莉珂 2 件套 36/60，随 ultEnergyCost() 动态定位。 */
+    private ColorBlock energyMark;
 
     private BossHealthBar bossHP;
 
@@ -102,6 +105,8 @@ public class StatusPane extends Component {
         add(energyBg);
         energy = new Image("energy_bar.png");
         add(energy);
+        energyMark = new ColorBlock(1, 2, 0xFFFFE0A0);
+        add(energyMark);
 
         bossHP = new BossHealthBar();
         add(bossHP);
@@ -152,6 +157,7 @@ public class StatusPane extends Component {
         // 能量条：生命条（y=3..6）和蓝条（可见 y=7）下面，空 1px 后从 y=9 开始（2px 高）
         energyBg.x = energy.x = hp.x;
         energyBg.y = energy.y = 9;
+        energyMark.y = 9;
 
         bossHP.setPos(6 + (width - bossHP.width()) / 2, 20);
 
@@ -202,12 +208,18 @@ public class StatusPane extends Component {
 
         mp.scale.x = Math.min(mana / maxmana, 1);
 
-        // 阿尔法大招能量条：0..60；达到 45 后呼吸闪烁提示可释放（按钮由 GameScene 控制显示）
+        // 阿尔法大招能量条：0..60；达到门槛后呼吸闪烁提示可释放（按钮由 GameScene 控制显示）
         energy.scale.x = Math.max(0f, Math.min(1f, Dungeon.hero.energy / (float) Hero.MAX_ENERGY));
         if (Dungeon.hero.ultReady()) {
             energy.alpha(0.72f + 0.28f * (float) Math.abs(Math.sin(Game.timeTotal * 6f)));
         } else {
             energy.alpha(1f);
+        }
+        // 门槛金线：能量条可见 50px 宽，普通 45/60 在 37.5px，库莉珂 2 件套 36/60 在 30px
+        energyMark.visible = Dungeon.hero.heroClass == HeroClass.WARRIOR;
+        if (energyMark.visible) {
+            float cost = Dungeon.hero.ultEnergyCost();
+            energyMark.x = 30f + 50f * Math.max(0f, Math.min(1f, cost / Hero.MAX_ENERGY)) - 0.5f;
         }
 
         exp.scale.x = (width / exp.width) * Dungeon.hero.exp / Dungeon.hero.maxExp();

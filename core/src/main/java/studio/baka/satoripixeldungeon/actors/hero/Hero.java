@@ -153,29 +153,54 @@ public class Hero extends Char {
 
     public float hunger = 0;
     public int mana = 10;
-    /** 阿尔法大招能量（0..{@link #MAX_ENERGY}）；普通角色不使用。存档字段见 ENERGY。 */
-    public int energy = 0;
+    /**
+     * 阿尔法大招能量（0..{@link #MAX_ENERGY}，float 以支持库莉珂 2 件套消球 +20% 的 1.2/球）；
+     * 普通角色不使用。存档字段见 ENERGY（旧存档整数用 Bundle.getFloat 兼容读取）。
+     */
+    public float energy = 0f;
 
-    /** 增加大招能量（仅阿尔法 WARRIOR 生效），自动限制在 [0, MAX_ENERGY]；跨越 45 时提示大招就绪。 */
-    public void addEnergy(int amount) {
+    /** 增加大招能量（仅阿尔法 WARRIOR 生效），自动限制在 [0, MAX_ENERGY]；跨越当前大招门槛时提示就绪。 */
+    public void addEnergy(float amount) {
         if (amount <= 0 || heroClass != HeroClass.WARRIOR) return;
-        int before = energy;
-        energy = Math.max(0, Math.min(MAX_ENERGY, energy + amount));
-        if (before < ULT_ENERGY && energy >= ULT_ENERGY) {
-            GLog.p("能量已集满（" + ULT_ENERGY + "/" + MAX_ENERGY + "），大招「次元斩」已就绪！");
+        float before = energy;
+        float need = ultEnergyCost();
+        energy = Math.max(0f, Math.min((float) MAX_ENERGY, energy + amount));
+        if (before < need && energy >= need) {
+            GLog.p("能量已集满（" + (int) Math.ceil(need) + "/" + MAX_ENERGY + "），大招「渊裂之术」已就绪！");
         }
     }
 
-    /** 能量是否达到大招激活/释放门槛（仅阿尔法）。 */
-    public boolean ultReady() {
-        return heroClass == HeroClass.WARRIOR && energy >= ULT_ENERGY;
+    /**
+     * 消球获得能量（用户 2026-12-29）：阿尔法每消 1 球 +1 能量；
+     * 装备「库莉珂」2 件套（{@code Memory.kurikoCount >= 2}）时额外 +20%（每球 1.2）。
+     */
+    public void addOrbEnergy(int consumed) {
+        if (consumed <= 0 || heroClass != HeroClass.WARRIOR) return;
+        float mult = Memory.kurikoCount(this) >= 2 ? (1f + KurikoSet.ENERGY_GAIN_BONUS) : 1f;
+        addEnergy(consumed * mult);
     }
 
-    /** 释放大招时扣除 45 能量；不足返回 false。 */
+    /** 当前大招释放所需能量：基础 45；装备库莉珂 2 件套时减少 20% → 36。 */
+    public float ultEnergyCost() {
+        return Memory.kurikoCount(this) >= 2 ? ULT_ENERGY * (1f - KurikoSet.ULT_COST_REDUCTION) : (float) ULT_ENERGY;
+    }
+
+    /** 能量是否达到大招激活/释放门槛（仅阿尔法；门槛随库莉珂 2 件套从 45 降至 36）。 */
+    public boolean ultReady() {
+        return heroClass == HeroClass.WARRIOR && energy >= ultEnergyCost() - 0.0001f;
+    }
+
+    /** 释放大招时扣除当前所需能量（45 或库莉珂 2 件套的 36）；不足返回 false。 */
     public boolean spendUltEnergy() {
         if (!ultReady()) return false;
-        energy -= ULT_ENERGY;
+        energy = Math.max(0f, energy - ultEnergyCost());
         return true;
+    }
+
+    /** 能量显示文本：整数时显示整数，带小数（库莉珂 2 件套 +20%）时显示 1 位小数。 */
+    public String energyText() {
+        if (Math.abs(energy - Math.round(energy)) < 0.05f) return Integer.toString(Math.round(energy));
+        return String.format(java.util.Locale.US, "%.1f", energy);
     }
 
     public void setMana(int value) {
@@ -297,9 +322,9 @@ public class Hero extends Char {
         hunger = bundle.getFloat(HUNGER);
         mana = bundle.getInt(MANA);
         maxmana = bundle.getInt(MAXMANA);
-        // 旧存档没有 energy 字段时默认 0（不破坏旧存档）
-        energy = bundle.contains(ENERGY) ? bundle.getInt(ENERGY) : 0;
-        energy = Math.max(0, Math.min(MAX_ENERGY, energy));
+        // 旧存档没有 energy 字段时默认 0；旧版整数用 getFloat(optDouble) 兼容读取
+        energy = bundle.contains(ENERGY) ? bundle.getFloat(ENERGY) : 0f;
+        energy = Math.max(0f, Math.min((float) MAX_ENERGY, energy));
 
         haventstart = bundle.getBoolean(HAVENTSTARTED);
         haventgetdown = bundle.getBoolean(HAVENTGETDOWN);
@@ -473,6 +498,10 @@ public class Hero extends Char {
         FrederickBoost frederickBoost = buff(FrederickBoost.class);
         if (dmg > 0 && frederickBoost != null && frederickBoost.stacks() > 0) {
             dmg = Math.max(1, Math.round(dmg * (1f + FrederickBoost.BONUS_PER_STACK * frederickBoost.stacks())));
+        }
+        // 用户 2026-12-29：「库莉珂」4 件套：释放大招后 10 回合内自身额外伤害加成 +15%（见 KurikoPower）
+        if (dmg > 0 && buff(KurikoPower.class) != null) {
+            dmg = Math.max(1, Math.round(dmg * (1f + KurikoPower.DMG_BONUS)));
         }
         if (dmg < 0) dmg = 0;
 
@@ -1207,6 +1236,11 @@ public class Hero extends Char {
             dmg = Math.max(1, Math.round(dmg * (1f - FrederickGuard.DAMAGE_REDUCTION)));
         }
 
+        // 用户 2026-12-29：「库莉珂」4 件套：释放大招后 5 回合内自身受到的伤害减免 20%（见 KurikoGuard）
+        if (dmg > 0 && buff(KurikoGuard.class) != null) {
+            dmg = Math.max(1, Math.round(dmg * (1f - KurikoGuard.DAMAGE_REDUCTION)));
+        }
+
         super.damage(dmg, src);
 
         // 用户 2026-12-28：「凯瑟琳」4 件套：受到伤害时获得 10 点生命护盾 + 自身伤害 +15% 5 回合，8 回合冷却
@@ -1515,8 +1549,9 @@ public class Hero extends Char {
         if (buff(TimekeepersHourglass.timeStasis.class) != null)
             return;
 
-        // 剑意·霸体（SwordArmor）：释放剑气期间免疫麻痹 / 眩晕控制
-        if (buff(studio.baka.satoripixeldungeon.actors.buffs.SwordArmor.class) != null
+        // 霸体：剑意 SwordArmor / 库莉珂4件套 KurikoStance 期间免疫麻痹 / 眩晕控制
+        if ((buff(studio.baka.satoripixeldungeon.actors.buffs.SwordArmor.class) != null
+                || buff(studio.baka.satoripixeldungeon.actors.buffs.KurikoStance.class) != null)
                 && (buff instanceof Paralysis || buff instanceof Vertigo)) {
             return;
         }
