@@ -544,6 +544,11 @@ public class Item implements Bundlable {
     }
 
     protected static Hero curUser = null;
+
+    /** 供其他包（如 WndMemorySlots 打开选物窗口）设置当前操作英雄。 */
+    public static void setCurUser(Hero hero) {
+        curUser = hero;
+    }
     protected static Item curItem = null;
     protected static CellSelector.Listener thrower = new CellSelector.Listener() {
         @Override

@@ -5,6 +5,8 @@ import com.watabou.utils.Random;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
+import studio.baka.satoripixeldungeon.items.BrokenSeal;
+import studio.baka.satoripixeldungeon.items.Memory;
 import studio.baka.satoripixeldungeon.items.weapon.WornShortsword;
 import studio.baka.satoripixeldungeon.items.weapon.melee.Dagger;
 import studio.baka.satoripixeldungeon.items.weapon.melee.MeleeWeapon;
@@ -32,8 +34,8 @@ import studio.baka.satoripixeldungeon.utils.GLog;
 public class WndDebugCheats extends Window {
 
     private static final int WIDTH = 136;
-    private static final float GAP = 1.5f;
-    private static final float BTN_H = 14f;
+    private static final float GAP = 1.2f;
+    private static final float BTN_H = 13f;
 
     private RenderedTextBlock status;
     private RedButton btnGod;
@@ -70,8 +72,9 @@ public class WndDebugCheats extends Window {
 
         row("回满血", this::healFull, "获得红樱", this::giveHongYing);
         row("等级 +1", this::levelUp, "力量 +1", this::addStr);
-        row("获得近战武器", this::giveMelee, "四色球各 +1", this::addAllOrbs);
-        row("随机 10 颗球", this::addRandomOrbs, "清空信号球", this::clearOrbs);
+        row("获得意识", this::giveMemory, "获得近战武器", this::giveMelee);
+        row("四色球各 +1", this::addAllOrbs, "清空信号球", this::clearOrbs);
+        row("随机 10 颗球", this::addRandomOrbs, "获得意识卡槽", this::giveSeal);
 
         RedButton close = new RedButton("关闭", 7) {
             @Override
@@ -208,6 +211,18 @@ public class WndDebugCheats extends Window {
         WornShortsword w = new WornShortsword();
         w.identify().collect();
         GLog.p("获得红樱（背包）");
+    }
+
+    private void giveSeal() {
+        if (Dungeon.hero == null) return;
+        new BrokenSeal().collect();
+        GLog.p("获得意识卡槽（背包，可安装到护甲上）");
+    }
+
+    private void giveMemory() {
+        if (Dungeon.hero == null) return;
+        new Memory().collect();
+        GLog.p("获得意识（背包）");
     }
 
     private void giveMelee() {

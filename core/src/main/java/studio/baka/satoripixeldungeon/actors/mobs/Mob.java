@@ -1,5 +1,6 @@
 package studio.baka.satoripixeldungeon.actors.mobs;
 
+import studio.baka.satoripixeldungeon.items.Memory;
 import studio.baka.satoripixeldungeon.Badges;
 import studio.baka.satoripixeldungeon.Challenges;
 import studio.baka.satoripixeldungeon.Dungeon;
@@ -627,6 +628,11 @@ public abstract class Mob extends Char {
         if (Dungeon.hero.lvl <= maxLvl && buff(Lucky.LuckProc.class) != null) {
             new Flare(8, 24).color(0x00FF00, true).show(sprite, 3f);
             Dungeon.level.drop(Lucky.genLoot(), pos).sprite.drop();
+        }
+
+        // 用户 2026-12-28：敌人额外有 15% 概率掉落「意识」（可在装有意识卡槽的防具上搭配）
+        if (Dungeon.hero.lvl <= maxLvl + 2 && Random.Float() < 0.15f) {
+            Dungeon.level.drop(new Memory(), pos).sprite.drop();
         }
     }
 

@@ -413,6 +413,10 @@ public class Hero extends Char {
         } else {
             dmg = RingOfForce.damageRoll(this);
         }
+        // 用户 2026-12-28：防具意识卡槽里每搭配 1 颗「意识」，攻击伤害 +1
+        if (belongings.armor != null && belongings.armor.checkSeal() != null) {
+            dmg += belongings.armor.checkSeal().memoryCount();
+        }
         if (dmg < 0) dmg = 0;
 
         Berserk berserk = buff(Berserk.class);

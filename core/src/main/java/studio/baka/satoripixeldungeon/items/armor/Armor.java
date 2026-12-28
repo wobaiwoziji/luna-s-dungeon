@@ -17,6 +17,8 @@ import studio.baka.satoripixeldungeon.items.armor.glyphs.*;
 import studio.baka.satoripixeldungeon.items.scrolls.ScrollOfTeleportation;
 import studio.baka.satoripixeldungeon.levels.Terrain;
 import studio.baka.satoripixeldungeon.messages.Messages;
+import studio.baka.satoripixeldungeon.scenes.GameScene;
+import studio.baka.satoripixeldungeon.windows.WndMemorySlots;
 import studio.baka.satoripixeldungeon.sprites.HeroSprite;
 import studio.baka.satoripixeldungeon.sprites.ItemSprite;
 import studio.baka.satoripixeldungeon.sprites.ItemSpriteSheet;
@@ -34,6 +36,8 @@ public class Armor extends EquipableItem {
 
     protected static final String AC_DETACH = "DETACH";
     protected static final String AC_TP = "TP";
+    /** 用户 2026-12-28：装有意识卡槽的防具多一个「搭配意识」按钮（2×3 六格意识槽）。 */
+    protected static final String AC_MEMORY = "MEMORY";
 
     public static final int manaRequire = 6;
 
@@ -133,6 +137,7 @@ public class Armor extends EquipableItem {
         ArrayList<String> actions = super.actions(hero);
         if (seal != null) {
             actions.add(AC_DETACH);
+            actions.add(AC_MEMORY);
             actions.add(AC_TP);
         }
         return actions;
@@ -171,6 +176,10 @@ public class Armor extends EquipableItem {
                 updateQuickslot();
             }
 
+        } else if (action.equals(AC_MEMORY) && seal != null) {
+            curUser = hero;
+            curItem = this;
+            GameScene.show(new WndMemorySlots(this));
         } else if (action.equals(AC_TP) && seal != null) {
             curUser = hero;
             curItem = this;
@@ -448,7 +457,7 @@ public class Armor extends EquipableItem {
         } else if (cursedKnown && cursed) {
             info += "\n\n" + Messages.get(Armor.class, "cursed");
         } else if (seal != null) {
-            info += "\n\n" + Messages.get(Armor.class, "seal_attached");
+            info += "\n\n" + Messages.get(Armor.class, "seal_attached", seal.memoryCount());
         } else if (!isIdentified() && cursedKnown) {
             info += "\n\n" + Messages.get(Armor.class, "not_cursed");
         }

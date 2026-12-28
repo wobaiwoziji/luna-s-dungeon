@@ -454,3 +454,16 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 信号球消耗后的通用技能效果（当前仅蓝球强化 `SignalBoost`）。
 
 - **信号球位置（2026-12-28 手机适配）**：`SignalOrbBar.refresh` 默认以 Toolbar 背包按钮（`Toolbar.inventoryCenterX/onLeft`）上方为起点对齐：普通布局信号球整排右边界 = min(背包按钮右边界 - RIGHT_MARGIN, 屏幕宽 - 2)，向左延伸；flipToolbar（背包在左半边）时左边界 = 背包左边界 + RIGHT_MARGIN，右侧夹到屏幕宽 - 2；可用宽度 < BANK_W 时按比例缩小整排（pitch=SLOT*scale、orb=ORB*scale、dots 同步 scale）保证 12 格全部留在屏幕内（手机窄屏 uiCamera 宽度可能 <142px 会溢出）；并夹取在屏幕宽度内（左右各留 2px），`SignalOrbBar.update` 在背包锚点变化时自动重新 refresh。修复手机信号球跑出屏幕外。
+
+## 0.6 「意识卡槽」与「意识」（2026-12-28，替换第三只眼）
+
+- **第三只眼 → 意识卡槽**：`items/BrokenSeal.java` 原机制保留（安装到护甲 / 随护甲转移 / 携带一次升级 /
+  逆元护盾上限护甲等级+阶数+1 / 随机移动耗 6 灵力），文案 `items.brokenseal.*`、`items.armor.armor.detach_seal`、
+  `seal_attached`（带 `%d/6` 意识数量）、选人界面 `warrior_desc_misc` 全部改名「意识卡槽」；安装按钮 `ac_affix`=「安装」。
+- **护甲新增按钮「搭配意识」**（`Armor.AC_MEMORY`，仅 `seal != null` 时在 `Armor.actions` 出现）→ `windows/WndMemorySlots.java`：
+  横 2 列 × 竖 3 行共 6 格意识槽；空位「空」点击弹出背包选「意识」（`WndBag.Mode.ALL`，只接受 `items/Memory.java`）放入该格，
+  已搭配显示「意识」，点击卸下回背包（满则掉脚下）；顶部显示已搭配 x/6。意识存放在 `BrokenSeal.memories[6]`
+  （存档 `mem_0..5`，随护甲/意识卡槽一起转移）。
+- **意识**（`items/Memory.java`）：新道具「意识」，敌人死亡 `Mob.rollToDropLoot` 额外 15% 概率掉落；每镶嵌 1 颗，
+  `Hero.damageRoll` +1 攻击伤害（读 `armor.checkSeal().memoryCount()`）；`Item.setCurUser` 供选物窗口用。
+- 调试修改器新增按钮：`获得意识`、`获得意识卡槽`（测试用）。

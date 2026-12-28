@@ -13,6 +13,7 @@ import studio.baka.satoripixeldungeon.utils.GLog;
 import studio.baka.satoripixeldungeon.windows.WndBag;
 import studio.baka.satoripixeldungeon.windows.WndItem;
 import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Bundle;
 
 import java.util.ArrayList;
 
@@ -27,6 +28,10 @@ public class BrokenSeal extends Item {
     //only to be used from the quickslot, for tutorial purposes mostly.
     public static final String AC_INFO = "INFO_WINDOW";
 
+    /** 意识卡槽：2×3 共 6 格，镶嵌的「意识」存放在这里（随护甲/意识卡槽一起存档，卸下卡槽时意识跟着走）。 */
+    public static final int MEMORY_SLOTS = 6;
+    public final Memory[] memories = new Memory[MEMORY_SLOTS];
+
     {
         image = ItemSpriteSheet.SEAL;
 
@@ -35,6 +40,31 @@ public class BrokenSeal extends Item {
         bones = false;
 
         defaultAction = AC_TP;
+    }
+
+    /** 已搭配的意识数量（0..6）：每颗使英雄攻击伤害 +1（见 Hero.damageRoll）。 */
+    public int memoryCount() {
+        int n = 0;
+        for (Memory m : memories) if (m != null) n++;
+        return n;
+    }
+
+    private static final String MEM_KEY = "mem_";
+
+    @Override
+    public void storeInBundle(Bundle bundle) {
+        super.storeInBundle(bundle);
+        for (int i = 0; i < MEMORY_SLOTS; i++) {
+            if (memories[i] != null) bundle.put(MEM_KEY + i, memories[i]);
+        }
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        for (int i = 0; i < MEMORY_SLOTS; i++) {
+            memories[i] = bundle.contains(MEM_KEY + i) ? (Memory) bundle.get(MEM_KEY + i) : null;
+        }
     }
 
     @Override
