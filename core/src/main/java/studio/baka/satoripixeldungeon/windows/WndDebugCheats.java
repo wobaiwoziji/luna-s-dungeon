@@ -77,6 +77,8 @@ public class WndDebugCheats extends Window {
 
         status = PixelScene.renderTextBlock(6);
         status.maxWidth((int) Math.max(60f, contentWidth - 4f));
+        // 2026-12-29：先写入状态文字（2 行）再计算 listTop，否则按空文本高度排版，第二行会被按钮列表遮住
+        updateStatus();
         status.setPos(2f, title.bottom() + 6f);
         add(status);
 
