@@ -38,8 +38,9 @@ import java.util.ArrayList;
  *       5.40 粉白终斩光环 + 震屏 + 闪屏 → 6.7 淡出结束；音频与 B 完全相同（0-6.60s 连续，台词完整）。</li>
  *   <li><b>方案 B（STYLE_B，真实 6.7s = 开场 CG 2.05s + 其他特效 4.65s，带特写 cut-in）</b>：
  *       0.00s 释放大招<b>优先亮 CG</b>：全屏纯黑底幕 + 特写 CG（横屏用 {@code alpha_ult_cutin.png} 1280×720；
- *       竖屏/小窗口宽高比 &lt; 0.95 改用 {@code alpha_ult_cutin_portrait.png} 720×1280 脸部特写，contain 适配完整显示；
- *       滑入/缩放/淡出），此时时间轴暂停，不生成/不更新任何其他特效，CG 上不叠任何斩线/闪屏；音效为参考视频
+ *       竖屏/小窗口宽高比 &lt; 0.95 改用 {@code alpha_ult_cutin_portrait.png} 720×1280 脸部特写；每帧按屏幕中心
+ *       固定锚点 x/y 居中 cover 铺满，滑入/缩放/淡出），此时时间轴暂停，不生成/不更新任何其他特效，
+ *       CG 上不叠任何斩线/闪屏；音效为参考视频
  *       0.00-2.05s 完整开场/台词段 → CG 消失后（真实 2.05s）才播其他特效：一闪 → 七连次元斩（2.30-4.10s）→
  *       4.30 横扫 → 5.40 终斩 → 6.7 结束；音频 0-6.60s 连续完整。</li>
  * </ul>
@@ -1005,32 +1006,37 @@ public class AlphaUltimateFx {
      *   <li>竖屏/小窗口（宽高比 &lt; 0.95）：改用 `alpha_ult_cutin_portrait.png`（720×1280 竖版脸部特写，
      *       取自同一帧 CG 的脸部+上半身+持剑手臂裁切），保证小窗口也能清楚看到阿尔法的脸与主要特征。</li>
      * </ul>
-     * 均使用 contain 适配（整张/整幅竖向特写完整显示，不裁切脸部），从右侧轻微滑入 + 轻微缩放 + 尾部淡出。
+     * 布局：不用 origin 旋转/缩放，直接按「屏幕中心固定锚点」计算每帧左上角 x/y（与 UI 元素/黑幕同一套
+     * 可靠的 x/y/scale 写法）：scale 取 cover（铺满屏幕无黑边），x = (屏宽 - 缩放后宽)/2 + 滑入偏移，
+     * y = (屏高 - 缩放后高)/2，保证任何窗口尺寸/竖屏/手机上都居中显示、不会跑出屏幕。
      */
     private static class CutInFx extends Image {
-        private final float dur, fit, baseX, baseY;
+        private final float dur, cover, uw, uh;
         private float life = 0f;
 
         private static String pickAsset() {
-            float uw = PixelScene.uiCamera != null ? PixelScene.uiCamera.width : 640f;
-            float uh = PixelScene.uiCamera != null ? PixelScene.uiCamera.height : 360f;
-            return (uw / uh < 0.95f) ? "alpha_ult_cutin_portrait.png" : "alpha_ult_cutin.png";
+            float w = PixelScene.uiCamera != null ? PixelScene.uiCamera.width : 640f;
+            float h = PixelScene.uiCamera != null ? PixelScene.uiCamera.height : 360f;
+            return (w / h < 0.95f) ? "alpha_ult_cutin_portrait.png" : "alpha_ult_cutin.png";
         }
 
         CutInFx(float dur) {
             super(pickAsset());
             camera = PixelScene.uiCamera;
-            float uw = PixelScene.uiCamera != null ? PixelScene.uiCamera.width : 640f;
-            float uh = PixelScene.uiCamera != null ? PixelScene.uiCamera.height : 360f;
-            fit = Math.min(uw / width, uh / height);
-            baseX = uw * 0.5f;
-            baseY = uh * 0.5f;
+            uw = PixelScene.uiCamera != null ? PixelScene.uiCamera.width : 640f;
+            uh = PixelScene.uiCamera != null ? PixelScene.uiCamera.height : 360f;
+            cover = Math.max(uw / width, uh / height);
             this.dur = dur;
-            origin.set(width / 2f, height / 2f);
-            scale.set(fit * 1.03f);
+            origin.set(0f, 0f);
             alpha(0f);
-            x = baseX - origin.x;
-            y = baseY - origin.y;
+            layout(cover * 1.04f, 0f);
+        }
+
+        /** 固定屏幕中心：按当前缩放系数把 CG 左上角放在 (屏宽 - 宽)/2, (屏高 - 高)/2，再加滑入偏移。 */
+        private void layout(float zoomScale, float slideFrac) {
+            scale.set(zoomScale);
+            x = (uw - width * zoomScale) / 2f + slideFrac * uw;
+            y = (uh - height * zoomScale) / 2f;
         }
 
         @Override
@@ -1045,10 +1051,8 @@ public class AlphaUltimateFx {
             float p = life / dur;
             float in = Math.min(1f, life / 0.14f);
             float e = 1f - (1f - in) * (1f - in);
-            float zoom = fit * (1.03f - 0.03f * e) * (1f + 0.015f * p);
-            scale.set(zoom);
-            x = baseX - origin.x + (1f - e) * PixelScene.uiCamera.width * 0.10f;
-            y = baseY - origin.y;
+            float zoom = cover * (1.04f - 0.04f * e) * (1f + 0.015f * p);
+            layout(zoom, (1f - e) * 0.08f);
             float aIn = Math.min(1f, life / 0.07f);
             float aOut = p <= 0.82f ? 1f : Math.max(0f, (1f - p) / 0.18f);
             alpha(aIn * aOut);
