@@ -37,7 +37,8 @@ import java.util.ArrayList;
  *       2.05-4.30 七连次元斩（白芯粉边斩裂 + 暗红裂痕 + 左侧「连斩 ×N」）→ 4.30 横扫收束 →
  *       5.40 粉白终斩光环 + 震屏 + 闪屏 → 6.7 淡出结束；音频与 B 完全相同（0-6.60s 连续，台词完整）。</li>
  *   <li><b>方案 B（STYLE_B，真实 6.7s = 开场 CG 2.05s + 其他特效 4.65s，带特写 cut-in）</b>：
- *       0.00s 释放大招<b>优先亮 CG</b>：全屏纯黑底幕 + {@code alpha_ult_cutin.png}（contain 适配，小窗/竖屏整张显示；
+ *       0.00s 释放大招<b>优先亮 CG</b>：全屏纯黑底幕 + 特写 CG（横屏用 {@code alpha_ult_cutin.png} 1280×720；
+ *       竖屏/小窗口宽高比 &lt; 0.95 改用 {@code alpha_ult_cutin_portrait.png} 720×1280 脸部特写，contain 适配完整显示；
  *       滑入/缩放/淡出），此时时间轴暂停，不生成/不更新任何其他特效，CG 上不叠任何斩线/闪屏；音效为参考视频
  *       0.00-2.05s 完整开场/台词段 → CG 消失后（真实 2.05s）才播其他特效：一闪 → 七连次元斩（2.30-4.10s）→
  *       4.30 横扫 → 5.40 终斩 → 6.7 结束；音频 0-6.60s 连续完整。</li>
@@ -47,7 +48,8 @@ import java.util.ArrayList;
  * <ul>
  *   <li>贴图：{@code alpha_ult_slash.png} 亮白粉边斩裂、{@code alpha_ult_rift.png} 暗红裂痕、
  *       {@code alpha_ult_ring.png} 终斩光环、{@code alpha_ult_orb.png} 黑洞球、{@code alpha_ult_vignette.png} 暗角、
- *       {@code alpha_ult_flash.png} 闪屏、{@code alpha_ult_cutin.png} 特写（取自参考视频 1.8s 画面裁掉 HUD）；</li>
+ *       {@code alpha_ult_flash.png} 闪屏、{@code alpha_ult_cutin.png} 横版特写 + {@code alpha_ult_cutin_portrait.png}
+ *       竖版脸部特写（取自参考视频 1.8s 画面裁掉 HUD）；</li>
  *   <li>音效：{@code snd_alpha_ult_*.mp3} 6 段（charge/dash_cutin/cg/combo/sweep/finish），全部截自参考视频，
  *       覆盖 0-6.60s 完整台词与打击音（见 Assets.SND_ALPHA_ULT_* 与 Sample.load 列表）。</li>
  * </ul>
@@ -997,15 +999,26 @@ public class AlphaUltimateFx {
     }
 
     /**
-     * 方案 B 特写 cut-in：完整 CG 用 contain 适配屏幕（竖屏/小窗口按宽度整张显示、上下留暗边；
-     * 横屏 16:9 正好铺满），从右侧轻微滑入 + 轻微缩放 + 尾部淡出。
+     * 方案 B 特写 cut-in：
+     * <ul>
+     *   <li>横屏/宽屏（宽高比 ≥ 0.95）：用 `alpha_ult_cutin.png`（1280×720 横版完整 CG），contain 铺满；</li>
+     *   <li>竖屏/小窗口（宽高比 &lt; 0.95）：改用 `alpha_ult_cutin_portrait.png`（720×1280 竖版脸部特写，
+     *       取自同一帧 CG 的脸部+上半身+持剑手臂裁切），保证小窗口也能清楚看到阿尔法的脸与主要特征。</li>
+     * </ul>
+     * 均使用 contain 适配（整张/整幅竖向特写完整显示，不裁切脸部），从右侧轻微滑入 + 轻微缩放 + 尾部淡出。
      */
     private static class CutInFx extends Image {
         private final float dur, fit, baseX, baseY;
         private float life = 0f;
 
+        private static String pickAsset() {
+            float uw = PixelScene.uiCamera != null ? PixelScene.uiCamera.width : 640f;
+            float uh = PixelScene.uiCamera != null ? PixelScene.uiCamera.height : 360f;
+            return (uw / uh < 0.95f) ? "alpha_ult_cutin_portrait.png" : "alpha_ult_cutin.png";
+        }
+
         CutInFx(float dur) {
-            super("alpha_ult_cutin.png");
+            super(pickAsset());
             camera = PixelScene.uiCamera;
             float uw = PixelScene.uiCamera != null ? PixelScene.uiCamera.width : 640f;
             float uh = PixelScene.uiCamera != null ? PixelScene.uiCamera.height : 360f;

@@ -28,7 +28,7 @@
 
 | 真实时间 | 动作 / 特效 | 音效 |
 |---|---|---|
-| 0.00–2.05s | **释放大招第一时间只亮 CG**：全屏不透明明暗底幕（纯黑 alpha 1.0）+ `alpha_ult_cutin.png`；CG 用 contain 适配（小窗/竖屏按宽度显示整张 CG 横带；横屏 16:9 铺满），滑入/轻缩放/淡出；**期间时间轴暂停、不生成任何其他特效、CG 上不叠任何斩线/闪屏** | `snd_alpha_ult_cg.mp3`（参考视频 0.00-2.05 完整开场/台词段） |
+| 0.00–2.05s | **释放大招第一时间只亮 CG**：全屏不透明明暗底幕（纯黑 alpha 1.0）+ `alpha_ult_cutin.png`；CG 用 contain 适配：横屏用 `alpha_ult_cutin.png`（16:9 铺满）；竖屏/小窗口（宽高比 < 0.95）改用 `alpha_ult_cutin_portrait.png` 竖版脸部特写（完整显示、不裁脸），滑入/轻缩放/淡出；**期间时间轴暂停、不生成任何其他特效、CG 上不叠任何斩线/闪屏** | `snd_alpha_ult_cg.mp3`（参考视频 0.00-2.05 完整开场/台词段） |
 | 2.05s（CG 消失） | 接完整连斩音效，时间轴恢复 | `snd_alpha_ult_combo.mp3`（2.05-4.30） |
 | 2.09s | 一闪（残影 + 长斜斩 + 闪屏） | 同上 |
 | 2.20s 起 | 黑洞球 + 左侧「连斩 ×N」 | 同上 |
@@ -52,7 +52,7 @@
   - `alpha_ult_orb.png`（128×128 黑洞球）
   - `alpha_ult_vignette.png`（256×144 全屏暗角）
   - `alpha_ult_flash.png`（8×8 纯白闪屏底图）
-  - `alpha_ult_cutin.png`（1280×720 方案 B 特写 CG，取自参考视频 1.8s 帧裁掉 HUD；源 `D:\temp\luna-art\ult_ref\full\f_1.8.png`）
+  - `alpha_ult_cutin.png`（1280×720 方案 B 横版特写 CG，取自参考视频 1.8s 帧裁掉 HUD；源 `D:\temp\luna-art\ult_ref\full\f_1.8.png`）、`alpha_ult_cutin_portrait.png`（720×1280 竖版脸部特写，横版图以脸部 x≈775 为轴裁 9:16 再放大；脚本 `D:\temp\luna-art\make_alpha_ult_cutin_portrait.py`）
   - 预览：`D:\temp\luna-art\alpha_ult_fx_preview.png`
 - 大招图标：用户 2026-12-28 提供白色斩击线稿（原 70×66 RGBA，落盘 `D:\temp\luna-art\alpha_ult_icon_ref\icon_ref_1.png`），居中到 72×72 透明底存为 `android/src/main/assets/alpha_ult_icon.png`，常量 `Assets.ALPHA_ULT_ICON`；后续做能量槽/大招按钮时使用。
 - 音效：`D:\temp\luna-art\make_alpha_ult_sfx.py` 从参考视频连续截 6 段：

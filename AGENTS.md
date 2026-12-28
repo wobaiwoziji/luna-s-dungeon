@@ -148,7 +148,7 @@
 - **阿尔法大招「次元斩」动作/特效（2026-12-28，2026-12-29 修订，方案 A/B 预览）**：`effects/AlphaUltimateFx.java`（`playA()` / `playB()` / `isPlaying()`，仅 `HeroClass.WARRIOR`），调试修改器有「大招A·场内」「大招B·特写」按钮；当前只播动作/特效/音效，**不结算伤害/能量**（能量系统后续接入）。
   - 音效统一：`D:\temp\luna-art\make_alpha_ult_sfx.py` 从参考视频连续截 6 段 `snd_alpha_ult_{charge,dash_cutin,cg,combo,sweep,finish}.mp3`（0-6.60s 完整台词/打击音、不截断），均已注册 `Sample.load`；A/B 音频完全相同，A 不再截短（修复台词不全）。
   - A（6.70s 纯场内）：0.00-0.80 蓄势 → 0.80 一闪 → 1.00 黑洞球（0.80-2.05 保留完整台词段、不提前连斩）→ 2.05-4.30 七连次元斩（连斩 ×N）→ 4.30 横扫 → 5.40 三层粉白终斩光环 → 6.7 结束。
-  - B（真实 6.70s）：**开局优先只亮 CG 2.05s**（全屏纯黑底幕 alpha 1.0 + `alpha_ult_cutin.png` contain 适配：小窗/竖屏显示整张 CG 横带、横屏铺满；时间轴暂停、不生成任何其他特效、CG 上无斩线/闪屏；音效 `snd_alpha_ult_cg.mp3` 0-2.05 完整台词段）→ CG 消失后才播其他特效：2.09 一闪 / 2.20 连斩文字+黑洞球 / 2.30-4.10 七连 / 4.30 横扫 / 5.40 终斩 / 6.7 结束。
+  - B（真实 6.70s）：**开局优先只亮 CG 2.05s**（全屏纯黑底幕 alpha 1.0 + 特写 CG contain 适配：横屏用 `alpha_ult_cutin.png`（1280×720 铺满），竖屏/小窗（宽高比<0.95）改用 `alpha_ult_cutin_portrait.png`（720×1280 脸部+上半身特写，`D:\temp\luna-art\make_alpha_ult_cutin_portrait.py` 从横版图脸部裁切，完整显示不裁脸）；时间轴暂停、不生成任何其他特效、CG 上无斩线/闪屏；音效 `snd_alpha_ult_cg.mp3` 0-2.05 完整台词段）→ CG 消失后才播其他特效：2.09 一闪 / 2.20 连斩文字+黑洞球 / 2.30-4.10 七连 / 4.30 横扫 / 5.40 终斩 / 6.7 结束。
   - **图层**：`GameScene.ultimateLayer`（在 fog 未知区域之上、HUD 之下的世界特效层）与 `GameScene.ultimateUiLayer`（全部 HUD 之上、uiCamera 的全屏演出层）；大招特效不要加到会被 fog 遮挡的 weaponLayer，也不要直接 `Game.scene().addToFront`。
   - 素材脚本 `D:\temp\luna-art\make_alpha_ultimate_fx.py`（贴图 + 预览）；方案 B CG 取自参考视频 1.8s 帧裁掉 HUD。
   - 大招图标（用户提供）：`android/src/main/assets/alpha_ult_icon.png`（70×66 白色线稿居中到 72×72 透明底，`Assets.ALPHA_ULT_ICON`），留给后续能量槽/大招按钮 UI 使用。设计文档 `docs/superpowers/specs/2026-12-28-alpha-ultimate-fx-design.md`。
