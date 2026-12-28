@@ -19,10 +19,10 @@ import studio.baka.satoripixeldungeon.sprites.CharSprite;
  *
  * <p>实现：{@link SignalReadyFx} 是一个 Group，加入 {@code GameScene.weaponLayer} 并每帧跟随英雄位置：
  * <ul>
- *   <li>雾气：每 0.07s 在英雄周围（x ±11、y -9..+6）生成 1 个 {@code signal_mist_puff.png}（32×32 白色/冰白柔和雾团），
- *       缓慢上飘外扩（vy -10..-2、vx ±6），0.65~0.95s 内由 0 淡入到 0.38 再淡出，同时从 0.75 倍放大到 1.35 倍；</li>
- *   <li>红色火花竖线：每 0.09s 在英雄周围生成 1 条 {@code signal_red_spark_line.png}（3×14 红色竖线，顶部亮头），
- *       向上飘（vy -22..-36、vx ±4），0.35~0.55s 内淡出，纵向略拉长；</li>
+ *   <li>雾气：每 0.12s 在英雄周围生成 1 个 {@code signal_mist_puff.png}（32×32 白色/冰白柔和雾团，较淡：alpha 峰值 0.20），
+ *       缓慢上飘外扩，0.65~0.95s 内淡入淡出；</li>
+ *   <li>红色火花竖线：每 0.11s 在英雄周围生成 1 条 {@code signal_red_spark_line.png}（2×9 非常细小的<b>橙红色</b>竖线，
+ *       0.75 缩放，向上飘 vy -14..-24），0.30~0.45s 内淡出；</li>
  *   <li>解除：update 每帧检查 {@code SignalOrbs.isBlueTripleReady()} 与英雄存活；一旦为 false
  *       （任意三消触发剑意状态 / exitSwordState / reset）调用 {@link #stop()} → 整个 Group 立即 killAndErase，
  *       雾团与红色火花一并消失。</li>
@@ -38,8 +38,10 @@ public class SignalReadyFx extends Group {
     public static SignalReadyFx current = null;
 
     /** 雾团生成间隔（秒）与红色火花竖线生成间隔（秒）。 */
-    private static final float MIST_INTERVAL = 0.07f;
-    private static final float RED_SPARK_INTERVAL = 0.09f;
+    // 用户 2026-12-28：雾气有点浓、火花太粗大 → 雾团更稀更淡（0.07→0.12s，alpha 0.40→0.20），
+    // 红色火花竖线改成非常细小（2×9 贴图 + 0.75 缩放，0.09→0.11s）
+    private static final float MIST_INTERVAL = 0.12f;
+    private static final float RED_SPARK_INTERVAL = 0.11f;
 
     private float mistTimer = 0f;
     private float sparkTimer = 0f;
@@ -112,7 +114,7 @@ public class SignalReadyFx extends Group {
             this.rot0 = Random.Float(0f, 360f);
             this.spin = Random.Float(-40f, 40f);
             angle = rot0;
-            scale.set(Random.Float(0.55f, 0.80f));
+            scale.set(Random.Float(0.45f, 0.65f));
             alpha(0f);
         }
 
@@ -129,18 +131,18 @@ public class SignalReadyFx extends Group {
             x += vx * Game.elapsed;
             y += vy * Game.elapsed;
             angle = rot0 + spin * life;
-            float s = (0.60f + 0.55f * p) * 1.15f;
+            float s = (0.48f + 0.42f * p) * 1.05f;
             scale.set(s);
             // 淡入(0~15%) → 保持 → 淡出(45%~100%)，最高透明度约 0.40
             float env;
             if (p < 0.15f) env = p / 0.15f;
             else if (p < 0.45f) env = 1f;
             else env = Math.max(0f, 1f - (p - 0.45f) / 0.55f);
-            alpha(0.40f * env);
+            alpha(0.20f * env);   // 雾气减淡一半（用户反馈有点浓）
         }
     }
 
-    /** 红色竖线火花粒子：在英雄周围向上飘起并淡出。 */
+    /** 橙红色细竖线火花粒子：在英雄周围向上飘起并淡出。 */
     private static class RedSparkLine extends Image {
         private final float vx, vy, maxLife;
         private float life = 0f;
@@ -148,12 +150,12 @@ public class SignalReadyFx extends Group {
         RedSparkLine(float cx, float cy) {
             super("signal_red_spark_line.png");
             origin.set(width / 2f, height / 2f);
-            this.x = cx + Random.Float(-12f, 12f) - origin.x;
-            this.y = cy + Random.Float(-5f, 8f) - origin.y;
-            this.vx = Random.Float(-4f, 4f);
-            this.vy = Random.Float(-36f, -22f);
-            this.maxLife = Random.Float(0.35f, 0.55f);
-            scale.set(1.0f, Random.Float(0.8f, 1.2f));
+            this.x = cx + Random.Float(-11f, 11f) - origin.x;
+            this.y = cy + Random.Float(-4f, 7f) - origin.y;
+            this.vx = Random.Float(-3f, 3f);
+            this.vy = Random.Float(-24f, -14f);
+            this.maxLife = Random.Float(0.30f, 0.45f);
+            scale.set(0.75f, Random.Float(0.60f, 0.90f));
             alpha(0f);
         }
 
@@ -169,7 +171,7 @@ public class SignalReadyFx extends Group {
             float p = life / maxLife;
             x += vx * Game.elapsed;
             y += vy * Game.elapsed;
-            scale.y = 0.8f + 0.6f * p;
+            scale.y = 0.60f + 0.35f * p;
             float a;
             if (p < 0.12f) a = p / 0.12f;
             else a = Math.max(0f, 1f - (p - 0.12f) / 0.88f);
