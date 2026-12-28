@@ -101,12 +101,12 @@
 - **意识套装「巴顿」**（`Memory.SET_PATTON`，6 张 1..6 号位，售价 110）：2 件套 攻击 +3% / 伤害 +7%；4 件套 额外伤害 +10%、
   攻击施加刺伤（`Puncture` 8 回合，伤害抗性 -7%，同目标 10 回合冷却 `PunctureCooldown`）、攻击刺伤目标爆炸 200%（同目标 6 回合冷却 `PunctureBoomCooldown`）。
   掉落：偶数层全图随机 1 张（`Level.create`）、宝箱 20%（`Heap.open`）、小怪 8%、Boss 必掉 1 张（`Mob.rollToDropLoot`）；
-  商店 NPC 对话菜单「购买意识」→ `WndBuyMemories`（巴顿/达尔文/凯瑟琳三套各六张不同号位，每张 110 金币，直接扣 `Dungeon.gold`；每套 3 行×2 列按钮紧凑布局）。
+  商店 NPC 对话菜单「购买意识」→ `WndBuyMemories`（巴顿/达尔文/凯瑟琳/腓特烈四套各六张不同号位，每张 110 金币，直接扣 `Dungeon.gold`；每套 3 行×2 列按钮紧凑布局）。
   卡片像素画 16×16 由用户 3 张巴顿立绘按号位（1/4、2/5、3/6）裁切缩放（脚本 `D:\temp\luna-art\gen_patton_cards_from_refs.py`），
   写入 `items.png` 496..501（`ItemSpriteSheet.PATTON_MEMORY_1..6`，`Memory.updateImage()` 按号位切换）。
   高清大图：`android/src/main/assets/patton_art_1..3.png`（1/4、2/5、3/6 分组，`Memory.artAsset()`）；
   在 `WndItem` / `WndInfoItem` 单击卡片上方信息区打开 `WndMemoryArt`（最大 144×104 等比缩放，点任意处关闭）。
-- **意识套装「达尔文」**（`Memory.SET_DARWIN`，6 张 1..6 号位，售价 110，与巴顿/凯瑟琳同池掉落/商店购买/调试全套；旧存档 `"darwin"` 保持原样，不映射不改名）：
+- **意识套装「达尔文」**（`Memory.SET_DARWIN`，6 张 1..6 号位，售价 110，与巴顿/凯瑟琳/腓特烈同池掉落/商店购买/调试全套；旧存档 `"darwin"` 保持原样，不映射不改名）：
   - 2 件套：每消除 1 个信号球，额外伤害加成 +3%，持续 4 回合，最多叠加 5 层（+15%），重复触发刷新持续时间。
     `actors/buffs/DarwinBoost.java`（`DURATION=4f`、`BONUS_PER_STACK=0.03f`、`MAX_STACKS=5`；`Hero.damageRoll()` 乘算 `1+0.03*stacks`）；
     入口 `SignalOrbBar.onClick` 消球后 `DarwinSet.onOrbConsumed(hero, consumed, color)`，一次消 N 球叠 N 层。
@@ -116,7 +116,7 @@
   - 卡片像素画 16×16 来自用户 3 张达尔文立绘（从左往右 1/4、2/5、3/6），写入 `items.png` 502..507
     （`ItemSpriteSheet.DARWIN_MEMORY_1..6 = xy(7,32)`），脚本 `D:\temp\luna-art\gen_darwin_cards_from_refs.py`（从 `items_before_darwin.png` 重建）；
     高清大图 `android/src/main/assets/darwin_art_1..3.png`，`Memory.artAsset()` 按套装+号位分组返回（1/4→1、2/5→2、3/6→3）。
-- **意识套装「凯瑟琳」**（`Memory.SET_CATHERINE`，用户 2026-12-28 新增第三套，6 张 1..6 号位，售价 110，与巴顿/达尔文同池掉落/商店购买/调试全套）：
+- **意识套装「凯瑟琳」**（`Memory.SET_CATHERINE`，用户 2026-12-28 新增第三套，6 张 1..6 号位，售价 110，与巴顿/达尔文/腓特烈同池掉落/商店购买/调试全套）：
   - 2 件套：3 消技能使目标防御降低 20%（受到的伤害 ×1.2），持续 8 回合，10 回合冷却。
     实现：`actors/buffs/CatherineDefenseDown.java`（`MULT=1.2f`，`Char.damage` 在巴顿刺伤 ×1.07 之后乘算）、
     `actors/buffs/CatherineDefenseCooldown.java`（英雄全局冷却）；入口 `actors/hero/CatherineSet.java`：红球 `RedOrbAttack.use`、
@@ -130,3 +130,17 @@
     `items.png` 扩高到 256×528（新增 row 33），脚本 `D:\temp\luna-art\gen_catherine_cards_from_refs.py` 从
     `D:\temp\luna-art\items_before_catherine_third.png` 恢复后只写 512..517，不改巴顿 496..501 / 达尔文 502..507 像素；
     高清大图 `android/src/main/assets/catherine_art_1..3.png`，`Memory.artAsset()` 返回 `catherine_art_*`。
+- **意识套装「腓特烈」**（`Memory.SET_FREDERICK`，用户 2026-12-28 第三轮新增第四套，6 张 1..6 号位，售价 110，
+  与巴顿/达尔文/凯瑟琳同池掉落/商店购买/调试全套）：
+  - 2 件套：每次闪避获得 5% 额外伤害加成，持续 5 回合，最多叠加 3 层，重复触发刷新持续时间；另有 15% 概率获得二倍速 5 回合。
+    实现：`actors/buffs/FrederickBoost.java`（`BONUS_PER_STACK=0.05f`、`MAX_STACKS=3`、`DURATION=5f`；`Hero.damageRoll()` 乘算）；
+    二倍速沿用 `Adrenaline`（`Char.speed()` ×2，5 回合）。
+  - 4 件套：闪避时使全场存活敌人速度减半（复用 `Slow`，`Char.spend` timeScale ×0.5，持续 4 回合），并使自身对来自敌人的伤害减免 15%
+    （`actors/buffs/FrederickGuard.java`，`DAMAGE_REDUCTION=0.15f`，`Hero.damage` 对 `src instanceof Char && alignment == ENEMY` 乘算），
+    持续 4 回合，8 回合全局冷却（`actors/buffs/FrederickGuardCooldown.java`）。
+    入口 `actors/hero/FrederickSet.java` 的 `onHeroDodged(hero)`：`Char.hit` 判定未命中且 defender 为英雄、攻击者为 ENEMY 时调用。
+  - 卡片像素画 16×16 来自用户 2026-12-28 第三轮消息的 3 张银发粉黑裙少女参考图（落盘 `D:\temp\luna-art\frederick_ref\frederick_ref_1..3.png`，
+    从左往右 1/4、2/5、3/6），写入 `items.png` 528..533（`ItemSpriteSheet.FREDERICK_MEMORY_1..6 = xy(1,34)`）；
+    `items.png` 扩高到 256×544（新增 row 34），脚本 `D:\temp\luna-art\gen_frederick_cards_from_refs.py` 从
+    `D:\temp\luna-art\items_before_frederick_fourth.png` 恢复后只写 528..533；高清大图 `android/src/main/assets/frederick_art_1..3.png`，
+    `Memory.artAsset()` 返回 `frederick_art_*`。

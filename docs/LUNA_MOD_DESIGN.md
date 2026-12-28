@@ -471,10 +471,10 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
     攻击已刺伤目标触发爆炸 200% 伤害（`PunctureBoomCooldown` 6 回合冷却）。
 - **获取途径**：每两层（偶数层非 Boss 层）全图随机掉落 1 张（`Level.create` → `itemsToSpawn`）；开宝箱 20% 概率与其他物品同时掉落
   （`Heap.open`）；打怪 8% 小概率掉落、Boss 必掉 1 张（`Mob.rollToDropLoot`，Yog 四拳头不单独掉落）；
-  商店 NPC 对话菜单（`Shopkeeper.menu`）新增「购买意识」→ `windows/WndBuyMemories.java`（巴顿/达尔文/凯瑟琳三套各六张不同号位，每张 110 金币，
-  直接扣 `Dungeon.gold`；每套 3 行×2 列紧凑按钮布局）。
-- 调试修改器「获得意识」给随机号位巴顿/达尔文/凯瑟琳意识；「获得巴顿全套」「获得达尔文全套」「获得凯瑟琳全套」给 1..6 号位各一张；「获得意识卡槽」给卡槽。
-- **意识套装「达尔文」**（`items/Memory.java`，`SET_DARWIN`）：6 张卡（1..6 号位，`Memory.darwin(slot)` / `Memory.randomCard()` 三套各 1/3 随机），售价 110；
+  商店 NPC 对话菜单（`Shopkeeper.menu`）新增「购买意识」→ `windows/WndBuyMemories.java`（巴顿/达尔文/凯瑟琳/腓特烈四套各六张不同号位，每张 110 金币，
+  直接扣 `Dungeon.gold`；每套 3 行×2 列紧凑按钮布局；标题「购买意识（四套）」）。
+- 调试修改器「获得意识」给随机号位巴顿/达尔文/凯瑟琳/腓特烈意识；「获得巴顿全套」「获得达尔文全套」「获得凯瑟琳全套」「获得腓特烈全套」给 1..6 号位各一张；「获得意识卡槽」给卡槽。
+- **意识套装「达尔文」**（`items/Memory.java`，`SET_DARWIN`）：6 张卡（1..6 号位，`Memory.darwin(slot)` / `Memory.randomCard()` 四套各 1/4 随机），售价 110；
   - 2 件套：每消除 1 个信号球，额外伤害加成 +3%，持续 4 回合，最多叠加 5 层（+15%），重复触发刷新持续时间。
     实现：`actors/buffs/DarwinBoost.java`（FlavourBuff，`DURATION=4f`、`BONUS_PER_STACK=0.03f`、`MAX_STACKS=5`，`storeInBundle/restoreFromBundle` 保存层数）；
     入口 `SignalOrbBar.onClick` 消球后 `DarwinSet.onOrbConsumed(hero, consumed, color)` → `DarwinBoost.onOrbsConsumed`（一次消 N 球叠 N 层，`Buff.prolong` 刷新 4 回合）；
@@ -493,6 +493,13 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
     入口 `Hero.damage` 在 `super.damage(dmg, src)` 后（`dmg>0`、仍存活、排除 `Hunger` 与 `Viscosity.DeferedDamage`）调 `CatherineSet.onHeroDamaged(this)`。
   - 参考图来源：用户 2026-12-28 第二轮消息的 3 张黑发红玫瑰哥特少女附件，落盘 `D:\temp\luna-art\catherine_ref\catherine_ref_1..3.png`（350×441 RGBA），
     从左往右 1/4、2/5、3/6 号位；旧 Downloads 白发图属于达尔文，不要混用。`Memory.SET_DARWIN` 与旧存档 `"darwin"` 保持原样，不做映射/改名。
+- **意识套装「腓特烈」**（`items/Memory.java`，`SET_FREDERICK`，用户 2026-12-28 第三轮新增第四套，与巴顿/达尔文/凯瑟琳并存）：6 张卡（1..6 号位，`Memory.frederick(slot)`），售价 110；
+  - 2 件套：每次闪避获得 5% 额外伤害加成（`actors/buffs/FrederickBoost.java`，`BONUS_PER_STACK=0.05f`、`MAX_STACKS=3`、`DURATION=5f`；`Hero.damageRoll()` 乘算 `1+0.05*stacks`），
+    持续 5 回合、最多 3 层、重复触发刷新持续时间；每次闪避另有 15% 概率获得二倍速（沿用 `Adrenaline`，5 回合；`Char.speed()` 中速度 ×2）。
+  - 4 件套：闪避时使全场存活敌人速度减半（复用 `Slow`，`Char.spend` 中 timeScale ×0.5，持续 4 回合）并使自身对来自敌人的伤害减免 15%
+    （`actors/buffs/FrederickGuard.java`，`DAMAGE_REDUCTION=0.15f`，`Hero.damage` 中对 `src instanceof Char && alignment == ENEMY` 的伤害乘算），持续 4 回合，8 回合全局冷却（`actors/buffs/FrederickGuardCooldown.java`）。
+  - 入口：`actors/hero/FrederickSet.java` 的 `onHeroDodged(Hero)`，由 `Char.hit(attacker, defender, magic)` 判定未命中且 `defender == Dungeon.hero`、攻击者为 ENEMY 时调用；同一闪避同时触发 2 件套叠层与 4 件套（若 ≥4 件且冷却结束）。
+  - 参考图来源：用户 2026-12-28 第三轮消息的 3 张银发粉黑裙少女附件，落盘 `D:\temp\luna-art\frederick_ref\frederick_ref_1..3.png`（350×441 RGBA），从左往右 1/4、2/5、3/6 号位。
 - **卡片像素画**：16×16，来自用户给的 3 张巴顿立绘按号位裁切缩放（1/4 号位=举刀前倾图，2/5 号位=粉外套站姿图，3/6 号位=红雷动态图），
   左上角金色号位数字 + 1px 深色描边；写入 `android/src/main/assets/items.png` 496..501 号格
   （`ItemSpriteSheet.PATTON_MEMORY_1..6 = xy(1,32)`，rect 16×16），`Memory.updateImage()` 按套装+号位切换；脚本 `D:\temp\luna-art\gen_patton_cards_from_refs.py`（从 `items_before_patton.png` 重建）。
@@ -501,8 +508,11 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
   凯瑟琳卡片 16×16（`catherine_ref_1..3.png` 按 1/4、2/5、3/6 裁切缩放），写入 `items.png` 512..517（`CATHERINE_MEMORY_1..6 = xy(1,33)`）；
   `items.png` 已从 256×512 扩高到 256×528（新增 row 33），脚本 `D:\temp\luna-art\gen_catherine_cards_from_refs.py` 从
   `D:\temp\luna-art\items_before_catherine_third.png`（256×512 含巴顿+达尔文）恢复后只写 512..517，并断言前 512 像素行未变；不要用旧的 `items_before_catherine.png`。
-- **高清大图**：用户 2026-12-28 要求单击可看高清大图。`Memory.artAsset()` 按套装+号位分组返回 `patton_art_1..3.png` / `darwin_art_1..3.png` / `catherine_art_1..3.png`
+  腓特烈卡片 16×16（`frederick_ref_1..3.png` 按 1/4、2/5、3/6 裁切缩放），写入 `items.png` 528..533（`FREDERICK_MEMORY_1..6 = xy(1,34)`）；
+  `items.png` 已从 256×528 扩高到 256×544（新增 row 34），脚本 `D:\temp\luna-art\gen_frederick_cards_from_refs.py` 从
+  `D:\temp\luna-art\items_before_frederick_fourth.png`（256×528 含巴顿+达尔文+凯瑟琳）恢复后只写 528..533，并断言前 528 像素行未变。
+- **高清大图**：用户 2026-12-28 要求单击可看高清大图。`Memory.artAsset()` 按套装+号位分组返回 `patton_art_1..3.png` / `darwin_art_1..3.png` / `catherine_art_1..3.png` / `frederick_art_1..3.png`
   （1/4→1、2/5→2、3/6→3；原始分辨率立绘裁掉透明边后放 `android/src/main/assets/`）；
   `WndItem` / `WndInfoItem` 在卡片图标 + 标题 + 说明区域覆盖透明 `Button`，单击该区域打开 `WndMemoryArt`
   （线性过滤，按最大 144×104 等比缩放，单击任意处/返回关闭）；底部「放下/扔出」按钮优先级更高不受影响。
-- **文案**：`items_zh.properties` / `items.properties` 新增 `items.memory.name_darwin`、`items.memory.desc_darwin`、`items.memory.name_catherine`、`items.memory.desc_catherine`（`Memory.name()/desc()` 按套装取 key）。
+- **文案**：`items_zh.properties` / `items.properties` 新增 `items.memory.name_darwin`、`items.memory.desc_darwin`、`items.memory.name_catherine`、`items.memory.desc_catherine`、`items.memory.name_frederick`、`items.memory.desc_frederick`（`Memory.name()/desc()` 按套装取 key）。

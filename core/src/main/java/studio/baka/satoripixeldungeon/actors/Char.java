@@ -6,6 +6,7 @@ import studio.baka.satoripixeldungeon.actors.blobs.Blob;
 import studio.baka.satoripixeldungeon.actors.blobs.Electricity;
 import studio.baka.satoripixeldungeon.actors.blobs.ToxicGas;
 import studio.baka.satoripixeldungeon.actors.buffs.*;
+import studio.baka.satoripixeldungeon.actors.hero.FrederickSet;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.HeroSubClass;
@@ -264,7 +265,13 @@ public abstract class Char extends Actor {
         float defRoll = Random.Float(defender.defenseSkill(attacker));
         if (attacker.buff(Bless.class) != null) acuRoll *= 1.20f;
         if (defender.buff(Bless.class) != null) defRoll *= 1.20f;
-        return (magic ? acuRoll * 2 : acuRoll) >= defRoll;
+        boolean hit = (magic ? acuRoll * 2 : acuRoll) >= defRoll;
+        // 用户 2026-12-28：「腓特烈」2/4 件套由闪避触发（英雄被敌人攻击未命中）
+        if (!hit && defender != null && defender == Dungeon.hero
+                && attacker != null && attacker.alignment == Alignment.ENEMY) {
+            FrederickSet.onHeroDodged((Hero) defender);
+        }
+        return hit;
     }
 
     public int attackSkill(Char target) {

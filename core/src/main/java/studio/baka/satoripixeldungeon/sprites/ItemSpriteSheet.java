@@ -206,6 +206,21 @@ public class ItemSpriteSheet {
 		}
 	}
 
+	// 用户 2026-12-28：腓特烈「意识」卡片像素画（6 张，1..6 号位，第四套）。items.png 再扩高到 256x544
+	// （新增 row 34），xy(1,34) = 528..533；巴顿/达尔文/凯瑟琳原像素不变。
+	private static final int FREDERICK_MEMORY  =                                   xy(1, 34);  //6 slots
+	public static final int FREDERICK_MEMORY_1 = FREDERICK_MEMORY;
+	public static final int FREDERICK_MEMORY_2 = FREDERICK_MEMORY+1;
+	public static final int FREDERICK_MEMORY_3 = FREDERICK_MEMORY+2;
+	public static final int FREDERICK_MEMORY_4 = FREDERICK_MEMORY+3;
+	public static final int FREDERICK_MEMORY_5 = FREDERICK_MEMORY+4;
+	public static final int FREDERICK_MEMORY_6 = FREDERICK_MEMORY+5;
+	static{
+		for (int i = 0; i < 6; i++){
+			assignItemRect(FREDERICK_MEMORY + i, 16, 16);
+		}
+	}
+
 	                                                                                    //4 free slots (row 32)
 
 	private static final int WEP_TIER1      =                               xy(1, 7);   //8 slots

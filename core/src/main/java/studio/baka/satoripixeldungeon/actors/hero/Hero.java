@@ -431,6 +431,11 @@ public class Hero extends Char {
         if (dmg > 0 && buff(CatherinePower.class) != null) {
             dmg = Math.max(1, Math.round(dmg * (1f + CatherinePower.DMG_BONUS)));
         }
+        // 用户 2026-12-28：「腓特烈」2 件套：每次闪避叠 +5% 额外伤害加成（最多 3 层，5 回合，见 FrederickBoost）
+        FrederickBoost frederickBoost = buff(FrederickBoost.class);
+        if (dmg > 0 && frederickBoost != null && frederickBoost.stacks() > 0) {
+            dmg = Math.max(1, Math.round(dmg * (1f + FrederickBoost.BONUS_PER_STACK * frederickBoost.stacks())));
+        }
         if (dmg < 0) dmg = 0;
 
         Berserk berserk = buff(Berserk.class);
@@ -1158,6 +1163,12 @@ public class Hero extends Char {
         if (belongings.armor != null && belongings.armor.hasGlyph(AntiMagic.class, this)
                 && AntiMagic.RESISTS.contains(src.getClass())) {
             dmg -= AntiMagic.drRoll(belongings.armor.level());
+        }
+
+        // 用户 2026-12-28：「腓特烈」4 件套：持续时间内对来自敌人的伤害减免 15%（见 FrederickGuard）
+        if (dmg > 0 && buff(FrederickGuard.class) != null && src instanceof Char
+                && ((Char) src).alignment == Alignment.ENEMY) {
+            dmg = Math.max(1, Math.round(dmg * (1f - FrederickGuard.DAMAGE_REDUCTION)));
         }
 
         super.damage(dmg, src);

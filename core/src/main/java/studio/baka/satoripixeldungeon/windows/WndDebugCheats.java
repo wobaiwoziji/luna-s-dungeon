@@ -28,7 +28,7 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  *   <li>金币：+100 / +1000 / 设为 99999 / 清空；</li>
  *   <li>锁血挂（{@link DebugCheats#godMode}）开关、一击必杀（{@link DebugCheats#oneHitKill}）开关；</li>
  *   <li>回满血；等级 +1、力量 +1（用户新增）；获得红樱（测试喂养/升阶）；获得近战武器（测试强化喂食）；</li>
- *   <li>意识：获得随机意识、获得「巴顿」/「达尔文」/「凯瑟琳」全套（1..6 号位）、获得意识卡槽；</li>
+ *   <li>意识：获得随机意识、获得「巴顿」/「达尔文」/「凯瑟琳」/「腓特烈」全套（1..6 号位）、获得意识卡槽；</li>
  *   <li>信号球调试：四色球各 +1（红/蓝/黄/剑意）、随机 +10 颗、清空信号球。</li>
  * </ul>
  */
@@ -75,7 +75,7 @@ public class WndDebugCheats extends Window {
         row("等级 +1", this::levelUp, "力量 +1", this::addStr);
         row("获得意识", this::giveMemory, "获得近战武器", this::giveMelee);
         row("获得巴顿全套", this::giveAllPatton, "获得达尔文全套", this::giveAllDarwin);
-        singleRow("获得凯瑟琳全套", this::giveAllCatherine);
+        row("获得凯瑟琳全套", this::giveAllCatherine, "获得腓特烈全套", this::giveAllFrederick);
         row("四色球各 +1", this::addAllOrbs, "清空信号球", this::clearOrbs);
         row("随机 10 颗球", this::addRandomOrbs, "获得意识卡槽", this::giveSeal);
 
@@ -124,14 +124,6 @@ public class WndDebugCheats extends Window {
         RedButton b2 = btn(l2, r2);
         addBtn(b1, 0, true);
         addBtn(b2, GAP + btnW(), false);
-        pos += BTN_H + GAP;
-    }
-
-    /** 独占一整行的按钮（三套意识按钮把两列排满后使用，宽度 WIDTH）。 */
-    private void singleRow(String label, Runnable action) {
-        RedButton b = btn(label, action);
-        b.setRect(0f, pos, WIDTH, BTN_H);
-        add(b);
         pos += BTN_H + GAP;
     }
 
@@ -247,6 +239,10 @@ public class WndDebugCheats extends Window {
 
     private void giveAllCatherine() {
         giveSet(Memory.SET_CATHERINE, "凯瑟琳");
+    }
+
+    private void giveAllFrederick() {
+        giveSet(Memory.SET_FREDERICK, "腓特烈");
     }
 
     /** 调试：给指定套装 1..6 号位各 1 张（背包满则掉在脚下）。 */
