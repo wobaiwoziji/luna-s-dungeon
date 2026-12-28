@@ -38,7 +38,7 @@
   切回红樱恢复彩色可点（`SignalOrbBar.update` 用 `lastUsable` 检测变化并刷新）。
 - **不支持强化卷轴**：`isUpgradable()=false`。
 - **强化按钮**（`AC_ENHANCE`）：只能喂**近战武器**（`MeleeWeapon`，`WndBag.Mode.WEAPON`）→ `fedMelee++`，
-  每喂 3 把红樱伤害 +1（`flatBonus = fedMelee/3 + ascension*3`，加到 `min/max`）。
+  每喂 **1 把**近战武器红樱伤害 +1（用户 2026-12-28 改为 1 把；`flatBonus = fedMelee + ascension*3`，加到 `min/max`）。
 - **升阶按钮**（`AC_ASCEND`）：只能喂另一把**红樱**（`WornShortsword`），最多 2 阶；每阶 +3 伤害。
   1 阶解锁效果①：消除信号球（任意颜色、每颗）累积 1 层剑意 `orbStacks`（上限 10 层），每层红樱伤害 +2%
   （`damageRoll` ×(1+0.02×stacks)）；2 阶解锁效果②：进入剑气状态时额外 +1 个剑意球（`SignalOrbs.enterSwordState`：总额外 3 个）。

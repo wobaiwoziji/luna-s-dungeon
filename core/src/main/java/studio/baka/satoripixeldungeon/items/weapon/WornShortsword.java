@@ -32,7 +32,7 @@ import java.util.ArrayList;
  *       {@link #isEquipped(Hero)} 检查）。</li>
  *   <li><b>不支持强化卷轴</b>：{@link #isUpgradable()} = false（ScrollOfUpgrade 选不到它）。</li>
  *   <li><b>强化按钮（只能喂近战武器）</b>：{@link #execute} 的 AC_ENHANCE 用 WndBag.Mode.WEAPON 选一把
- *       MeleeWeapon 吃掉；累计喂 3 把 → 红樱伤害 +1（{@link #fedMelee}/3，平铺加到 min/max）。</li>
+ *       MeleeWeapon 吃掉；累计每喂 1 把 → 红樱伤害 +1（{@link #fedMelee}，平铺加到 min/max）。</li>
  *   <li><b>升阶按钮（只能喂另一把红樱）</b>：AC_ASCEND 选择背包里另一把 WornShortsword 吃掉；最多 2 阶，
  *       每阶 +3 伤害。<br>
  *       1 阶解锁效果①：消除信号球时（任意颜色）每颗累积 1 层剑意（{@link #orbStacks}，上限 10 层），
@@ -49,7 +49,7 @@ public class WornShortsword extends Weapon {
     public static final String AC_ASCEND = "ASCEND";
     public static final String AC_ENHANCE = "ENHANCE";
 
-    /** 喂过的近战武器总数（每 3 把 +1 伤害）。 */
+    /** 喂过的近战武器总数（用户 2026-12-28：每喂 1 把近战武器 +1 伤害）。 */
     public int fedMelee = 0;
     /** 升阶等级 0..2（每阶 +3 伤害，1 阶解锁剑意层数，2 阶解锁剑意球 +1）。 */
     public int ascension = 0;
@@ -103,9 +103,9 @@ public class WornShortsword extends Weapon {
         return isHeld(hero) ? (WornShortsword) hero.belongings.weapon : null;
     }
 
-    /** 累计喂食 + 升阶带来的平铺伤害加成：每 3 把近战武器 +1，每阶 +3。 */
+    /** 累计喂食 + 升阶带来的平铺伤害加成：每喂 1 把近战武器 +1，每阶 +3。 */
     public int flatBonus() {
-        return fedMelee / 3 + ascension * 3;
+        return fedMelee + ascension * 3;
     }
 
     /** 效果①：消除信号球时累积剑意层数（1 阶解锁，上限 10 层，每消 1 颗 +1 层）。 */
@@ -172,11 +172,8 @@ public class WornShortsword extends Weapon {
         fedMelee++;
         curUser.sprite.centerEmitter().start(Speck.factory(Speck.KIT), 0.05f, 8);
         Sample.INSTANCE.play(Assets.SND_EVOKE);
-        if (fedMelee % 3 == 0) {
-            GLog.p(Messages.get(this, "fed_bonus"));
-        } else {
-            GLog.p(Messages.get(this, "fed", fedMelee % 3));
-        }
+        // 每喂 1 把近战武器红樱伤害 +1
+        GLog.p(Messages.get(this, "fed", fedMelee));
         updateQuickslot();
     };
 
@@ -240,7 +237,7 @@ public class WornShortsword extends Weapon {
     }
 
     public String statsInfo() {
-        return Messages.get(this, "stats_desc", ascension, fedMelee % 3, flatBonus(), orbStacks);
+        return Messages.get(this, "stats_desc", ascension, fedMelee, flatBonus(), orbStacks);
     }
 
     @Override
