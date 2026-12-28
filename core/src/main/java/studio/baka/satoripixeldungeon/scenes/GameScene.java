@@ -27,6 +27,7 @@ import studio.baka.satoripixeldungeon.sprites.HeroSprite;
 import studio.baka.satoripixeldungeon.sprites.ItemSprite;
 import studio.baka.satoripixeldungeon.tiles.*;
 import studio.baka.satoripixeldungeon.ui.*;
+import studio.baka.satoripixeldungeon.utils.DebugCheats;
 import studio.baka.satoripixeldungeon.utils.GLog;
 import studio.baka.satoripixeldungeon.windows.*;
 import studio.baka.satoripixeldungeon.windows.WndBag.Mode;
@@ -85,6 +86,7 @@ public class GameScene extends PixelScene {
 
     private Toolbar toolbar;
     private SignalOrbBar signalOrbs;
+    private IconButton debugCheatsBtn;   // 开发者模式开启后才显示（DebugCheats.enabled）
     private Toast prompt;
 
     private AttackIndicator attack;
@@ -273,18 +275,18 @@ public class GameScene extends PixelScene {
         signalOrbs.setRect(0, toolbar.top() - SignalOrbBar.HEIGHT, uiCamera.width, SignalOrbBar.HEIGHT);
         add(signalOrbs);
 
-        // 调试修改器入口（用户 2026-12-28）：左上角状态栏下方齿轮按钮（仅 DEV_MODE=true 显示）
-        if (Badges.DEV_MODE) {
-            IconButton dbg = new IconButton(Icons.get(Icons.PREFS)) {
-                @Override
-                protected void onClick() {
-                    GameScene.show(new WndDebugCheats());
-                }
-            };
-            dbg.camera = uiCamera;
-            dbg.setRect(2, 22, 16, 16);
-            add(dbg);
-        }
+        // 调试修改器入口（用户 2026-12-28）：默认隐藏；在暂停菜单「开发者模式」输入密码
+        // 1145141919810 后 DebugCheats.enabled=true，本齿轮按钮才会在游戏界面出现。
+        debugCheatsBtn = new IconButton(Icons.get(Icons.PREFS)) {
+            @Override
+            protected void onClick() {
+                if (DebugCheats.enabled) GameScene.show(new WndDebugCheats());
+            }
+        };
+        debugCheatsBtn.camera = uiCamera;
+        debugCheatsBtn.setRect(2, 22, 16, 16);
+        debugCheatsBtn.visible = DebugCheats.enabled;
+        add(debugCheatsBtn);
 
         attack = new AttackIndicator();
         attack.camera = uiCamera;
@@ -525,6 +527,11 @@ public class GameScene extends PixelScene {
         }
 
         super.update();
+
+        // 开发者模式：暂停菜单输入正确密码后（DebugCheats.enabled=true）才显示左上角作弊按钮
+        if (debugCheatsBtn != null) {
+            debugCheatsBtn.visible = debugCheatsBtn.active = DebugCheats.enabled;
+        }
 
         if (!freezeEmitters) water.offset(0, -5 * Game.elapsed);
 

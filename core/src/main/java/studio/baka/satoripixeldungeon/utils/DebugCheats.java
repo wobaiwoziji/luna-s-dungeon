@@ -15,6 +15,10 @@ package studio.baka.satoripixeldungeon.utils;
  */
 public class DebugCheats {
 
+    /** 开发者模式是否已通过密码开启（用户 2026-12-28：暂停菜单→开发者模式→输入密码 1145141919810 后为 true，
+     *  游戏界面才显示左上角作弊（调试修改器）按钮；运行时静态变量，重启应用后需重新输入密码）。 */
+    public static boolean enabled = false;
+
     /** 锁血挂：开启后英雄不受伤（受击时直接满血）。 */
     public static boolean godMode = false;
 
