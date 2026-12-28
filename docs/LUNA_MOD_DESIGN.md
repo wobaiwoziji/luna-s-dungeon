@@ -574,3 +574,5 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 2026-12-29：修复文案乱码——字体不支持 `→` 符号，`core_passive_desc` 改为「5 回合提升至 8 回合」等中文表述，`desc_kuriko` 改为「45 降低至 36」；同步清理 `warrior_desc_subclasses` 中旧的星火/月华专精说明，改为指向新的「终式·渊裂 / 赤渊-刀光意」。
 
 - 2026-12-29：修复大招按钮「图标在乱转」——`AlphaUltimateButton.update` 去掉光环/黑球角度旋转（angle 固定 0），仅保留呼吸缩放与透明度脉冲。
+
+- 2026-12-29：大招按钮重做——`AlphaUltimateButton.center()` 把 `origin` 设为贴图中心（修复此前围绕左上角乱转/偏移），光环顺时针自转（55°/s）；图标下方新增淡蓝色透明雷达：`alpha_ult_radar.png`（淡蓝色半透明圆盘，无网格）与 `alpha_ult_radar_sweep.png`（顺时针 90°/s 扫描扇形，路径留蓝色渐淡拖尾）；贴图脚本 `D:\temp\luna-art\make_alpha_ult_radar.py`。
