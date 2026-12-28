@@ -461,7 +461,7 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
   逆元护盾上限护甲等级+阶数+1）；**随机移动（传送）效果已删除**（用户 2026-12-28：护甲和意识卡槽都不再有 TP，Armor/BrokenSeal 的 AC_TP、manaRequire、ScrollOfTeleportation 相关代码移除），文案 `items.brokenseal.*`、`items.armor.armor.detach_seal`、
   `seal_attached`（带 `%d/6` 意识数量）、选人界面 `warrior_desc_misc` 全部改名「意识卡槽」；安装按钮 `ac_affix`=「安装」。
 - **护甲新增按钮「搭配意识」**（`Armor.AC_MEMORY`，仅 `seal != null` 时在 `Armor.actions` 出现）→ `windows/WndMemorySlots.java`：
-  横 2 列 × 竖 3 行共 6 格意识槽；空位「空」点击弹出背包选「意识」（`WndBag.Mode.ALL`，只接受 `items/Memory.java`）放入该格，
+  2 排 × 3 列共 6 格（3 列 2 行）意识槽；空位「空」点击弹出背包选「意识」（`WndBag.Mode.ALL`，只接受 `items/Memory.java`）放入该格，
   已搭配显示「意识」，点击卸下回背包（满则掉脚下）；顶部显示已搭配 x/6。意识存放在 `BrokenSeal.memories[6]`
   （存档 `mem_0..5`，随护甲/意识卡槽一起转移）。
 - **意识**（`items/Memory.java`）：新道具「意识」，敌人死亡 `Mob.rollToDropLoot` 额外 15% 概率掉落；每镶嵌 1 颗，

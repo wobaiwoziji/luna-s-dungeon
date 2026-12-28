@@ -12,12 +12,12 @@ import studio.baka.satoripixeldungeon.ui.Window;
 import studio.baka.satoripixeldungeon.utils.GLog;
 
 /**
- * 「搭配意识」窗口（用户 2026-12-28）：横 2 × 竖 3 共 6 格的意识卡槽（2 列 3 行）。
+ * 「搭配意识」窗口（用户 2026-12-28）：2 排 × 3 列 共 6 格的意识卡槽（3 列 2 行）。
  *
  * <p>入口：装有「意识卡槽」（{@code BrokenSeal}）的防具（Armor）界面的新增按钮「搭配意识」
  * （Armor.actions 的 AC_MEMORY）→ {@code WndMemorySlots(armor)}。
  *
- * <p>6 个格子（横 2 列 × 竖 3 行，用户明确：横着 2、竖着 3）：
+ * <p>6 个格子（3 列 × 2 行，用户明确：2×3 = 两排三列）：
  * <ul>
  *   <li>空位显示「空」，点击打开背包选择（WndBag.Mode.ALL），只能选 {@link Memory}（意识）→ 从背包取出放入该格
  *       （{@code BrokenSeal.memories[idx]}）；</li>
@@ -27,7 +27,7 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  */
 public class WndMemorySlots extends Window {
 
-    private static final int WIDTH = 100;
+    private static final int WIDTH = 118;
     private static final float GAP = 2f;
     private static final float SLOT_H = 24f;
 
@@ -60,7 +60,7 @@ public class WndMemorySlots extends Window {
         add(countLabel);
 
         float pos = countLabel.bottom() + 4f;
-        float slotW = (WIDTH - GAP * 3f) / 2f;
+        float slotW = (WIDTH - GAP * 4f) / 3f;
         for (int i = 0; i < 6; i++) {
             final int idx = i;
             RedButton b = new RedButton("空", 7) {
@@ -74,13 +74,13 @@ public class WndMemorySlots extends Window {
                     }
                 }
             };
-            int col = i % 2;
-            int row = i / 2;
+            int col = i % 3;
+            int row = i / 3;
             b.setRect(2f + col * (slotW + GAP), pos + row * (SLOT_H + GAP), slotW, SLOT_H);
             add(b);
             slotButtons[i] = b;
         }
-        pos += 3 * (SLOT_H + GAP);
+        pos += 2 * (SLOT_H + GAP);
 
         RedButton close = new RedButton("关闭", 8) {
             @Override
