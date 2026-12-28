@@ -542,3 +542,10 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 目标「前方」：`AlphaUltimateFx.pickFrontTarget(hero, 8)` 取自机面向半区（`facingLeft`）内可见存活 ENEMY 中最近者（8 格）；释放瞬间锁定主目标 + 其周围 2 格（切比雪夫）内可见存活敌人为 victims。
 - 伤害共 **750%**：七连每次 50%（7×50%=350%，`comboHit` 各结算）+ 横扫 200%（`sweepStrike`）+ 终斩 200%（`finisher`）；每段 `m.damage(dmg, hero)`，`baseDamage=hero.damageRoll()` 在释放瞬间抓取，`Math.max(1, Math.round(base* pct + carry))` 并保留四舍五入 carry；目标死亡跳过后续；base=0 伤害 0。`AlphaUltimateFx.TOTAL_DAMAGE_PCT=7.50f`。
 - 调试预览（大招A/B）同样结算伤害；正式释放仍走按钮（扣 45 能量、锁输入、结束 `hero.spendAndNext(1f)`）。
+
+## 0.13 小屏 UI 修复：可见性/文本溢出与作弊菜单滑动（2026-12-29）
+
+- **文字被遮住 / 跨出屏幕**：手机竖屏 UI 逻辑宽约 135，`WndBuyMemories` 原固定宽 148、`WndDebugCheats` 原固定宽 136 超出屏幕，导致标题/提示/状态文字左右被裁。两窗口改为宽度自适应：`min(原宽, 屏宽 - 6)`（`PixelScene.uiCamera.width`）；`tip`/`goldLabel`/`status` 用 `maxWidth(contentWidth - 4)` 正确换行；按钮宽度按内容宽重新计算。
+- **作弊菜单可滑动**：`WndDebugCheats` 全部内容（标题、状态、按钮）放入 `com.watabou.noosa.ui.Component` 作为 `ScrollPane` 内容；滚动区高度 `min(contentH, uiH - 30)`，底部「关闭」按钮固定不滚；窗口总高 ≤ 屏高。`ScrollPane` 的 `PointerController` 会优先拦截点击，因此覆盖 `ScrollPane.onClick(x,y)`（content 相机坐标）按按钮 `inside` 命中后调用其动作（`CheatButton.perform`）。
+- **购买意识窗口**：同样放入 `ScrollPane`（滚动区 `min(contentH, uiH - 34)`，底部关闭固定），`onClick` 按 `buyButtons[s][slot-1].inside` 转发调用 `buy(s, slot)`。
+- 改动文件：`windows/WndDebugCheats.java`、`windows/WndBuyMemories.java`。

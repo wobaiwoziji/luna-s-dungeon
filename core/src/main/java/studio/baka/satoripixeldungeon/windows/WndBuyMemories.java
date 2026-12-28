@@ -5,8 +5,10 @@ import studio.baka.satoripixeldungeon.items.Memory;
 import studio.baka.satoripixeldungeon.scenes.PixelScene;
 import studio.baka.satoripixeldungeon.ui.RedButton;
 import studio.baka.satoripixeldungeon.ui.RenderedTextBlock;
+import studio.baka.satoripixeldungeon.ui.ScrollPane;
 import studio.baka.satoripixeldungeon.ui.Window;
 import studio.baka.satoripixeldungeon.utils.GLog;
+import com.watabou.noosa.ui.Component;
 
 /**
  * 商店 NPC「购买意识」窗口（用户 2026-12-28）：展示「巴顿」「达尔文」「凯瑟琳」「腓特烈」四套意识，
@@ -15,10 +17,14 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  *
  * <p>布局：每套占 3 行 × 2 列按钮（左列 1/2/3 号位、右列 4/5/6 号位），四套共 12 行按钮，
  * 紧凑排布以适配 640×360 逻辑屏。窗口内每套的每个号位限购 1 张，重新与 NPC 对话可再次打开。
+ *
+ * <p>2026-12-29：宽度按屏幕宽度自适应（min(148, 屏宽-6)，手机竖屏 135 逻辑宽时为 129）避免标题/提示左右溢出；
+ * 内容放入 ScrollPane（超出屏幕高度可上下滑动），底部「关闭」固定；ScrollPane onClick 按 content 坐标转发购买按钮点击。
  */
 public class WndBuyMemories extends Window {
 
-    private static final int WIDTH = 148;
+    /** 窗口宽度：常规 148，但不超过屏幕宽度 - 6（手机竖屏 135 逻辑宽时 129，避免文字/标题左右溢出）。 */
+    private final float width;
     private static final float GAP = 2f;
     private static final float BTN_H = 14f;
 
@@ -32,29 +38,37 @@ public class WndBuyMemories extends Window {
     public WndBuyMemories() {
         super();
 
+        // 2026-12-29：宽度适配屏幕（手机竖屏不再左右溢出）；内容放入 ScrollPane，内容超高时可滑动，
+        // 底部「关闭」固定不滚。ScrollPane 的 PointerController 会拦截点击，这里用 onClick 按内容坐标转发。
+        float uiW = PixelScene.uiCamera != null ? PixelScene.uiCamera.width : 400f;
+        float uiH = PixelScene.uiCamera != null ? PixelScene.uiCamera.height : 240f;
+        width = Math.min(148f, Math.max(100f, uiW - 6f));
+        Component content = new Component();
+
         RenderedTextBlock title = PixelScene.renderTextBlock("购买意识（四套）", 9);
         title.hardlight(Window.TITLE_COLOR);
-        title.setPos((WIDTH - title.width()) / 2f, 2f);
-        add(title);
+        title.setPos((width - title.width()) / 2f, 2f);
+        content.add(title);
 
         RenderedTextBlock tip = PixelScene.renderTextBlock(
                 "巴顿 / 达尔文 / 凯瑟琳 / 腓特烈，各六张不同号位（1..6），每张 110 金币。", 6);
-        tip.maxWidth(WIDTH - 4);
+        tip.maxWidth((int) Math.max(60f, width - 4f));
         tip.setPos(2f, title.bottom() + 2f);
-        add(tip);
+        content.add(tip);
 
         goldLabel = PixelScene.renderTextBlock(6);
+        goldLabel.maxWidth((int) Math.max(60f, width - 4f));
         goldLabel.setPos(2f, tip.bottom() + 2f);
-        add(goldLabel);
+        content.add(goldLabel);
 
         float pos = goldLabel.bottom() + 4f;
-        float btnW = (WIDTH - GAP * 3f) / 2f;
+        float btnW = (width - GAP * 3f) / 2f;
         for (int s = 0; s < SET_KEYS.length; s++) {
             if (s > 0) pos += 2f;
             RenderedTextBlock head = PixelScene.renderTextBlock("【" + SET_NAMES[s] + "】", 7);
             head.hardlight(Window.TITLE_COLOR);
             head.setPos(2f, pos);
-            add(head);
+            content.add(head);
             pos += head.height() + 1f;
 
             // 3 行 × 2 列：左列 1/2/3 号位，右列 4/5/6 号位
@@ -70,11 +84,33 @@ public class WndBuyMemories extends Window {
                 int col = (slot - 1) / 3;       // 0 左列(1..3)，1 右列(4..6)
                 int row = (slot - 1) % 3;
                 b.setRect(2f + col * (btnW + GAP), pos + row * (BTN_H + GAP), btnW, BTN_H);
-                add(b);
+                content.add(b);
                 buyButtons[s][slot - 1] = b;
             }
             pos += 3 * (BTN_H + GAP);
         }
+
+        refresh();
+        content.setSize(width, Math.max(1f, pos));
+        float maxPaneH = Math.max(60f, uiH - 34f);
+        float paneH = Math.min(pos, maxPaneH);
+        ScrollPane list = new ScrollPane(content) {
+            @Override
+            public void onClick(float x, float y) {
+                for (int s = 0; s < SET_KEYS.length; s++) {
+                    for (int slot = 1; slot <= Memory.SLOTS; slot++) {
+                        RedButton b = buyButtons[s][slot - 1];
+                        if (b == null || b.parent == null || !b.visible || !b.active) continue;
+                        if (b.inside(x, y)) {
+                            buy(s, slot);
+                            return;
+                        }
+                    }
+                }
+            }
+        };
+        list.setRect(0f, 0f, width, paneH);
+        add(list);
 
         RedButton close = new RedButton("关闭", 8) {
             @Override
@@ -82,12 +118,10 @@ public class WndBuyMemories extends Window {
                 hide();
             }
         };
-        close.setRect(0f, pos, WIDTH, 16f);
+        close.setRect(0f, paneH + 3f, width, 16f);
         add(close);
-        pos += 16f + 3f;
 
-        refresh();
-        resize(WIDTH, (int) Math.ceil(pos));
+        resize((int) Math.ceil(width), (int) Math.ceil(paneH + 3f + 16f + 3f));
     }
 
     private void buy(int setIndex, int slot) {

@@ -16,13 +16,20 @@ import studio.baka.satoripixeldungeon.scenes.InterlevelScene;
 import studio.baka.satoripixeldungeon.scenes.PixelScene;
 import studio.baka.satoripixeldungeon.ui.RedButton;
 import studio.baka.satoripixeldungeon.ui.RenderedTextBlock;
+import studio.baka.satoripixeldungeon.ui.ScrollPane;
 import studio.baka.satoripixeldungeon.ui.Window;
+import com.watabou.noosa.ui.Component;
 import studio.baka.satoripixeldungeon.utils.DebugCheats;
 import studio.baka.satoripixeldungeon.utils.GLog;
+
+import java.util.ArrayList;
 
 /**
  * 调试修改器窗口（用户 2026-12-28：方便快速检验/调试）。
  * 入口：GameScene 左上角状态栏下方齿轮按钮（仅 Badges.DEV_MODE=true 时显示）。
+ *
+ * <p>2026-12-29：窗口宽度按屏幕宽度自适应（手机竖屏不再左右溢出）；全部内容放进 ScrollPane 可上下滑动，
+ * 底部「关闭」按钮固定在滚动区下方；ScrollPane 的 PointerController 会拦截点击，onClick 按 content 坐标转发给按钮。
  *
  * <p>功能：
  * <ul>
@@ -40,10 +47,12 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  */
 public class WndDebugCheats extends Window {
 
-    private static final int WIDTH = 136;
     private static final float GAP = 1.2f;
     private static final float BTN_H = 13f;
 
+    private final float contentWidth;
+    private Component content;
+    private final ArrayList<CheatButton> contentButtons = new ArrayList<>();
     private RenderedTextBlock status;
     private RedButton btnGod;
     private RedButton btnOneHit;
@@ -52,15 +61,21 @@ public class WndDebugCheats extends Window {
     public WndDebugCheats() {
         super();
 
+        // 2026-12-29：窗口宽度适配屏幕（避免手机竖屏左右溢出），全部按钮放进可滑动 ScrollPane
+        float uiW = PixelScene.uiCamera != null ? PixelScene.uiCamera.width : 400f;
+        float uiH = PixelScene.uiCamera != null ? PixelScene.uiCamera.height : 240f;
+        contentWidth = Math.min(136f, Math.max(80f, uiW - 6f));
+        content = new Component();
+
         RenderedTextBlock title = PixelScene.renderTextBlock("调试修改器", 9);
         title.hardlight(Window.TITLE_COLOR);
-        title.setPos((WIDTH - title.width()) / 2f, 2f);
-        add(title);
+        title.setPos((contentWidth - title.width()) / 2f, 2f);
+        content.add(title);
 
         status = PixelScene.renderTextBlock(6);
-        status.maxWidth(WIDTH - 4);
+        status.maxWidth((int) Math.max(60f, contentWidth - 4f));
         status.setPos(2f, title.bottom() + 2f);
-        add(status);
+        content.add(status);
 
         pos = status.bottom() + 3f;
 
@@ -88,18 +103,32 @@ public class WndDebugCheats extends Window {
         row("四色球各 +1", this::addAllOrbs, "清空信号球", this::clearOrbs);
         row("随机 10 颗球", this::addRandomOrbs, "获得意识卡槽", this::giveSeal);
 
+        updateStatus();
+
+        // 内容超出可用高度时滚动：滚动区高度最多 uiH-30，底部关闭按钮固定不滚
+        content.setSize(contentWidth, Math.max(1f, pos));
+        float maxPaneH = Math.max(60f, uiH - 30f);
+        float paneH = Math.min(pos, maxPaneH);
+        // ScrollPane 的 PointerController 在上层会拦截点击，这里在 onClick（content 相机坐标）里手动转发到按钮
+        ScrollPane list = new ScrollPane(content) {
+            @Override
+            public void onClick(float x, float y) {
+                dispatchContentClick(x, y);
+            }
+        };
+        list.setRect(0f, 0f, contentWidth, paneH);
+        add(list);
+
         RedButton close = new RedButton("关闭", 7) {
             @Override
             protected void onClick() {
                 hide();
             }
         };
-        close.setRect(0f, pos, WIDTH, 15f);
+        close.setRect(0f, paneH + 3f, contentWidth, 15f);
         add(close);
-        pos += 15f + 3f;
 
-        updateStatus();
-        resize(WIDTH, (int) Math.ceil(pos));
+        resize((int) Math.ceil(contentWidth), (int) Math.ceil(paneH + 3f + 15f + 3f));
     }
 
     @Override
@@ -109,23 +138,49 @@ public class WndDebugCheats extends Window {
     }
 
     private float btnW() {
-        return (WIDTH - GAP * 3f) / 2f;
+        return (contentWidth - GAP * 3f) / 2f;
+    }
+
+    /** 可被 ScrollPane.onClick 转发的按钮（记录动作；普通点击与转发都走 perform）。 */
+    private static class CheatButton extends RedButton {
+        private final Runnable action;
+
+        CheatButton(String label, Runnable action) {
+            super(label, 7);
+            this.action = action;
+        }
+
+        void perform() {
+            action.run();
+        }
+
+        @Override
+        protected void onClick() {
+            perform();
+        }
     }
 
     private RedButton btn(String label, Runnable action) {
-        RedButton b = new RedButton(label, 7) {
-            @Override
-            protected void onClick() {
-                action.run();
-            }
-        };
+        CheatButton b = new CheatButton(label, action);
         b.setRect(0, 0, btnW(), BTN_H);
+        contentButtons.add(b);
         return b;
+    }
+
+    /** ScrollPane 点击转发：按 content 相机坐标命中当前按钮（按钮随滚动内容移动，inside 用内容坐标）。 */
+    private void dispatchContentClick(float x, float y) {
+        for (CheatButton b : contentButtons) {
+            if (b.parent == null || !b.visible || !b.active) continue;
+            if (b.inside(x, y)) {
+                b.perform();
+                return;
+            }
+        }
     }
 
     private void addBtn(RedButton b, float x, boolean left) {
         b.setRect(x, pos, btnW(), BTN_H);
-        add(b);
+        content.add(b);
     }
 
     private void row(String l1, Runnable r1, String l2, Runnable r2) {
