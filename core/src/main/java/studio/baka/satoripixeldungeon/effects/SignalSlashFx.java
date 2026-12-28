@@ -9,41 +9,44 @@ import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
 
 /**
- * 黄色信号球点击特效（用户 2026-12-28 重做，参考录屏 屏幕录制 2026-12-27 114121.mp4）：
- * 以自机为中心，几条细白色椭圆光环（刀光轨迹）像陀螺仪/鸟巢一样倾斜、交叠并旋转，最后淡出。
+ * 黄色信号球点击特效（用户 2026-12-28 调整，参考录屏 屏幕录制 2026-12-27 114121.mp4）：
+ * <b>由白色月牙刀光围成的一个椭圆鸟巢</b>——不是上一版的细线光环，而是多片月牙（signal_slash_wave.png）
+ * 沿椭圆轨道首尾交叠排列，拼成一个“月牙围成的椭圆”，整体绕自机旋转。
  *
- * <p>视频里黄球释放时不是一堆月牙/星爆/火花，而是数条光滑的白色椭圆环在角色周围交错旋转
- * （横椭圆为主，不同倾角、不同转向与转速，彼此交叉形成“鸟巢”）。这里用
- * {@code signal_slash_ring.png}（96×96 细白环，环半径 44px）做非等比缩放成椭圆
- * （scale.x = rx/44、scale.y = ry/44）再按角度旋转（watabou 矩阵顺序 rotate → scale，所以
- * 椭圆轴随 angle 一起旋转）。
+ * <p>实现：{@link #RINGS} 表定义 3 个椭圆环（rx/ry 半径、初始倾角、椭圆轴旋转速度、月牙沿椭圆的公转速度、
+ * 延迟、时长）。每个环上均布 {@link #ARCS_PER_RING}=7 片 {@code signal_slash_wave.png}（96×40 白色月牙），
+ * 每片位置 = 中心 + Rot(φ)·(rx·cos t, ry·sin t)，朝向沿椭圆法线向外（凸面朝外），所以 7 片月牙连起来
+ * 正好是一个椭圆圈的月牙刀光；t 随时间增加 → 月牙沿椭圆滑动，φ 随时间增加 → 整个椭圆倾斜旋转，
+ * 两者叠加形成旋转的“月牙型椭圆 / 鸟巢”。
  *
- * <p>旧版所有内容（扩散环、多道月牙、星爆、细弧、26 颗火花；以及上一版 10 片月牙轨道）已全部删除。
- *
- * <p>参数（{@link #show()} 里 RINGS 数组：rx, ry, baseRot, spinDeg, delay, life）：
- * 椭圆长/短半径 px、初始倾角°、旋转角速度°/s（正=顺时针）、延迟 s、单环时长 s。
- * 改法：改 RINGS 表；总时长改 {@link #DURATION}（≥ 最大 delay+life）；贴图改 make_yellow_slash_fx.py 的
- * signal_slash_ring.png；预览脚本 D:\temp\luna-art\make_yellow_nest_preview.py。
+ * <p>全部纯白/冰白，不添加火花/星爆/杂项；加在 {@code GameScene.weaponLayer}。
+ * 改法：改 RINGS 表（rx, ry, baseTilt, tiltSpeed, orbitSpeed, delay, life）；月牙片数改 ARCS_PER_RING；
+ * 大小改 {@link #ARC_SCALE0}/{@link #ARC_SCALE1}；贴图用 D:\temp\luna-art\make_yellow_slash_fx.py 的
+ * signal_slash_wave.png；预览脚本 D:\temp\luna-art\make_yellow_nest_preview.py。
  */
 public class SignalSlashFx {
 
     /** 整体特效参考时长（秒）。 */
     public static final float DURATION = 1.0f;
+    /** 每个椭圆环上的月牙数量（均布，交叠成月牙椭圆圈）。 */
+    public static final int ARCS_PER_RING = 7;
+    /** 月牙缩放：出现时 0.28 → 0.13s 内长到 0.42（96px 宽 → 约 40px 长的月牙）。 */
+    public static final float ARC_SCALE0 = 0.28f;
+    public static final float ARC_SCALE1 = 0.42f;
 
     /**
-     * 椭圆光环列表：{ rx, ry, baseRotDeg, spinDegPerSec, delaySec, lifeSec }。
-     * 横椭圆 rx > ry；倾斜角与正反旋转各不相同，交叠成旋转的鸟巢/陀螺仪状光环。
+     * 椭圆环列表：{ rx, ry, baseTiltDeg, tiltSpeedDegPerSec, orbitSpeedDegPerSec, delaySec, lifeSec }。
+     * 3 个不同倾角/转向的月牙椭圆圈交叠旋转，形成鸟巢感。
      */
     private static final float[][] RINGS = {
-            // rx,   ry,   baseRot, spin,  delay, life
-            {40f, 16f, -18f, 220f, 0.00f, 0.95f},
-            {36f, 14f, 24f, -260f, 0.03f, 0.92f},
-            {43f, 17f, 68f, 180f, 0.05f, 0.90f},
-            {30f, 12f, -56f, -300f, 0.04f, 0.88f},
-            {37f, 15f, 118f, 240f, 0.06f, 0.86f},
+            // rx,   ry,  baseTilt, tiltSpeed, orbitSpeed, delay, life
+            // 用户 2026-12-28：42x11 的太扁了，“就刚刚那个还差不多”——恢复为 42x17 / 37x15 / 32x13 的倾斜旋转椭圆环。
+            {42f, 17f, -8f, 120f, 110f, 0.00f, 0.95f},
+            {37f, 15f, 52f, -150f, -95f, 0.03f, 0.90f},
+            {32f, 13f, 108f, 170f, 130f, 0.05f, 0.86f},
     };
 
-    /** 点击黄色信号球时调用：以自机为中心播放旋转的白色椭圆鸟巢光环。 */
+    /** 点击黄色信号球时调用：以自机为中心播放“月牙围成的旋转椭圆”。 */
     public static void show() {
         if (Dungeon.hero == null || Dungeon.hero.sprite == null) return;
         CharSprite s = Dungeon.hero.sprite;
@@ -51,36 +54,41 @@ public class SignalSlashFx {
         Group layer = GameScene.weaponLayer != null ? GameScene.weaponLayer : s.parent;
         if (layer == null) return;
 
-        for (float[] r : RINGS) {
-            layer.add(new EllipseRing(c.x, c.y + 1f, r[0], r[1], r[2], r[3], r[4], r[5]));
+        for (int ring = 0; ring < RINGS.length; ring++) {
+            float[] r = RINGS[ring];
+            for (int k = 0; k < ARCS_PER_RING; k++) {
+                float t0 = (float) (Math.PI * 2 * k / ARCS_PER_RING);
+                float delay = r[5] + 0.010f * k;
+                layer.add(new CrescentArc(c.x, c.y + 1f, r[0], r[1], r[2], r[3], r[4], t0, delay, r[6]));
+            }
         }
     }
 
     /**
-     * 单个白色椭圆光环：围绕中心旋转（angle = baseRot + spin*life），同时从 0.55 倍 ease-out 展开到
-     * 1.10 倍，开头 0.07s 淡入、最后 40% 淡出，life 结束自毁。
+     * 椭圆上的一片月牙：随椭圆一起倾斜旋转（φ = tilt + tiltSpeed*life）、沿椭圆公转
+     * （t = t0 + orbitSpeed*life），朝向为椭圆法线向外（月牙凸面朝外），缩放 0.28→0.42，
+     * 开头 0.07s 淡入、最后 40% 淡出。
      */
-    private static class EllipseRing extends Image {
-        /** signal_slash_ring.png 的环半径（96px 贴图，环在 r=44px）。 */
-        private static final float TEX_RING_RADIUS = 44f;
-
-        private final float cx, cy, rx, ry, baseRot, spinDeg, lifeMax;
+    private static class CrescentArc extends Image {
+        private final float cx, cy, rx, ry, baseTilt, tiltSpeed, orbitSpeed, t0, lifeMax;
         private float delay, life = 0f;
 
-        EllipseRing(float cx, float cy, float rx, float ry,
-                    float baseRot, float spinDeg, float delay, float lifeMax) {
-            super("signal_slash_ring.png");
+        CrescentArc(float cx, float cy, float rx, float ry,
+                    float baseTiltDeg, float tiltSpeedDeg, float orbitSpeedDeg,
+                    float t0, float delay, float lifeMax) {
+            super("signal_slash_wave.png");
             this.cx = cx;
             this.cy = cy;
             this.rx = rx;
             this.ry = ry;
-            this.baseRot = baseRot;
-            this.spinDeg = spinDeg;
+            this.baseTilt = (float) Math.toRadians(baseTiltDeg);
+            this.tiltSpeed = (float) Math.toRadians(tiltSpeedDeg);
+            this.orbitSpeed = (float) Math.toRadians(orbitSpeedDeg);
+            this.t0 = t0;
             this.delay = delay;
             this.lifeMax = lifeMax;
             origin.set(width / 2f, height / 2f);
-            x = cx - origin.x;
-            y = cy - origin.y;
+            scale.set(ARC_SCALE0);
             alpha(0f);
         }
 
@@ -99,20 +107,36 @@ public class SignalSlashFx {
                 return;
             }
             float p = life / lifeMax;
-            // 展开：0.55 → 1.10（ease-out）
-            float e = 1f - (1f - p) * (1f - p);
-            float expand = 0.55f + 0.55f * e;
-            scale.set(rx * expand / TEX_RING_RADIUS, ry * expand / TEX_RING_RADIUS);
-            angle = baseRot + spinDeg * life;
-            x = cx - origin.x;
-            y = cy - origin.y;
+            // 椭圆轴倾角 φ 与月牙在椭圆上的位置角 t
+            float phi = baseTilt + tiltSpeed * life;
+            float t = t0 + orbitSpeed * life;
+            float cphi = (float) Math.cos(phi), sphi = (float) Math.sin(phi);
+            // 局部椭圆坐标（未旋转）
+            float lx = (float) Math.cos(t) * rx;
+            float ly = (float) Math.sin(t) * ry;
+            // 旋转 φ 后的世界位置
+            float px = cx + lx * cphi - ly * sphi;
+            float py = cy + lx * sphi + ly * cphi;
+            x = px - origin.x;
+            y = py - origin.y;
+            // 局部椭圆外法线方向 = (cos t / rx, sin t / ry)；旋转 φ 到世界坐标
+            float nx = (float) Math.cos(t) / rx;
+            float ny = (float) Math.sin(t) / ry;
+            float wnx = nx * cphi - ny * sphi;
+            float wny = nx * sphi + ny * cphi;
+            // 纹理凸面朝上 (0,-1)：顺时针旋转 90° + 方向角 → 凸面指向椭圆外侧（月牙围绕椭圆排列）
+            angle = 90f + (float) Math.toDegrees(Math.atan2(wny, wnx));
+            // 缩放：0.28 → 0.42（前 0.13s 长出）
+            float grow = Math.min(1f, life / 0.13f);
+            scale.set(ARC_SCALE0 + (ARC_SCALE1 - ARC_SCALE0) * grow);
+            // 淡入 / 淡出
             float a;
             if (life < 0.07f) {
-                a = life / 0.07f;                 // 淡入
+                a = life / 0.07f;
             } else if (p <= 0.60f) {
                 a = 1f;
             } else {
-                a = Math.max(0f, 1f - (p - 0.60f) / 0.40f);   // 最后 40% 淡出
+                a = Math.max(0f, 1f - (p - 0.60f) / 0.40f);
             }
             alpha(a);
         }
