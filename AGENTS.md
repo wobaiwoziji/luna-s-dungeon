@@ -39,9 +39,11 @@
   75% + 额外 75%（两次独立伤害）。
   点击蓝球还有额外世界特效 `effects.SignalCrackFx.show()`：自机周围地面裂痕（`signal_crack.png` 加在
   `shadowLayer`）+ 白色粒子（`weaponLayer`），约 1 秒后消失（散球/二连/三连都触发，与 SignalBoost 独立）。
-  点击黄球有额外世界特效 `effects.SignalSlashFx.show()`：自机周围白色剑气（`signal_slash_ring.png` 扩散环、
-  `signal_slash_wave.png` 月牙斩、`signal_slash_star.png` 前方白色星爆、`signal_slash_streak.png` 残留细弧、
-  纯白色/冰白火花（特效只用白色，不要用黄色）；全部在 `weaponLayer`，约 1.1 秒后消失；素材脚本 `make_yellow_slash_fx.py`）。
+  点击黄球有额外世界特效 `effects.SignalSlashFx.show()`（用户 2026-12-28 重做：**像旋转的椭圆鸟巢一样的白色刀光**；
+  旧版扩散环/多道月牙/星爆/细弧/26 火花太乱已全部删除）：约 10 片白色月牙 `signal_slash_wave.png` 沿椭圆轨道
+  （主圈 `RX=26`/`RY=12.5`×8 片 + 内圈 0.78 倍×2 片）排列，凸面交替朝外/朝内交叠成鸟巢，整体以 `ANGULAR_SPEED=300°/s`
+  绕自机旋转，0.12s 内放大到 0.50 倍，`DURATION=0.85s` 末尾 35% 淡出；全部在 `weaponLayer`，只用白色/冰白；
+  预览 `D:\temp\luna-art\yellow_orb_nest_preview.gif`（脚本 `make_yellow_nest_preview.py`）。
   点击黄球还会调用 `effects.YellowOrbDash.use(consumed)`：向前突击穿过沿途敌人到目标身后（身后是墙/不可站立
   则与敌人交换位置），自机滑动 + 挥剑动画（`hero.sprite.attack(cell, callback)`）；滑到位/交换完成后对沿途
   所有可见 ENEMY 敌人各造成一次 **83.33%/166.67%/250%** 伤害（按消耗数 1/2/3；原 250/500/750 的三分之一：

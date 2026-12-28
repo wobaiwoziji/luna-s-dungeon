@@ -189,21 +189,19 @@
   - 与 `SignalBoost` 独立：点蓝球即触发，不要求强化状态；散球/成组点击都触发一次。
   - 改法：时长改 `SignalCrackFx.DURATION`；贴图改 `make_signal_crack.py`；粒子看 `spawnSpark` 与 `0.05f`；
     图层改 `show()` 里的 shadowLayer/weaponLayer。
-- **黄球额外世界特效**（`effects/SignalSlashFx.java`，参考录屏 屏幕录制 2026-12-27 114121.mp4 的白色剑气）：
+- **黄球额外世界特效**（`effects/SignalSlashFx.java`，用户 2026-12-28 重做：**像旋转的椭圆鸟巢一样的白色刀光**；旧版扩散环/多道月牙/星爆/细弧/26 火花太乱已整体删除）：
   点击黄球（散球/二连组/三连组都会）时 `SignalOrbBar.onClick` 调用 `SignalSlashFx.show()`，全部加在
   `GameScene.weaponLayer`（世界坐标，角色/墙之上）：
-  - 扩散白环 `signal_slash_ring.png`（96×96）：0.55s 内 0.25→1.25 倍，后段淡出；
-  - 月牙剑气 `signal_slash_wave.png`（96×40）：主月牙 0.42s 0.55→1.55 倍向自机面向方向扫出（vx=±10），
-    反向第二道延迟 0.10s（旋转 180°），第三道斜月牙延迟 0.18s（±28°）；
-  - 黄白星爆 `signal_slash_star.png`（32×32）：延迟 0.20s 出现在自机前方（facing 方向 22px），
-    0.50s 0.45→1.55 倍，旋转 -40°/s；
-  - 残留细弧剑光 `signal_slash_streak.png`（64×10）：4 条角度 -32/8/52/128°、延迟 0.10~0.34s、
-    0.85s 内放大淡出并沿角度方向外移；
-  - 火花：26 颗 `spark_white.png` 染色（白 55% / 暖黄 0xFFE9A0 30% / 橙红 0xFF8A40 15%），
-    0~0.45s 随机延迟，从中心向外喷（vx 偏向 facing 方向 10px/s）。
-  - 素材脚本 `make_yellow_slash_fx.py`（生成 4 张 png，预览 `prev_signal_slash_*.png`）；
-    改法：时长/大小改 `TimedFx` 构造参数（delay/dur/s0/s1/rotDeg/fadeStart）与 `SignalSlashFx.DURATION`；
-    粒子数量/颜色看 show() 末尾循环。
+  - 约 **10 片白色月牙刀光**（`signal_slash_wave.png` 96×40，纯白/冰白）沿**椭圆形轨道**排列：
+    主圈 `RX=26px`、`RY=12.5px`（横宽竖窄的椭圆，8 片）+ 内圈 0.78 倍（2 片）叠出鸟巢层次；
+    每片月牙凸面交替朝外 / 朝内（`outward = i%2==0`），彼此交叠像鸟巢枝条；
+  - **整体绕自机旋转**：每片以 `ANGULAR_SPEED=300°/s`（±14°/s 微差）沿椭圆公转，径向朝向随轨道角同步旋转；
+  - 节奏：`delay=0.012*(i%4)` 错峰出现，0.12s 内 scale 0.22→0.50，开头 0.06s 淡入；
+    总时长 `DURATION=0.85s`，最后 35% 淡出后自动销毁；只有白色/冰白，不加黄色或其它杂物。
+  - 预览：`D:\temp\luna-art\yellow_orb_nest_preview.gif` / `yellow_orb_nest_frames.png`（模拟脚本 `make_yellow_nest_preview.py`）；
+    素材脚本 `D:\temp\luna-art\make_yellow_slash_fx.py` 的 `signal_slash_wave.png`；
+    改法：椭圆/转速/弧片数/时长改 `SignalSlashFx.RX/RY/ANGULAR_SPEED/ARC_COUNT/DURATION`。
+
 - **黄球位移“瞬身斩”**（`effects/YellowOrbDash.java`，用户需求：用黄球移动到敌人身后；身后是墙则与敌人
   交换位置；过程要有移动动画 + 挥剑动画）。`SignalOrbBar.onClick` 点到黄球时在 `SignalSlashFx.show()` 后调用
   `YellowOrbDash.use()`：
