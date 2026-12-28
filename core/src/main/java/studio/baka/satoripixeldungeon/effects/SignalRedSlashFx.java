@@ -153,11 +153,12 @@ public class SignalRedSlashFx {
         }
         // 中间三笔交叉白色斩线（参考图：\ 长斜线、/ 长斜线、— 短横线，在中心交叉；左端粗亮→右端细淡）
         // 位置相对目标中心 (tx,ty)
+        // 用户 2026-12-28 反馈：后面的刀光“小一点、再小一点、细一些”——整体缩到约 55%，笔触更细
         float[][] lines = {
                 // x1, y1, x2, y2 (相对 tx,ty)                    角度约 -54°（左上→右下）
-                {-16f, -22f, 18f, 25f},
-                {15f, -22f, -18f, 25f},      // 右上→左下（/）
-                {-20f, 1f, 18f, -6f},        // 左→右微上斜短横线（—）
+                {-9f, -12f, 10f, 14f},
+                {8f, -12f, -10f, 14f},       // 右上→左下（/）
+                {-11f, 0.5f, 10f, -3.5f},    // 左→右微上斜短横线（—）
         };
         for (int i = 0; i < lines.length; i++) {
             float[] l = lines[i];
@@ -250,7 +251,7 @@ public class SignalRedSlashFx {
             float len = (float) Math.hypot(dx, dy);
             origin.set(0f, texH / 2f);
             angle = (float) Math.toDegrees(Math.atan2(dy, dx));
-            scale.set(len / texW, 1.05f);
+            scale.set(len / texW, 0.60f);
             x = x1;
             y = y1 - origin.y;
             alpha(0.8f);
@@ -413,7 +414,7 @@ public class SignalRedSlashFx {
             this.x = x - origin.x;
             this.y = y - origin.y;
             angle = rotDeg;
-            scale.set(1.1f);
+            scale.set(0.65f);
             this.vx = vx;
             this.vy = vy;
             this.spin = spin;
@@ -441,7 +442,7 @@ public class SignalRedSlashFx {
             y += vy * Game.elapsed;
             angle += spin * Game.elapsed;
             alpha(1f - p * p);
-            float s = 1.1f * (1f - 0.4f * p);
+            float s = 0.65f * (1f - 0.4f * p);
             scale.set(s);
         }
     }

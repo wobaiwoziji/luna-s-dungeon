@@ -170,8 +170,10 @@
     呈“画一笔就消失”的趋势；同时弹出 7 枚白色三角碎片 `signal_red_tri_shard.png` 向外飞散。
     三笔画完（`TRI_TOTAL=0.28s`）后进入中间交叉斩线；素材脚本 `D:\temp\luna-art\make_red_triangle_fx.py`。
   - **中间三笔交叉白色刀光（像刀光插在敌人身上：参考图 9668da59…png + 视频帧 m_2.5.png；旧的 beams/burst/arc 多光束爆发已删除）**：
-    在目标（敌人）身上依次插出两长一短三笔白色刀光——`\`（左上→右下穿过敌人，约 58px）、`/`（右上→左下穿过敌人，约 58px）、
-    `—`（左→右微上斜短横线，约 38px），三笔在敌人处交叉；每笔起点粗亮、向敌人方向渐细，读作“刀光插到敌人身上”。`SlashLine` 用 `signal_red_slash_line.png` 64×12（左端粗亮、向右渐细渐淡的白色笔触，脚本
+    在目标（敌人）身上依次插出两长一短三笔白色刀光——`\`（左上→右下穿过敌人，约 34px）、`/`（右上→左下穿过敌人，约 34px）、
+    `—`（左→右微上斜短横线，约 23px），三笔在敌人处交叉；每笔起点粗亮、向敌人方向渐细，读作“刀光插到敌人身上”。
+    **用户 2026-12-28 要求后面的刀光“小一点、再小一点、细一些”**：长度缩到约 55%、`SlashLine` 纵向缩放 0.60、
+    `signal_red_slash_line.png` 笔触最大半宽 1.5px（更细）、三角碎片 scale 0.65。`SlashLine` 用 `signal_red_slash_line.png` 64×12（左端粗亮、向右渐细渐淡的白色笔触，脚本
     `D:\temp\luna-art\make_red_slash_line.py`）通过 `frame(RectF)` 从左到右裁剪画出：每笔 `SLASH_LINE_TIME=0.07s`，
     延迟 `TRI_TOTAL + 0/0.05/0.10s`，保持 `SLASH_LINE_HOLD=0.10s` 后 `SLASH_LINE_FADE=0.22s` 淡出。
     同时弹出 7 枚白色三角碎片（`signal_red_tri_shard.png`）+ 14 颗火花（白 50% / 冰白 0xE6EEFF 30% /
