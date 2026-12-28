@@ -18,10 +18,10 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  * <p>入口：装有「意识卡槽」（{@code BrokenSeal}）的防具（Armor）界面的新增按钮「搭配意识」
  * （Armor.actions 的 AC_MEMORY）→ {@code WndMemorySlots(armor)}。
  *
- * <p>6 个格子的号位（用户明确：从左往右每列上下分别是 3/6、2/5、1/4）：
+ * <p>6 个格子的号位（用户 2026-12-28 更正：顺序为 1 2 3 / 4 5 6）：
  * <pre>
- *   3号位  2号位  1号位
- *   6号位  5号位  4号位
+ *   1号位  2号位  3号位
+ *   4号位  5号位  6号位
  * </pre>
  * {@link #slotForGrid(int)} 把格子索引换算成号位；意识的 {@code slot} 必须与格子号位一致。
  *
@@ -29,8 +29,8 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  * <ul>
  *   <li>空位显示「X号位」，点击打开背包选择（WndBag.Mode.ALL），只能选号位一致的 {@link Memory}；
  *       放入 {@code BrokenSeal.memories[slot-1]}；</li>
- *   <li>已搭配显示「巴顿X」，点击把该意识卸下放回背包（背包满则掉在脚下）；</li>
- *   <li>每颗已搭配意识使防御 +1（Hero.drRoll 读取 memoryCount()）；顶部显示已搭配 x/6 与巴顿套装件数。</li>
+ *   <li>已搭配显示套装短名 + 号位（如「巴顿1」「达尔文2」），点击把该意识卸下放回背包（背包满则掉在脚下）；</li>
+ *   <li>每颗已搭配意识使防御 +1（Hero.drRoll 读取 memoryCount()）；顶部显示已搭配 x/6 与巴顿/达尔文套装件数。</li>
  * </ul>
  */
 public class WndMemorySlots extends Window {
@@ -48,7 +48,7 @@ public class WndMemorySlots extends Window {
     public static int slotForGrid(int i) {
         int col = i % 3;
         int row = i / 3;
-        return (3 - col) + row * 3;
+        return row * 3 + col + 1;
     }
 
     public WndMemorySlots(Armor armor) {
@@ -65,7 +65,7 @@ public class WndMemorySlots extends Window {
         add(title);
 
         RenderedTextBlock tip = PixelScene.renderTextBlock(
-                "号位：上排 3 2 1，下排 6 5 4（左→右每列 3/6、2/5、1/4）。点空位镶嵌对应号位意识，点已搭配可卸下。", 5);
+                "号位：上排 1 2 3，下排 4 5 6。点空位镶嵌对应号位意识，点已搭配可卸下。", 6);
         tip.maxWidth(WIDTH - 4);
         tip.setPos(2f, title.bottom() + 2f);
         add(tip);
@@ -163,9 +163,12 @@ public class WndMemorySlots extends Window {
         BrokenSeal seal = armor.checkSeal();
         int count = seal.memoryCount();
         int patton = seal.countSet(Memory.SET_PATTON);
+        int darwin = seal.countSet(Memory.SET_DARWIN);
         if (countLabel != null) {
             countLabel.text("已搭配 " + count + "/6（防御 +" + count + "）｜巴顿 " + patton + " 件"
-                    + (patton >= 4 ? "（4件套生效）" : patton >= 2 ? "（2件套生效）" : ""));
+                    + (patton >= 4 ? "（4件套生效）" : patton >= 2 ? "（2件套生效）" : "")
+                    + "｜达尔文 " + darwin + " 件"
+                    + (darwin >= 4 ? "（4件套生效）" : darwin >= 2 ? "（2件套生效）" : ""));
         }
         for (int i = 0; i < 6; i++) {
             if (slotButtons[i] == null) continue;
@@ -174,7 +177,7 @@ public class WndMemorySlots extends Window {
             if (m == null) {
                 slotButtons[i].text(slot + "号位");
             } else {
-                slotButtons[i].text("巴顿" + slot);
+                slotButtons[i].text((m.isSet(Memory.SET_DARWIN) ? "达尔文" : "巴顿") + slot);
             }
         }
     }

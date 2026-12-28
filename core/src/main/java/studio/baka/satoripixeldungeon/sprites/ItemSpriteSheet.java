@@ -177,7 +177,21 @@ public class ItemSpriteSheet {
 		}
 	}
 
-	                                                                                    //10 free slots
+	// 用户 2026-12-28：达尔文「意识」卡片像素画（6 张，1..6 号位），占用 row 32 紧接巴顿的 6 个空位
+	private static final int DARWIN_MEMORY  =                                       xy(7, 32);  //6 slots
+	public static final int DARWIN_MEMORY_1 = DARWIN_MEMORY;
+	public static final int DARWIN_MEMORY_2 = DARWIN_MEMORY+1;
+	public static final int DARWIN_MEMORY_3 = DARWIN_MEMORY+2;
+	public static final int DARWIN_MEMORY_4 = DARWIN_MEMORY+3;
+	public static final int DARWIN_MEMORY_5 = DARWIN_MEMORY+4;
+	public static final int DARWIN_MEMORY_6 = DARWIN_MEMORY+5;
+	static{
+		for (int i = 0; i < 6; i++){
+			assignItemRect(DARWIN_MEMORY + i, 16, 16);
+		}
+	}
+
+	                                                                                    //4 free slots
 
 	private static final int WEP_TIER1      =                               xy(1, 7);   //8 slots
 	public static final int WORN_SHORTSWORD = WEP_TIER1;

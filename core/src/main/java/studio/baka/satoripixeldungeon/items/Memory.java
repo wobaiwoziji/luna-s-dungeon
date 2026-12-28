@@ -9,30 +9,36 @@ import studio.baka.satoripixeldungeon.sprites.ItemSpriteSheet;
 /**
  * 「意识」卡片（用户 2026-12-28 参考图与设定）：战双帕弥什的意识套装卡。
  *
- * <p>第一套意识「巴顿」（{@link #SET_PATTON}）：共 6 张，号位 1..6，固定对应意识卡槽
- * （2 排 × 3 列）中的 6 个格子；从左往右每列上下号位为 3/6、2/5、1/4，即
- * 上排 3 2 1、下排 6 5 4（见 {@code WndMemorySlots.slotForGrid}）。
+ * <p>每套意识共 6 张，号位 1..6，固定对应意识卡槽（2 排 × 3 列）中的 6 个格子；
+ * 用户 2026-12-28 确认卡槽顺序为上排 1 2 3、下排 4 5 6（见 {@code WndMemorySlots.slotForGrid}）。
+ *
+ * <p>已有的套装（{@link #set} 字段；新套装在 {@link #randomCard()} / {@link #artAsset()} /
+ * {@link #updateImage()} 与属性文件里扩展）：
+ * <ul>
+ *   <li><b>巴顿</b>（{@link #SET_PATTON}）：2 件套攻击 +3%、伤害 +7%；4 件套额外伤害 +10%、
+ *       攻击施加刺伤 8 回合（抗性 -7%，同目标 10 回合冷却）、攻击刺伤目标爆炸 200%
+ *       （同目标 6 回合冷却）。</li>
+ *   <li><b>达尔文</b>（{@link #SET_DARWIN}）：2 件套每消除 1 个球额外伤害加成 +3%，持续 4 回合，
+ *       最多 5 层，重复触发刷新（见 {@code DarwinBoost}）；4 件套消除红/蓝/黄信号球记录对应标记，
+ *       三色集齐后以角色为中心释放直径 10 格冲击波，造成 200% 伤害并清空记录标记
+ *       （见 {@code DarwinSet} / {@code DarwinMarks} / {@code DarwinShockwaveFx}）。</li>
+ * </ul>
  *
  * <p>获取途径：
  * <ul>
  *   <li>每两层（偶数层，非 Boss 层）全图随机掉落 1 张（Level.create → itemsToSpawn）；</li>
  *   <li>开宝箱 20% 概率与其他物品同时掉落（Heap.open）；</li>
  *   <li>打怪 8% 小概率掉落、Boss 必定掉落 1 张（Mob.rollToDropLoot）；</li>
- *   <li>商店 NPC 对话选择「购买意识」，六张不同号位各 110 金币（WndBuyMemories）。</li>
+ *   <li>商店 NPC 对话选择「购买意识」，两套各六张不同号位，每张 110 金币（WndBuyMemories）。</li>
  * </ul>
  *
- * <p>镶嵌在防具的「意识卡槽」（{@code BrokenSeal.memories[slot-1]}）中：
- * <ul>
- *   <li>每颗意识使英雄防御 +1（Hero.drRoll 读取 {@code memoryCount()}）；</li>
- *   <li>2 件套「巴顿」：攻击 +3%（Hero.damageRoll）、伤害 +7%（Hero.attackProc）；</li>
- *   <li>4 件套「巴顿」：额外伤害加成 +10%（合计伤害 +17%）；攻击使目标刺伤 8 回合
- *       （伤害抗性 -7%，对同一目标 10 回合冷却）；攻击已刺伤目标触发爆炸 200% 伤害
- *       （对同一目标 6 回合冷却）。见 {@code Puncture} / {@code Hero.attackProc} / {@code Char.damage}。</li>
- * </ul>
+ * <p>镶嵌在防具的「意识卡槽」（{@code BrokenSeal.memories[slot-1]}）中：每颗意识使英雄防御 +1
+ * （Hero.drRoll 读取 {@code memoryCount()}）。
  */
 public class Memory extends Item {
 
     public static final String SET_PATTON = "patton";
+    public static final String SET_DARWIN = "darwin";
     public static final int SLOTS = 6;
     public static final int PRICE = 110;
 
@@ -63,14 +69,31 @@ public class Memory extends Item {
         updateImage();
     }
 
-    /** 用户 2026-12-28：按号位换用对应的卡片像素画（items.png 最后一行 PATTON_MEMORY_1..6）。 */
+    /** 用户 2026-12-28：按套装 + 号位换用对应的卡片像素画（items.png 最后一行：巴顿 496..501，达尔文 502..507）。 */
     private void updateImage() {
-        image = ItemSpriteSheet.PATTON_MEMORY_1 + (Math.max(1, Math.min(SLOTS, slot)) - 1);
+        int idx = Math.max(1, Math.min(SLOTS, slot)) - 1;
+        if (isSet(SET_DARWIN)) {
+            image = ItemSpriteSheet.DARWIN_MEMORY_1 + idx;
+        } else {
+            image = ItemSpriteSheet.PATTON_MEMORY_1 + idx;
+        }
     }
 
-    /** 随机一张「巴顿」意识（号位随机 1..6）。 */
+    /**
+     * 详情窗「看高清大图」用的 asset 路径（用户 2026-12-28）。号位分组沿用参考图：
+     * 1/4 -> art_1，2/5 -> art_2，3/6 -> art_3；巴顿 / 达尔文各有 patton_art_* / darwin_art_* 三张。
+     */
+    public String artAsset() {
+        int group = ((Math.max(1, Math.min(SLOTS, slot)) - 1) % 3) + 1;
+        if (isSet(SET_PATTON)) return "patton_art_" + group + ".png";
+        if (isSet(SET_DARWIN)) return "darwin_art_" + group + ".png";
+        return null;
+    }
+
+    /** 随机一张意识（套装巴顿/达尔文各 50%，号位随机 1..6）。 */
     public static Memory randomCard() {
-        return new Memory(SET_PATTON, Random.Int(1, SLOTS + 1));
+        String set = Random.Int(2) == 0 ? SET_PATTON : SET_DARWIN;
+        return new Memory(set, Random.Int(1, SLOTS + 1));
     }
 
     /** 指定号位的「巴顿」意识。 */
@@ -78,20 +101,35 @@ public class Memory extends Item {
         return new Memory(SET_PATTON, slot);
     }
 
+    /** 指定号位的「达尔文」意识。 */
+    public static Memory darwin(int slot) {
+        return new Memory(SET_DARWIN, slot);
+    }
+
     public boolean isSet(String setKey) {
         return set != null && set.equals(setKey);
     }
 
-    /** 英雄防具的意识卡槽里已镶嵌的「巴顿」件数（0..6）。 */
-    public static int pattonCount(Hero hero) {
+    /** 英雄防具的意识卡槽里已镶嵌的指定套装件数（0..6）。 */
+    public static int count(Hero hero, String setKey) {
         if (hero == null || hero.belongings == null || hero.belongings.armor == null) return 0;
         BrokenSeal seal = hero.belongings.armor.checkSeal();
-        return seal == null ? 0 : seal.countSet(SET_PATTON);
+        return seal == null ? 0 : seal.countSet(setKey);
+    }
+
+    /** 英雄防具的意识卡槽里已镶嵌的「巴顿」件数（0..6）。 */
+    public static int pattonCount(Hero hero) {
+        return count(hero, SET_PATTON);
+    }
+
+    /** 英雄防具的意识卡槽里已镶嵌的「达尔文」件数（0..6）。 */
+    public static int darwinCount(Hero hero) {
+        return count(hero, SET_DARWIN);
     }
 
     @Override
     public String name() {
-        return Messages.get(this, "name", slot);
+        return Messages.get(this, isSet(SET_DARWIN) ? "name_darwin" : "name", slot);
     }
 
     @Override
@@ -111,7 +149,7 @@ public class Memory extends Item {
 
     @Override
     public String desc() {
-        return Messages.get(this, "desc");
+        return Messages.get(this, isSet(SET_DARWIN) ? "desc_darwin" : "desc");
     }
 
     @Override

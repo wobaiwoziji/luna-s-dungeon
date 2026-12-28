@@ -461,7 +461,7 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
   `seal_attached`、选人界面 `warrior_desc_misc`）；原机制保留（安装到护甲 / 随护甲转移 / 携带一次升级 /
   逆元护盾上限护甲等级+阶数+1）；**随机移动（传送）效果已删除**（`AC_TP`、`manaRequire`、`ScrollOfTeleportation` 相关代码已移除）。
 - **护甲新增按钮「搭配意识」**（`Armor.AC_MEMORY`，仅 `seal != null` 时在 `Armor.actions` 出现）→ `windows/WndMemorySlots.java`：
-  **2 排 × 3 列（3 列 2 行）共 6 格**；号位**从左往右每列上下为 3/6、2/5、1/4**（上排 3 2 1，下排 6 5 4），
+  **2 排 × 3 列（3 列 2 行）共 6 格**；号位**上排 1 2 3，下排 4 5 6**，
   `WndMemorySlots.slotForGrid(i)` 换算；空位点击弹出背包选号位一致的 `items/Memory`「意识」放入 `BrokenSeal.memories[slot-1]`，
   已搭配点击卸下回背包（满则掉脚下）；每颗意识使 `Hero.drRoll` **防御 +1**。
 - **意识套装「巴顿」**（`items/Memory.java`，`SET_PATTON`）：6 张卡（1..6 号位，`Memory.patton(slot)` / `Memory.randomCard()`），售价 110；
@@ -471,8 +471,24 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
     攻击已刺伤目标触发爆炸 200% 伤害（`PunctureBoomCooldown` 6 回合冷却）。
 - **获取途径**：每两层（偶数层非 Boss 层）全图随机掉落 1 张（`Level.create` → `itemsToSpawn`）；开宝箱 20% 概率与其他物品同时掉落
   （`Heap.open`）；打怪 8% 小概率掉落、Boss 必掉 1 张（`Mob.rollToDropLoot`，Yog 四拳头不单独掉落）；
-  商店 NPC 对话菜单（`Shopkeeper.menu`）新增「购买意识」→ `windows/WndBuyMemories.java`（六张不同号位，每张 110 金币，直接扣 `Dungeon.gold`）。
-- 调试修改器「获得意识」给随机号位巴顿意识；「获得意识卡槽」给卡槽。
+  商店 NPC 对话菜单（`Shopkeeper.menu`）新增「购买意识」→ `windows/WndBuyMemories.java`（巴顿/达尔文两套各六张不同号位，每张 110 金币，
+  直接扣 `Dungeon.gold`；每套 3 行×2 列紧凑按钮布局）。
+- 调试修改器「获得意识」给随机号位巴顿/达尔文意识；「获得巴顿全套」「获得达尔文全套」给 1..6 号位各一张；「获得意识卡槽」给卡槽。
+- **意识套装「达尔文」**（`items/Memory.java`，`SET_DARWIN`）：6 张卡（1..6 号位，`Memory.darwin(slot)` / `Memory.randomCard()` 两套 50/50 随机），售价 110；
+  - 2 件套：每消除 1 个信号球，额外伤害加成 +3%，持续 4 回合，最多叠加 5 层（+15%），重复触发刷新持续时间。
+    实现：`actors/buffs/DarwinBoost.java`（FlavourBuff，`DURATION=4f`、`BONUS_PER_STACK=0.03f`、`MAX_STACKS=5`，`storeInBundle/restoreFromBundle` 保存层数）；
+    入口 `SignalOrbBar.onClick` 消球后 `DarwinSet.onOrbConsumed(hero, consumed, color)` → `DarwinBoost.onOrbsConsumed`（一次消 N 球叠 N 层，`Buff.prolong` 刷新 4 回合）；
+    伤害结算 `Hero.damageRoll()` 中按 `1 + 0.03 * stacks` 乘算（与巴顿 2 件套乘算叠加）。
+  - 4 件套：消除红/蓝/黄信号球时记录该颜色标记（`actors/buffs/DarwinMarks.java`，无到期 Buff 随英雄存档，3 位掩码 RED=1/BLUE=2/YELLOW=4，剑意球不计，有标记时显示金色 MARK 图标）；
+    三色集齐（7）后以角色为中心释放直径 10 格（半径 5 格，切比雪夫距离）冲击波，对范围内 `heroFOV` 可见存活敌人造成 200% `hero.damageRoll()` 伤害并清空标记，
+    视觉 `effects/DarwinShockwaveFx.java`（双圈金白 `signal_slash_ring.png` 扩散至约 10 格直径 + 18 颗金白火花，`weaponLayer`）；逻辑 `actors/hero/DarwinSet.java`（`SHOCKWAVE_PCT=2.0f`）。
 - **卡片像素画**：16×16，来自用户给的 3 张巴顿立绘按号位裁切缩放（1/4 号位=举刀前倾图，2/5 号位=粉外套站姿图，3/6 号位=红雷动态图），
-  左上角金色号位数字 + 1px 深色描边；写入 `android/src/main/assets/items.png` 最后一行 496..501 号格
-  （`ItemSpriteSheet.PATTON_MEMORY_1..6 = xy(1,32)`，rect 16×16），`Memory.updateImage()` 按号位切换；脚本 `D:\temp\luna-art\gen_patton_cards_from_refs.py`（从 `items_before_patton.png` 重建）。
+  左上角金色号位数字 + 1px 深色描边；写入 `android/src/main/assets/items.png` 496..501 号格
+  （`ItemSpriteSheet.PATTON_MEMORY_1..6 = xy(1,32)`，rect 16×16），`Memory.updateImage()` 按套装+号位切换；脚本 `D:\temp\luna-art\gen_patton_cards_from_refs.py`（从 `items_before_patton.png` 重建）。
+  达尔文卡片同样 16×16（3 张立绘按 1/4、2/5、3/6 裁切缩放），写入 `items.png` 502..507（`DARWIN_MEMORY_1..6 = xy(7,32)`）；
+  脚本 `D:\temp\luna-art\gen_darwin_cards_from_refs.py`（从 `items_before_darwin.png` 重建）。两套脚本各自会覆盖 items.png，先跑巴顿再跑达尔文。
+- **高清大图**：用户 2026-12-28 要求单击可看高清大图。`Memory.artAsset()` 按套装+号位分组返回 `patton_art_1..3.png` / `darwin_art_1..3.png`
+  （1/4→1、2/5→2、3/6→3；原始分辨率立绘裁掉透明边后放 `android/src/main/assets/`）；
+  `WndItem` / `WndInfoItem` 在卡片图标 + 标题 + 说明区域覆盖透明 `Button`，单击该区域打开 `WndMemoryArt`
+  （线性过滤，按最大 144×104 等比缩放，单击任意处/返回关闭）；底部「放下/扔出」按钮优先级更高不受影响。
+- **文案**：`items_zh.properties` / `items.properties` 新增 `items.memory.name_darwin`、`items.memory.desc_darwin`（`Memory.name()/desc()` 按套装取 key）。

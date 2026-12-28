@@ -1,8 +1,11 @@
 package studio.baka.satoripixeldungeon.windows;
 
+import com.watabou.noosa.Game;
+import com.watabou.noosa.ui.Button;
 import studio.baka.satoripixeldungeon.SPDSettings;
 import studio.baka.satoripixeldungeon.items.Heap;
 import studio.baka.satoripixeldungeon.items.Item;
+import studio.baka.satoripixeldungeon.items.Memory;
 import studio.baka.satoripixeldungeon.scenes.PixelScene;
 import studio.baka.satoripixeldungeon.ui.ItemSlot;
 import studio.baka.satoripixeldungeon.ui.RenderedTextBlock;
@@ -71,6 +74,19 @@ public class WndInfoItem extends Window {
 		txtInfo.maxWidth(width);
 		txtInfo.setPos(titlebar.left(), titlebar.bottom() + GAP);
 		add( txtInfo );
+
+		// 用户 2026-12-28：意识卡片单击上方信息区打开高清大图（与 WndItem 一致）
+		if (item instanceof Memory && ((Memory) item).artAsset() != null) {
+			final Memory memory = (Memory) item;
+			Button artHot = new Button() {
+				@Override
+				protected void onClick() {
+					Game.scene().addToFront(new WndMemoryArt(memory));
+				}
+			};
+			artHot.setRect(0, 0, width, txtInfo.bottom());
+			add(artHot);
+		}
 		
 		resize( width, (int)(txtInfo.top() + txtInfo.height()) );
 	}

@@ -422,6 +422,11 @@ public class Hero extends Char {
         if (dmg > 0 && Memory.pattonCount(this) >= 2) {
             dmg = Math.max(1, Math.round(dmg * 1.03f));
         }
+        // 用户 2026-12-28：「达尔文」2 件套：消球叠层，每层额外伤害加成 +3%（最多 5 层，4 回合，见 DarwinBoost）
+        DarwinBoost darwinBoost = buff(DarwinBoost.class);
+        if (dmg > 0 && darwinBoost != null && darwinBoost.stacks() > 0) {
+            dmg = Math.max(1, Math.round(dmg * (1f + DarwinBoost.BONUS_PER_STACK * darwinBoost.stacks())));
+        }
         if (dmg < 0) dmg = 0;
 
         Berserk berserk = buff(Berserk.class);

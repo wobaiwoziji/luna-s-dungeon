@@ -28,6 +28,7 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  *   <li>金币：+100 / +1000 / 设为 99999 / 清空；</li>
  *   <li>锁血挂（{@link DebugCheats#godMode}）开关、一击必杀（{@link DebugCheats#oneHitKill}）开关；</li>
  *   <li>回满血；等级 +1、力量 +1（用户新增）；获得红樱（测试喂养/升阶）；获得近战武器（测试强化喂食）；</li>
+ *   <li>意识：获得随机意识、获得「巴顿」全套（1..6 号位）、获得「达尔文」全套（1..6 号位）、获得意识卡槽；</li>
  *   <li>信号球调试：四色球各 +1（红/蓝/黄/剑意）、随机 +10 颗、清空信号球。</li>
  * </ul>
  */
@@ -73,6 +74,7 @@ public class WndDebugCheats extends Window {
         row("回满血", this::healFull, "获得红樱", this::giveHongYing);
         row("等级 +1", this::levelUp, "力量 +1", this::addStr);
         row("获得意识", this::giveMemory, "获得近战武器", this::giveMelee);
+        row("获得巴顿全套", this::giveAllPatton, "获得达尔文全套", this::giveAllDarwin);
         row("四色球各 +1", this::addAllOrbs, "清空信号球", this::clearOrbs);
         row("随机 10 颗球", this::addRandomOrbs, "获得意识卡槽", this::giveSeal);
 
@@ -224,6 +226,24 @@ public class WndDebugCheats extends Window {
         Memory m = Memory.randomCard();
         m.collect();
         GLog.p("获得意识：" + m.name() + "（背包）");
+    }
+
+    private void giveAllPatton() {
+        giveSet(Memory.SET_PATTON, "巴顿");
+    }
+
+    private void giveAllDarwin() {
+        giveSet(Memory.SET_DARWIN, "达尔文");
+    }
+
+    /** 调试：给指定套装 1..6 号位各 1 张（背包满则掉在脚下）。 */
+    private void giveSet(String setKey, String label) {
+        if (Dungeon.hero == null) return;
+        for (int slot = 1; slot <= Memory.SLOTS; slot++) {
+            Memory m = new Memory(setKey, slot);
+            if (!m.collect()) Dungeon.level.drop(m, Dungeon.hero.pos);
+        }
+        GLog.p("获得「" + label + "」全套 6 张意识（1..6 号位）");
     }
 
     private void giveMelee() {
