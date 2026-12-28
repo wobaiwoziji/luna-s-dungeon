@@ -23,8 +23,13 @@
   每个目标各结算一份伤害，`SignalRedSlashFx.show()` 在每个目标处各播一份斩击特效（无目标则播自机前方）。
   **不要**允许打不可见敌人（伤害数字会显示在隐藏精灵上，玩家以为没伤害）；`levels/features/Door.enter` 已改为
   开门后总是 `Dungeon.observe()`，修复“英雄在门后、敌人开门后敌人不显示”。
-  特效：白色斩击光束 `signal_red_beam.png`（淡紫蓝辉光）+ 白/紫星爆 `signal_red_burst.png` + 猩红弧斩
-  `signal_red_arc.png` + 白/淡粉/猩红/暗红火花；`weaponLayer`，约 1 秒后消失；素材脚本 `make_red_slash_fx.py`。
+  特效（参考录屏 2026-12-28 125356.mp4 + 用户手绘图，**点击红球最主要的是画三角过程，整个特效白色、只伴一点点红色火花**）：
+  先 `spawnTriangleThenSlash` 围绕目标画三角形——三边按 0→1、1→2、2→0 顺序用 `TriEdge`（`signal_red_tri_edge.png`
+  64×14 白色渐尖笔画+末端箭头，frame 裁剪从起点画到终点，每笔 `TRI_EDGE_TIME=0.08s`，延迟 0/0.10/0.20s，头部白点
+  `EdgeHead`）；**每笔 `TRI_HOLD=0.05s` 后 `TRI_FADE=0.14s` 淡出（画一笔就消失，三角形不完整）**，弹出 7 枚白色
+  `signal_red_tri_shard.png` 碎片；三笔画完 `TRI_TOTAL=0.28s` 后（延迟 +TRI_TOTAL）才爆发白色斩击：白色光束
+  `signal_red_beam.png` + 白色星爆 `signal_red_burst.png` + 白色弧斩 `signal_red_arc.png`（贴图已改纯白）+ 火花
+  （白 60% / 冰白 30% / 红 10%）；`weaponLayer`；素材脚本 `make_red_triangle_fx.py`（三角）与 `make_red_slash_fx.py`（斩击）。
   伤害由 `actors/hero/RedOrbAttack.use(consumed)` 对每个目标结算：按消球数 25%/50%/75% 攻击伤害
   （= `hero.damageRoll()` 的 消耗数*25%；base>0 时最低 1 点，base==0 也调 damage(0) 显示“0”）；
   三消（**一次点击消耗 3 个同色红球**，点击三连组）对每个目标**先**沿自机→敌人方向击退 **1 格**

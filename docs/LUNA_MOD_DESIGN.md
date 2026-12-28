@@ -158,18 +158,24 @@
       （已加 SND_BLUE_ORB、SND_YELLOW_ORB、SND_RED_ORB）。
     - 这是新会话容易改错的地方：三种颜色都已在 `orbSfx` 映射；改某个颜色音效只改对应 mp3 和 Assets 常量。
   - 新资源 `orb_ring.png`（16×16 白环，脚本 `D:\temp\luna-art\make_orb_ring.py`）。
-- **红球额外世界特效**（`effects/SignalRedSlashFx.java`，参考录屏 屏幕录制 2026-12-27 114313.mp4 的多段拔刀斩）：
+- **红球额外世界特效**（`effects/SignalRedSlashFx.java`，参考录屏 屏幕录制 2026-12-28 125356.mp4；**点击红球最主要的是“画三角的过程”**）：
   点击红球（散球/二连组/三连组都会）时 `SignalOrbBar.onClick` 调用 `SignalRedSlashFx.show()`，全部加在
   `GameScene.weaponLayer`；中心 = 目标敌人格（优先 `QuickSlotButton.lastTarget`，否则视野内最近 ENEMY；
   没有可见敌人则自机面向方向前方 20px）。特效本身为纯视觉；伤害/击飞由 RedOrbAttack.use(consumed) 另行结算（见 1.2 红/黄球效果）：
-  - 多方向白色斩击光束 `signal_red_beam.png`（96×18，淡紫蓝辉光）：0°/90°/38°/-42° 四道（延迟 0~0.14s，
+  - **画三角（`spawnTriangleThenSlash`，用户 2026-12-28 强调；参考手绘图 1→2→3 三笔箭头形笔画）**：围绕每个目标画一个随机轻微旋转（±10°）、
+    纵向 ×0.8 压扁、外接半径 26px 的三角形；三条边按 0→1、1→2、2→0 依次用 `TriEdge`
+    （`signal_red_tri_edge.png` 64×14 **白色**渐尖笔画 + 末端箭头）通过 `frame(RectF)` 从起点到终点裁剪逐段画出
+    （每笔 `TRI_EDGE_TIME=0.08s`，延迟 0/`TRI_EDGE_DELAY=0.10`/0.20s），笔触头部有白色亮点 `EdgeHead`（`spark_white.png`）；
+    **每一笔画完只保持 `TRI_HOLD=0.05s` 就 `TRI_FADE=0.14s` 淡出**——第一笔在第二/三笔出现时已消失，三角形不完整、
+    呈“画一笔就消失”的趋势；同时弹出 7 枚白色三角碎片 `signal_red_tri_shard.png` 向外飞散。
+    三笔画完（`TRI_TOTAL=0.28s`）后以 `baseDelay=TRI_TOTAL` 爆发以下斩击特效；素材脚本 `D:\temp\luna-art\make_red_triangle_fx.py`。
+  - （三角画完后，以下延迟均 +TRI_TOTAL=0.28s）**整个特效白色为主、只伴少量红色火花**：多方向白色斩击光束 `signal_red_beam.png`（96×18，冰白辉光）：0°/90°/38°/-42° 四道（延迟 0~0.14s，
     0.28~0.30s，0.40→1.05~1.15 倍）+ 延迟 0.22s 大斜斩（38°，0.38s，0.55→1.45 倍）+ 0.34s 第二道横斩；
-  - 白/紫星爆 `signal_red_burst.png`（48×48 八芒星）：中心延迟 0.12s（0.34s，0.4→1.15 倍，旋转 +30°/s），
+  - 白色星爆 `signal_red_burst.png`（48×48 八芒星，冰白辉光）：中心延迟 0.12s（0.34s，0.4→1.15 倍，旋转 +30°/s），
     第二个延迟 0.32s 稍小并反向旋转；
-  - 猩红弧斩 `signal_red_arc.png`（64×24）：5 条角度 -50/20/70/130/200°，延迟 0.10~0.42s，0.45~0.60s 内
+  - 白色弧斩 `signal_red_arc.png`（64×24，已改为纯白）：5 条角度 -50/20/70/130/200°，延迟 0.10~0.42s，0.45~0.60s 内
     放大淡出并沿角度外移；
-  - 火花：30 颗 `spark_white.png` 染色（白 25% / 淡粉 0xFFD0D8 15% / 猩红 0xFF3B4E 35% /
-    暗红 0xD0142E 15% / 深红 0x8E0A18 10%），0~0.55s 延迟，从中心向外喷。
+  - 火花：30 颗 `spark_white.png` 染色（**白 60% / 冰白 0xE6EEFF 30% / 红 0xE63B4E 6% / 深红 0xC4141C 4%**，只伴一点点红火花），0~0.55s 延迟，从中心向外喷。
   - 素材脚本 `make_red_slash_fx.py`（3 张 png，预览 `prev_signal_red_*.png`）；改法同 SignalSlashFx。
 - **蓝球额外世界特效**（`effects/SignalCrackFx.java`，参考录屏 屏幕录制 2026-12-27 113856.mp4 的裂地效果）：
   点击蓝球（散球/二连组/三连组都会）时 `SignalOrbBar.onClick` 调用 `SignalCrackFx.show()`：
