@@ -168,15 +168,14 @@
     （每笔 `TRI_EDGE_TIME=0.08s`，延迟 0/`TRI_EDGE_DELAY=0.10`/0.20s），笔触头部有白色亮点 `EdgeHead`（`spark_white.png`）；
     **每一笔画完只保持 `TRI_HOLD=0.05s` 就 `TRI_FADE=0.14s` 淡出**——第一笔在第二/三笔出现时已消失，三角形不完整、
     呈“画一笔就消失”的趋势；同时弹出 7 枚白色三角碎片 `signal_red_tri_shard.png` 向外飞散。
-    三笔画完（`TRI_TOTAL=0.28s`）后以 `baseDelay=TRI_TOTAL` 爆发以下斩击特效；素材脚本 `D:\temp\luna-art\make_red_triangle_fx.py`。
-  - （三角画完后，以下延迟均 +TRI_TOTAL=0.28s）**整个特效白色为主、只伴少量红色火花**：多方向白色斩击光束 `signal_red_beam.png`（96×18，冰白辉光）：0°/90°/38°/-42° 四道（延迟 0~0.14s，
-    0.28~0.30s，0.40→1.05~1.15 倍）+ 延迟 0.22s 大斜斩（38°，0.38s，0.55→1.45 倍）+ 0.34s 第二道横斩；
-  - 白色星爆 `signal_red_burst.png`（48×48 八芒星，冰白辉光）：中心延迟 0.12s（0.34s，0.4→1.15 倍，旋转 +30°/s），
-    第二个延迟 0.32s 稍小并反向旋转；
-  - 白色弧斩 `signal_red_arc.png`（64×24，已改为纯白）：5 条角度 -50/20/70/130/200°，延迟 0.10~0.42s，0.45~0.60s 内
-    放大淡出并沿角度外移；
-  - 火花：30 颗 `spark_white.png` 染色（**白 60% / 冰白 0xE6EEFF 30% / 红 0xE63B4E 6% / 深红 0xC4141C 4%**，只伴一点点红火花），0~0.55s 延迟，从中心向外喷。
-  - 素材脚本 `make_red_slash_fx.py`（3 张 png，预览 `prev_signal_red_*.png`）；改法同 SignalSlashFx。
+    三笔画完（`TRI_TOTAL=0.28s`）后进入中间交叉斩线；素材脚本 `D:\temp\luna-art\make_red_triangle_fx.py`。
+  - **中间三笔交叉白色刀光（像刀光插在敌人身上：参考图 9668da59…png + 视频帧 m_2.5.png；旧的 beams/burst/arc 多光束爆发已删除）**：
+    在目标（敌人）身上依次插出两长一短三笔白色刀光——`\`（左上→右下穿过敌人，约 58px）、`/`（右上→左下穿过敌人，约 58px）、
+    `—`（左→右微上斜短横线，约 38px），三笔在敌人处交叉；每笔起点粗亮、向敌人方向渐细，读作“刀光插到敌人身上”。`SlashLine` 用 `signal_red_slash_line.png` 64×12（左端粗亮、向右渐细渐淡的白色笔触，脚本
+    `D:\temp\luna-art\make_red_slash_line.py`）通过 `frame(RectF)` 从左到右裁剪画出：每笔 `SLASH_LINE_TIME=0.07s`，
+    延迟 `TRI_TOTAL + 0/0.05/0.10s`，保持 `SLASH_LINE_HOLD=0.10s` 后 `SLASH_LINE_FADE=0.22s` 淡出。
+    同时弹出 7 枚白色三角碎片（`signal_red_tri_shard.png`）+ 14 颗火花（白 50% / 冰白 0xE6EEFF 30% /
+    红 0xE63B4E 12% / 深红 0xC4141C 8%，只伴一点点红火花）。
 - **蓝球额外世界特效**（`effects/SignalCrackFx.java`，参考录屏 屏幕录制 2026-12-27 113856.mp4 的裂地效果）：
   点击蓝球（散球/二连组/三连组都会）时 `SignalOrbBar.onClick` 调用 `SignalCrackFx.show()`：
   - 自机周围地面裂痕：`signal_crack.png`（64×64 白色/冰蓝放射裂纹+暗描边+淡光晕，脚本

@@ -19,7 +19,7 @@ import java.util.ArrayList;
 
 /**
  * 红色信号球点击攻击特效（参考用户录屏 屏幕录制 2026-12-28 125356.mp4）：
- * 点击红球时在目标敌人处（没有可见敌人则在自机前方）<b>先画一个三角</b>，再爆发多段白色斩击 ——
+ * 点击红球时在目标敌人处（没有可见敌人则在自机前方）<b>只做画三角这一套特效</b> ——
  * 1) <b>画三角过程（用户 2026-12-28 强调的重中之重，参考手绘图 1→2→3 三笔箭头形笔画）</b>：
  *    以目标为中心画一个略扁、略旋转的三角形，三条边按顺序（0→1、1→2、2→0）用 {@link TriEdge}
  *    画成三笔<b>白色箭头形斜划</b>（signal_red_tri_edge.png 64×14：白色渐尖笔画 + 末端箭头）：
@@ -28,21 +28,15 @@ import java.util.ArrayList;
  *    {@link #TRI_HOLD}=0.05s 就 {@link #TRI_FADE}=0.14s 淡出</b>——第一笔在第二/三笔出现时已消失，
  *    所以三角形不是完整闭合的，只有“画了一笔就消失”的趋势；同时弹出 7 枚白色三角碎片
  *    signal_red_tri_shard.png 向外飞散；
- * 2) 三笔画完后（延迟 {@link #TRI_TOTAL}=0.28s）在目标处爆发多段斩击 ——
- *    <b>整个特效以白色为主（用户要求）</b>：白色斩击光束（冰白辉光）、白色星爆闪光、白色弧形剑气、
- *    白色/冰白火花 + 少量（约 10%）红色火花，约 1.05 秒后消失。
- *
- * <p>触发：{@code SignalOrbBar.OrbButton.onClick()} 里点击的球是红色（散球/二连组/三连组都触发）时
- * 调用 {@link #show()}。纯视觉攻击特效（当前红球不造成伤害、不移动；要加伤害在 show 前按目标结算）。
+ * 2) 三笔画完后（延迟 {@link #TRI_TOTAL}=0.28s）在目标中心（三角形中间）依次划出<b>三笔交叉白色斩线</b>
+ *    （用户参考图 9668da59…png：两条长斜线 \ 与 / + 一条较短横线 — 在中心交叉，左端粗亮、向右逐渐变细变淡）：
+ *    {@link SlashLine} 用 signal_red_slash_line.png 64×12 白色渐细笔触，每笔 {@link #SLASH_LINE_TIME}=0.07s
+ *    画出、延迟 0/0.05/0.10s、保持 {@link #SLASH_LINE_HOLD}=0.10s 后 {@link #SLASH_LINE_FADE}=0.22s 淡出；
+ *    同时弹出 7 枚白色小三角碎片 + 少量白色/冰白火花 + 一点点红色火花（约 20%，14 颗中 3 颗红）。
+ *    <b>不再播放旧的多光束/星爆/弧斩那“一堆”</b>（用户 2026-12-28 反馈：三角形对了，中间只要参考图那种交叉斩线）。
  *
  * <p>素材（脚本 D:\temp\luna-art\make_red_slash_fx.py，全部在 android/src/main/assets/）：
  * <ul>
- *   <li>{@code signal_red_beam.png} 96×18 白色斩击光束（淡紫蓝辉光）：0°/90°/38°/-42° 四道 +
- *       延迟 0.22s 的大斜斩（38°，0.55→1.45 倍）+ 0.34s 的第二道横斩；每道 0.28~0.38s、延迟 0~0.34s；</li>
- *   <li>{@code signal_red_burst.png} 48×48 白/紫八芒星爆：中心延迟 0.12s（0.4→1.15 倍，0.34s，旋转 +30°/s），
- *       第二个延迟 0.32s 稍小并反向旋转；</li>
- *   <li>{@code signal_red_arc.png} 64×24 猩红弧斩：5 条不同角度（-50/20/70/130/200°），延迟 0.10~0.42s，
- *       0.45~0.60s 内放大淡出并缓慢沿角度方向外移；</li>
  *   <li>火花：30 颗 "spark_white.png" 染色（白 25% / 淡粉 0xFFD0D8 15% / 猩红 0xFF3B4E 35% /
  *       暗红 0xD0142E 15% / 深红 0x8E0A18 10%），0~0.55s 延迟，从中心向外喷。</li>
  * </ul>
@@ -51,13 +45,13 @@ import java.util.ArrayList;
  * 所有存活、可见（heroFOV）、与自机切比雪夫距离 &lt;= 3 的 ENEMY 敌人都算目标（{@link #targetsInRange}）。
  * {@link #show()} 在每个目标敌人处各爆发一份斩击特效；范围内没有敌人时则以自机面向方向前方 20px 为中心
  * 播一份。全部加在 {@code GameScene.weaponLayer}（世界坐标，角色/墙之上）；伤害/击飞见 {@code RedOrbAttack}。
- * 改法同 SignalSlashFx：时长/大小改 TimedFx 参数，形状改素材脚本；
+ * 改法同 SignalSlashFx：时长/大小/淡出改 TRI_EDGE_TIME/TRI_EDGE_DELAY/TRI_HOLD/TRI_FADE，形状改素材脚本；
  * {@link #pickTarget}（带 maxDist）仍供黄球瞬身选目标用（黄球范围 5 格，见 YellowOrbDash.ATTACK_RANGE）。
  */
 public class SignalRedSlashFx {
 
-    /** 整体特效参考时长（秒）：三角 0.27s + 最后一条红弧 0.42+0.60s ≈ 1.29s 结束。 */
-    public static final float DURATION = 1.35f;
+    /** 整体特效参考时长（秒）：三角 0.28s + 交叉斩线最晚 0.28+0.10+0.07+0.10+0.22 = 0.77s；带火花约 1.1s 结束。 */
+    public static final float DURATION = 1.1f;
 
     /** 红球攻击范围：以自机为中心的 3 格（不含自机）：与自机切比雪夫 distance ≤ 3。 */
     public static final int ATTACK_RANGE = 3;
@@ -76,6 +70,16 @@ public class SignalRedSlashFx {
     public static final float TRI_TOTAL = TRI_EDGE_DELAY * 2f + TRI_EDGE_TIME;
     /** 三角形外接半径（px，纵向压扁 0.8 模拟地面透视）。 */
     private static final float TRI_RADIUS = 26f;
+
+    // ---- 中间三笔交叉白色斩线（用户参考图：两条长斜线 \ 和 / + 一条较短横线 —，在中心交叉）----
+    /** 每笔斩线“画”出来的时长（秒）。 */
+    public static final float SLASH_LINE_TIME = 0.07f;
+    /** 相邻两笔的启动间隔（秒）：三笔依次在 TRI_TOTAL + 0 / 0.05 / 0.10s 出现。 */
+    public static final float SLASH_LINE_DELAY = 0.05f;
+    /** 每笔画完后保持的时长（秒），随后 SLASH_LINE_FADE 内淡出。 */
+    public static final float SLASH_LINE_HOLD = 0.10f;
+    /** 每笔淡出时长（秒）。 */
+    public static final float SLASH_LINE_FADE = 0.22f;
 
     /** 范围内全部可命中目标：存活 ENEMY、在 heroFOV 内且与自机距离 ≤ ATTACK_RANGE（不含自机）。 */
     public static ArrayList<Mob> targetsInRange(Hero hero) {
@@ -115,8 +119,8 @@ public class SignalRedSlashFx {
     }
 
     /**
-     * 先“画三角”（三条边依次露出 + 头部亮点 + 碎片），三边画完（TRI_TOTAL）后保持 TRI_HOLD 再淡出，
-     * 同时用基延迟 TRI_TOTAL 调用 {@link #spawnAt(Group, float, float, float)} 爆发斩击。
+     * 先“画三角”（三笔依次露出 + 头部亮点 + 淡出 + 白色三角碎片），三笔画完后只补少量白/红火花；
+     * 不再播放旧的多光束/星爆/弧斩（用户 2026-12-28 反馈：中间那一堆不要）。
      */
     private static void spawnTriangleThenSlash(Group layer, float tx, float ty) {
         // 三角形三个顶点：围绕目标中心，随机轻微旋转，纵向 ×0.8 压扁。
@@ -147,82 +151,27 @@ public class SignalRedSlashFx {
                     Random.Float(0f, 360f), Random.Float(30f, 90f),
                     Random.Float(0.30f, 0.50f), TRI_TOTAL + Random.Float(0f, 0.05f)));
         }
-        // 三角画完 → 延迟 TRI_TOTAL 爆发原有多段斩击
-        spawnAt(layer, tx, ty, TRI_TOTAL);
-    }
-
-    /** 在指定格子处播一份斩击特效（剑意球释放剑气时复用）。 */
-    public static void showAtCell(int cell) {
-        if (Dungeon.hero == null || Dungeon.level == null || Dungeon.hero.sprite == null) return;
-        Group layer = GameScene.weaponLayer != null ? GameScene.weaponLayer : Dungeon.hero.sprite.parent;
-        if (layer == null) return;
-        PointF tc = DungeonTilemap.tileCenterToWorld(cell);
-        spawnAt(layer, tc.x, tc.y - 3f);
-    }
-
-    /** 在世界坐标 (tx,ty) 处播一份斩击特效（剑意球无目标时在自机前方播）。 */
-    public static void showAtWorld(float tx, float ty) {
-        if (Dungeon.hero == null || Dungeon.hero.sprite == null) return;
-        Group layer = GameScene.weaponLayer != null ? GameScene.weaponLayer : Dungeon.hero.sprite.parent;
-        if (layer == null) return;
-        spawnAt(layer, tx, ty);
-    }
-
-    /** 在 (tx,ty) 处生成一份完整的红球斩击特效（无延迟；保留给旧调用）。 */
-    private static void spawnAt(Group layer, float tx, float ty) {
-        spawnAt(layer, tx, ty, 0f);
-    }
-
-    /** 在 (tx,ty) 处生成一份完整的红球斩击特效（6 光束 + 2 星爆 + 5 猩红弧斩 + 30 火花），整体延迟 baseDelay。 */
-    private static void spawnAt(Group layer, float tx, float ty, float baseDelay) {
-        // 1) 多方向白色斩击光束（淡紫蓝辉光）
-        float[][] beams = {
-                // angle, delay, dur, scale0, scale1, fadeStart
-                {0f, 0.00f, 0.30f, 0.45f, 1.15f, 0.55f},
-                {90f, 0.06f, 0.28f, 0.40f, 1.05f, 0.55f},
-                {38f, 0.10f, 0.30f, 0.40f, 1.10f, 0.55f},
-                {-42f, 0.14f, 0.30f, 0.40f, 1.05f, 0.55f},
-                {38f, 0.22f, 0.38f, 0.55f, 1.45f, 0.62f},   // 大斜斩
-                {0f, 0.34f, 0.30f, 0.60f, 1.30f, 0.58f},    // 第二道横斩
+        // 中间三笔交叉白色斩线（参考图：\ 长斜线、/ 长斜线、— 短横线，在中心交叉；左端粗亮→右端细淡）
+        // 位置相对目标中心 (tx,ty)
+        float[][] lines = {
+                // x1, y1, x2, y2 (相对 tx,ty)                    角度约 -54°（左上→右下）
+                {-16f, -22f, 18f, 25f},
+                {15f, -22f, -18f, 25f},      // 右上→左下（/）
+                {-20f, 1f, 18f, -6f},        // 左→右微上斜短横线（—）
         };
-        for (float[] b : beams) {
-            layer.add(new TimedFx("signal_red_beam.png",
-                    tx + Random.Float(-2f, 2f), ty + Random.Float(-2f, 2f),
-                    baseDelay + b[1], b[2], b[3], b[4], b[0], b[5]));
+        for (int i = 0; i < lines.length; i++) {
+            float[] l = lines[i];
+            layer.add(new SlashLine(tx + l[0], ty + l[1], tx + l[2], ty + l[3],
+                    TRI_TOTAL + i * SLASH_LINE_DELAY));
         }
-
-        // 2) 白/紫星爆闪光（两次）
-        TimedFx burst1 = new TimedFx("signal_red_burst.png", tx, ty,
-                baseDelay + 0.12f, 0.34f, 0.40f, 1.15f, 0f, 0.35f);
-        burst1.spin = 30f;
-        layer.add(burst1);
-        TimedFx burst2 = new TimedFx("signal_red_burst.png", tx - 4f, ty + 1f,
-                baseDelay + 0.32f, 0.30f, 0.50f, 1.00f, 22f, 0.35f);
-        burst2.spin = -40f;
-        layer.add(burst2);
-
-        // 3) 白色弧斩（5 条不同角度；signal_red_arc.png 已改为纯白）
-        float[] arcAngles = {-50f, 20f, 70f, 130f, 200f};
-        float[] arcDelays = {0.10f, 0.16f, 0.22f, 0.30f, 0.42f};
-        for (int i = 0; i < arcAngles.length; i++) {
-            float rad = (float) Math.toRadians(arcAngles[i]);
-            TimedFx arc = new TimedFx("signal_red_arc.png",
-                    tx + Random.Float(-5f, 5f), ty + Random.Float(-5f, 5f),
-                    baseDelay + arcDelays[i], 0.45f + (i % 2) * 0.15f, 0.60f, 1.25f, arcAngles[i], 0.20f);
-            arc.vx = (float) Math.cos(rad) * 16f;
-            arc.vy = (float) Math.sin(rad) * 16f;
-            layer.add(arc);
-        }
-
-        // 4) 火花（用户要求：整个特效白色，只伴随一点点红色火花）：
-        //    白 60% / 冰白 30% / 红 6% / 深红 4%
+        // 三角画完 → 只补少量火花（白色/冰白为主 + 一点点红色；不再播旧的多光束/星爆/弧斩）
         int[] cols = {0xFFFFFF, 0xE6EEFF, 0xE63B4E, 0xC4141C};
-        float[] weights = {0.60f, 0.30f, 0.06f, 0.04f};
-        int count = 30;
+        float[] weights = {0.50f, 0.30f, 0.12f, 0.08f};
+        int count = 14;
         for (int i = 0; i < count; i++) {
             float ang = (float) (Math.PI * 2 * i / count + Random.Float(-0.35f, 0.35f));
-            float sp = Random.Float(26f, 82f);
-            float delay = baseDelay + Random.Float(0f, 0.55f);
+            float sp = Random.Float(26f, 78f);
+            float delay = TRI_TOTAL + Random.Float(0.05f, 0.28f);
             float vx = (float) Math.cos(ang) * sp;
             float vy = (float) Math.sin(ang) * sp * 0.8f - 8f;
             float pick = Random.Float();
@@ -235,9 +184,17 @@ public class SignalRedSlashFx {
                     break;
                 }
             }
-            layer.add(new Spark(tx + Random.Float(-4f, 4f), ty + Random.Float(-4f, 4f),
-                    vx, vy, Random.Float(0.25f, 0.55f), delay, col));
+            layer.add(new Spark(tx + Random.Float(-5f, 5f), ty + Random.Float(-5f, 5f),
+                    vx, vy, Random.Float(0.22f, 0.45f), delay, col));
         }
+    }
+
+    /** 在世界坐标 (tx,ty) 处播一份画三角特效（保留接口）。 */
+    public static void showAtWorld(float tx, float ty) {
+        if (Dungeon.hero == null || Dungeon.hero.sprite == null) return;
+        Group layer = GameScene.weaponLayer != null ? GameScene.weaponLayer : Dungeon.hero.sprite.parent;
+        if (layer == null) return;
+        spawnTriangleThenSlash(layer, tx, ty);
     }
 
     /**
@@ -272,6 +229,73 @@ public class SignalRedSlashFx {
     public static boolean isTargetable(Hero hero, Mob m) {
         if (hero == null || m == null || !m.isAlive() || m.alignment != Char.Alignment.ENEMY) return false;
         return Dungeon.level.heroFOV[m.pos];
+    }
+
+    /**
+     * 中间三笔交叉白色斩线（用户参考图）：signal_red_slash_line.png 64×12，左端粗亮、右端渐细渐淡。
+     * 与 TriEdge 相同的裁剪方式：frame(RectF) 从左到右逐段露出（左端 = 起点），
+     * 每条线 SLASH_LINE_TIME 内画出、保持 SLASH_LINE_HOLD 后 SLASH_LINE_FADE 内淡出。
+     */
+    private static class SlashLine extends Image {
+        private final float texW, texH;
+        private float delay, life = 0f;
+        private boolean fullyDrawn = false;
+
+        SlashLine(float x1, float y1, float x2, float y2, float delay) {
+            super("signal_red_slash_line.png");
+            this.delay = delay;
+            this.texW = width;
+            this.texH = height;
+            float dx = x2 - x1, dy = y2 - y1;
+            float len = (float) Math.hypot(dx, dy);
+            origin.set(0f, texH / 2f);
+            angle = (float) Math.toDegrees(Math.atan2(dy, dx));
+            scale.set(len / texW, 1.05f);
+            x = x1;
+            y = y1 - origin.y;
+            alpha(0.8f);
+            setReveal(0.001f);
+        }
+
+        private void setReveal(float p) {
+            float pp = Math.max(0.001f, Math.min(1f, p));
+            frame(new RectF(0f, 0f, pp, 1f));
+            width = texW;
+            height = texH;
+            updateVertices();
+        }
+
+        @Override
+        public void update() {
+            super.update();
+            if (parent == null) return;
+            if (delay > 0f) {
+                delay -= Game.elapsed;
+                alpha(0f);
+                return;
+            }
+            life += Game.elapsed;
+            if (life < SLASH_LINE_TIME) {
+                setReveal(life / SLASH_LINE_TIME);
+                alpha(1f);
+                return;
+            }
+            if (!fullyDrawn) {
+                fullyDrawn = true;
+                setReveal(1f);
+            }
+            float after = life - SLASH_LINE_TIME;
+            if (after < SLASH_LINE_HOLD) {
+                alpha(1f);
+            } else {
+                float f = (after - SLASH_LINE_HOLD) / SLASH_LINE_FADE;
+                if (f >= 1f) {
+                    killAndErase();
+                    return;
+                }
+                alpha(1f - f);
+            }
+        }
     }
 
     /**
@@ -419,67 +443,6 @@ public class SignalRedSlashFx {
             alpha(1f - p * p);
             float s = 1.1f * (1f - 0.4f * p);
             scale.set(s);
-        }
-    }
-
-    /** 通用延迟定时特效（与 SignalSlashFx.TimedFx 相同）：延迟后出现，ease-out 放大，后段淡出。 */
-    private static class TimedFx extends Image {
-        private float delay;
-        private final float dur, s0, s1, rotDeg, fadeStart;
-        private final float baseX, baseY;
-        private float life = 0f;
-        float vx = 0f, vy = 0f;
-        float spin = 0f;
-
-        TimedFx(String tex, float cx, float cy, float delay, float dur,
-                float s0, float s1, float rotDeg, float fadeStart) {
-            super(tex);
-            this.delay = delay;
-            this.dur = dur;
-            this.s0 = s0;
-            this.s1 = s1;
-            this.rotDeg = rotDeg;
-            this.fadeStart = fadeStart;
-            this.baseX = cx;
-            this.baseY = cy;
-            origin.set(width / 2f, height / 2f);
-            x = cx - origin.x;
-            y = cy - origin.y;
-            angle = rotDeg;
-            scale.set(s0);
-            alpha(0f);
-        }
-
-        @Override
-        public void update() {
-            super.update();
-            if (parent == null) return;
-            if (delay > 0f) {
-                delay -= Game.elapsed;
-                alpha(0f);
-                return;
-            }
-            life += Game.elapsed;
-            if (life >= dur) {
-                killAndErase();
-                return;
-            }
-            float p = life / dur;
-            float e = 1f - (1f - p) * (1f - p);
-            float s = s0 + (s1 - s0) * e;
-            scale.set(s);
-            angle = rotDeg + spin * life;
-            x = baseX + vx * life - origin.x;
-            y = baseY + vy * life - origin.y;
-            float a;
-            if (fadeStart <= 0f) {
-                a = 1f - p;
-            } else if (p <= fadeStart) {
-                a = 1f;
-            } else {
-                a = 1f - (p - fadeStart) / (1f - fadeStart);
-            }
-            alpha(Math.max(0f, a));
         }
     }
 
