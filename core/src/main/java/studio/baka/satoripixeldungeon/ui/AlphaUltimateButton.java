@@ -84,7 +84,7 @@ public class AlphaUltimateButton extends Button {
         time += Game.elapsed;
         // 2026-12-29：光环绕自身中心顺时针自转（正角度在屏幕坐标下为顺时针）
         halo.angle = time * 55f;
-        halo.alpha(0.55f + 0.35f * (float) Math.abs(Math.sin(time * 4f)));
+        halo.alpha(0.80f + 0.20f * (float) Math.abs(Math.sin(time * 4f)));
         center(halo, HALO_SIZE * (1f + 0.03f * (float) Math.sin(time * 4f)));
         // 淡蓝色透明雷达底盘固定，扫描扇形每 4 秒一圈顺时针旋转，路径留下渐淡蓝色拖尾
         radar.angle = 0f;
