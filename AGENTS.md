@@ -41,8 +41,8 @@
   `shadowLayer`）+ 白色粒子（`weaponLayer`），约 1 秒后消失（散球/二连/三连都触发，与 SignalBoost 独立）。
   点击黄球有额外世界特效 `effects.SignalSlashFx.show()`（用户 2026-12-28 调整：**白色月牙刀光围成的椭圆鸟巢**；
   不要细线光环、不要散乱月牙）：`RINGS` 表 3 个不同倾角/转向的椭圆环 `(42,17,-8°,+120°,+110°)`/`(37,15,52°,-150°,-95°)`/`(32,13,108°,+170°,+130°)`
-  （rx,ry,baseTilt,tiltSpeed,orbitSpeed），每环均布 `ARCS_PER_RING=7` 片 `signal_slash_wave.png` 月牙，
-  位置=中心+Rot(φ)·(rx·cos t, ry·sin t)，φ/t 随时间旋转，朝向沿椭圆外法线（凸面朝外），首尾交叠成月牙椭圆圈；
+  （rx,ry,baseTilt,tiltSpeed,orbitSpeed），每环均布 `ARCS_PER_RING=4` 片 `signal_slash_wave.png` 月牙（7 片太多显乱，减到 4 片/环），
+  位置=中心+Rot(φ)·(rx·cos t, ry·sin t)，φ/t 随时间旋转，朝向沿椭圆外法线（凸面朝外），围绕成干净的月牙椭圆圈；
   缩放 0.28→0.42，0.07s 淡入、最后 40% 淡出，`DURATION=1.0s`；纯白/冰白，只在 `weaponLayer`；
   预览 `D:\temp\luna-art\yellow_orb_nest_preview.gif`（脚本 `make_yellow_nest_preview.py`）。
   点击黄球还会调用 `effects.YellowOrbDash.use(consumed)`：向前突击穿过沿途敌人到目标身后（身后是墙/不可站立

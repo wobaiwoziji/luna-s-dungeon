@@ -15,7 +15,7 @@ import studio.baka.satoripixeldungeon.sprites.CharSprite;
  *
  * <p>实现：{@link #RINGS} 表定义 3 个椭圆环（rx/ry 半径、初始倾角、椭圆轴旋转速度、月牙沿椭圆的公转速度、
  * 延迟、时长）。每个环上均布 {@link #ARCS_PER_RING}=7 片 {@code signal_slash_wave.png}（96×40 白色月牙），
- * 每片位置 = 中心 + Rot(φ)·(rx·cos t, ry·sin t)，朝向沿椭圆法线向外（凸面朝外），所以 7 片月牙连起来
+ * 每片位置 = 中心 + Rot(φ)·(rx·cos t, ry·sin t)，朝向沿椭圆法线向外（凸面朝外），所以 4 片月牙围起来
  * 正好是一个椭圆圈的月牙刀光；t 随时间增加 → 月牙沿椭圆滑动，φ 随时间增加 → 整个椭圆倾斜旋转，
  * 两者叠加形成旋转的“月牙型椭圆 / 鸟巢”。
  *
@@ -28,8 +28,8 @@ public class SignalSlashFx {
 
     /** 整体特效参考时长（秒）。 */
     public static final float DURATION = 1.0f;
-    /** 每个椭圆环上的月牙数量（均布，交叠成月牙椭圆圈）。 */
-    public static final int ARCS_PER_RING = 7;
+    /** 每个椭圆环上的月牙数量（均布围成月牙椭圆圈）。用户 2026-12-28：构型对但月牙太多显乱 → 7 片/环 减到 4 片/环（3 环共 12 片）。 */
+    public static final int ARCS_PER_RING = 4;
     /** 月牙缩放：出现时 0.28 → 0.13s 内长到 0.42（96px 宽 → 约 40px 长的月牙）。 */
     public static final float ARC_SCALE0 = 0.28f;
     public static final float ARC_SCALE1 = 0.42f;

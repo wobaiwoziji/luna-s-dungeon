@@ -193,7 +193,7 @@
   点击黄球时 `SignalSlashFx.show()` 在 `GameScene.weaponLayer` 播放：
   - `RINGS` 表 3 个椭圆环：`(rx,ry,baseTilt,tiltSpeed,orbitSpeed,delay,life)` =
     `(42,17,-8°,+120°,+110°,0,0.95)`、`(37,15,52°,-150°,-95°,0.03,0.90)`、`(32,13,108°,+170°,+130°,0.05,0.86)`（用户确认这一版比例合适，42x11 太扁）；
-    每个环上均布 `ARCS_PER_RING=7` 片白色月牙 `signal_slash_wave.png`（96×40，纯白/冰白）；
+    每个环上均布 `ARCS_PER_RING=4` 片白色月牙（用户 2026-12-28：构型正确但 7 片/环太多显乱，减到 4 片/环、3 环共 12 片） `signal_slash_wave.png`（96×40，纯白/冰白）；
   - 每片月牙位置 = 中心 + Rot(φ)·(rx·cos t, ry·sin t)，φ=baseTilt+tiltSpeed*life（椭圆整体倾斜旋转），
     t=t0+orbitSpeed*life（月牙沿椭圆滑动），朝向沿椭圆外法线 `(cos t/rx, sin t/ry)` 旋转到世界坐标
     → 凸面朝椭圆外，7 片首尾交叠正好围成一个椭圆圈月牙刀光；3 个不同倾角/转向的环叠成鸟巢感；
