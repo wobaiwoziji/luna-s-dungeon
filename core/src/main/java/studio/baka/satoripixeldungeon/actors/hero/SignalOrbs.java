@@ -134,9 +134,12 @@ public class SignalOrbs {
     public static void enterSwordState() {
         swordState = true;
         blueTripleReady = false;
-        // 剑意状态持续 6 回合（计时 Buff：到期 detach() 会调 exitSwordState()）
+        // 剑意状态持续 6 回合（计时 Buff：到期 detach() 会调 exitSwordState()）；
+        // 专精「月华·刀光剑意」(SWORD_INTENT) 延长到 9 回合（×1.5）
         if (Dungeon.hero != null) {
-            Buff.prolong(Dungeon.hero, SwordState.class, SwordState.DURATION);
+            float dur = SwordState.DURATION;
+            if (Dungeon.hero.subClass == HeroSubClass.SWORD_INTENT) dur *= 1.5f;
+            Buff.prolong(Dungeon.hero, SwordState.class, dur);
         }
         // 现有全部信号球转化为剑意球（保留各自的稳定 id，UI 只换图标不重排/不触发滑动）
         for (int i = 0; i < ORBS.size(); i++) {

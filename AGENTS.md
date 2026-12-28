@@ -75,3 +75,5 @@
   （`DMG_PCT=2.0f`，base>0 最低 1；无目标只播自机前方特效），消耗 1 回合。入口在 `SignalOrbBar.onClick`。
 - 改完必须：重编 APK → 重启桌面实测 → `git commit` → 后台重试 push → 回复给完整路径。
   细节见 `docs/LUNA_MOD_DESIGN.md` 第 6 节。
+
+- **阿尔法专精（2026-12-28 改为三消专精）**：`HeroSubClass.SIGNAL_BOOST`「星火·信号强化」（蓝球强化 5→8 回合、附伤 4/8/12%→6/12/18%、强化额外剑气 8/16/24%→12/24/36%）与 `HeroSubClass.SWORD_INTENT`「月华·刀光剑意」（剑意状态 6→9 回合、剑意球伤害 200%→260%、霸体 6→9 回合）；`HeroClass.WARRIOR`、`TomeOfMastery`、`WndClass.MasteryTab` 已映射，旧的 GLADIATOR/BERSERKER 不再给阿尔法。

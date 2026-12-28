@@ -48,8 +48,9 @@ public class TomeOfMastery extends Item {
             HeroSubClass way2 = null;
             switch (hero.heroClass) {
                 case WARRIOR:
-                    way1 = HeroSubClass.GLADIATOR;
-                    way2 = HeroSubClass.BERSERKER;
+                    // 阿尔法专精改为三消机制的两个方向：信号强化（蓝球强化） / 刀光剑意（剑意状态）
+                    way1 = HeroSubClass.SIGNAL_BOOST;
+                    way2 = HeroSubClass.SWORD_INTENT;
                     break;
                 case MAGE:
                     way1 = HeroSubClass.BATTLEMAGE;

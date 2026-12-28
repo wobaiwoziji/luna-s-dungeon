@@ -20,6 +20,20 @@
 - **注释维护约定（硬性）**：每次改动前先读相关文件顶部中文注释与本文件对应章节；改动后同步更新注释
   （规则/数值/入口/怎么改）以及本文件对应条目（行为或数值变化时），随代码一起提交，保证下一轮会话不重复设计。
 
+## 0.9 阿尔法专精（三消专精）
+
+阿尔法（WARRIOR）的两个专精已从旧的本能·ID解放 / 抑制·超我替换为三消机制的两个方向
+（`HeroSubClass.SIGNAL_BOOST` / `HeroSubClass.SWORD_INTENT`，`HeroClass.WARRIOR`、`TomeOfMastery`、`WndClass` 映射已改；
+旧 GLADIATOR/BERSERKER 代码保留但阿尔法不会再选到）：
+
+- **星火·信号强化（SIGNAL_BOOST）**：蓝球强化状态 5→**8 回合**，三消蓝球的 Adrenaline 同步 8 回合；
+  强化近战附伤 4%/8%/12% → **6%/12%/18%**（×1.5）；强化状态消除剑意球的额外剑气每段 8%/16%/24% → **12%/24%/36%**（×1.5）。
+- **月华·刀光剑意（SWORD_INTENT）**：剑意状态 6→**9 回合**；剑意球剑气伤害 200% → **260%**（×1.3）；
+  释放剑气的霸体 6→**9 回合**（`SwordArmor.DURATION`×1.5）。
+
+实现位置：`SignalBoost.activate/onMeleeHit/isSignalBoostSpec`、`SignalOrbs.enterSwordState`、`SwordIntent.attack`；
+文案在 messages/actors/actors(_zh).properties 的 `actors.hero.herosubclass.signal_boost*` / `sword_intent*`。
+
 ## 1. 信号球系统（阿尔法 / WARRIOR）——已完成，勿重做
 
 代码：`actors/hero/SignalOrbs.java`（规则/数据/存档）、`ui/SignalOrbBar.java`（横排 UI + 点击）、
