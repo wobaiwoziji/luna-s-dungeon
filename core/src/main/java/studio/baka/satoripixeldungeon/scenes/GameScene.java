@@ -290,10 +290,10 @@ public class GameScene extends PixelScene {
 
         // 阿尔法大招按钮（用户 2026-12-29）：只在能量 ≥45 时由 GameScene.update 显示；
         // 放在右下角、信号球条上方，避免挡住工具栏/信号球。
-        // 2026-12-29：外圈光环 42>按钮 30，左右/上方各多出 6px，按钮往左/上挪 6px 防止光环被屏幕边缘裁切。
+        // 2026-12-29：外圈光环 42>按钮 30，左右/上方各多出 6px；整体图标放到左下角（左侧留 2px 防裁切）。
         ultimateBtn = new AlphaUltimateButton();
         ultimateBtn.camera = uiCamera;
-        ultimateBtn.setRect(uiCamera.width - 38, toolbar.top() - SignalOrbBar.HEIGHT - 40, 30, 30);
+        ultimateBtn.setRect(8, toolbar.top() - SignalOrbBar.HEIGHT - 40, 30, 30);
         ultimateBtn.visible = false;
         add(ultimateBtn);
 
