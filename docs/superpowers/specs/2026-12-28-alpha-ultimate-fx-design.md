@@ -80,3 +80,14 @@
 - 释放：点击大招按钮 → 检查 WARRIOR / ready / energy≥45 / 未在演出中 → `hero.spendUltEnergy()` 扣 45 → `hero.busy()` 锁输入 → `AlphaUltimateFx.playB(onFinished)` 播放方案 B（开场优先只亮 CG 2.05s，CG 消失后其他特效）→ 演出结束回调 `hero.spendAndNext(1f)` 结算 1 回合。能量不足/未就绪/播放中点击无效。
 - 调试修改器：新增「能量 +15」「能量 = 60」按钮，便于测试 45 门限/按钮显示/释放；「大招A·场内」「大招B·特写」仍为不扣能量/回合的预览。
 - 素材脚本：`D:\temp\luna-art\make_energy_bar.py` 生成 `energy_bar.png` / `energy_bar_bg.png`（64×2，有效宽 50px 与 hp_bar 一致；x=37 刻度对应 45/60）。
+
+## 大招名称与伤害（2026-12-29 新增）
+
+- 名称：**渊裂之术**（`AlphaUltimateFx.ULT_NAME`）；释放时在屏幕上方居中显示名字约 1.3s（方案 B 在 CG 消失后才显示，不遮挡 CG）；角色属性 `WndHero` 增加「大招：渊裂之术」行（仅阿尔法，其余角色显示 —）。
+- 目标（前方）：`AlphaUltimateFx.pickFrontTarget(hero, 8)` —— 自机面向（`facingLeft`）半区内、可见、存活的最近 ENEMY（8 格内）；无前方目标则朝面向方向空放不伤敌。释放瞬间锁定「主目标 + 主目标周围 2 格（切比雪夫）内可见存活敌人」为受击列表；死亡后跳过后续段数。
+- 伤害：共 **750%**（`TOTAL_DAMAGE_PCT=7.50f`），按动画分段结算，每段对列表内仍存活敌人调用 `m.damage(dmg, hero)`：
+  - 七连次元斩：每次 50%（7×50%=350%），在 `comboHit(n)` 各结算一次；
+  - 横扫收束：200%（`sweepStrike()`）；
+  - 粉白终斩：200%（`finisher()`）。
+  - 每段伤害 `Math.max(1, Math.round(baseDamage * pct + carry))`（`baseDamage = hero.damageRoll()` 释放瞬间抓取，carry 保留四舍五入余数；base=0 时为 0），合计约等于 750%×攻击骰。
+- 调试修改器的「大招A·场内 / 大招B·特写」预览同样会触发上述伤害（不扣能量/回合）；正式释放仍需能量 ≥45 点击大招按钮并扣 45 能量、结算 1 回合。

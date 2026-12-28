@@ -6,6 +6,7 @@ import studio.baka.satoripixeldungeon.Statistics;
 import studio.baka.satoripixeldungeon.actors.buffs.Buff;
 import studio.baka.satoripixeldungeon.actors.buffs.Hunger;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
+import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.messages.Messages;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.scenes.PixelScene;
@@ -27,7 +28,8 @@ import java.util.Locale;
 public class WndHero extends WndTabbed {
 	
 	private static final int WIDTH		= 115;
-	private static final int HEIGHT		= 120;
+	// 2026-12-29：属性页新增「能量」「大招」两行，加高内容区避免被底部标签遮住
+	private static final int HEIGHT		= 170;
 	
 	private final StatsTab stats;
 	private final BuffsTab buffs;
@@ -100,6 +102,8 @@ public class WndHero extends WndTabbed {
 			statSlot( Messages.get( this,"mana"),hero.mana+"/"+hero.getMaxmana());
 			// 用户 2026-12-29：阿尔法大招能量显示在角色属性里（0..60，45 可释放）
 			statSlot( Messages.get(this, "energy"), hero.energy + "/" + Hero.MAX_ENERGY );
+			// 大招名称：第一角色阿尔法「渊裂之术」（其余角色无大招）
+			statSlot( Messages.get(this, "ult"), hero.heroClass == HeroClass.WARRIOR ? "渊裂之术" : "—" );
 			statSlot( Messages.get(this, "gold"), Statistics.goldCollected );
 			statSlot( Messages.get(this, "depth"), Statistics.deepestFloor );
 

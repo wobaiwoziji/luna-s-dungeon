@@ -11,6 +11,7 @@ import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
+import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
@@ -81,6 +82,11 @@ public class AlphaUltimateFx {
     public static final float B_TOTAL = 4.65f;
     /** 方案 B 开场 CG 持续时间（秒）：释放大招先只亮 CG 2.05s，消失后才播其他特效。 */
     public static final float CG_DURATION = 2.05f;
+
+    /** 大招名称（用户 2026-12-29）：阿尔法大招「渊裂之术」，共造成 750% 伤害。 */
+    public static final String ULT_NAME = "渊裂之术";
+    /** 大招总伤害倍率：750%（七连 7×50% + 横扫 200% + 终斩 200%）。 */
+    public static final float TOTAL_DAMAGE_PCT = 7.50f;
 
     /** 当前正在播放的导演；同一时间只允许一段大招演出。 */
     private static Director currentDirector;
@@ -184,6 +190,11 @@ public class AlphaUltimateFx {
         private boolean cgActive = false;
         private float cgTimer = 0f;
         private Runnable onFinished;
+        private RenderedTextBlock ultNameLabel;
+        // 伤害：释放瞬间抓取前方目标 + 其周围 2 格内的可见敌人；七连/横扫/终斩分段结算，共 750%
+        private final ArrayList<Mob> victims = new ArrayList<>();
+        private final int baseDamage;
+        private float damageCarry = 0f;
 
         Director(int style, Group world, Runnable onFinished) {
             super();
@@ -191,7 +202,7 @@ public class AlphaUltimateFx {
             this.world = world;
             this.onFinished = onFinished;
             this.hero = Dungeon.hero;
-            this.target = SignalRedSlashFx.pickTarget(hero, 8);
+            this.target = pickFrontTarget(hero, 8);
             this.hc = hero.sprite.center();
             this.dir = hero.sprite.facingLeft() ? -1f : 1f;
 
@@ -206,6 +217,15 @@ public class AlphaUltimateFx {
                 int y = hero.pos / w;
                 int nx = Math.max(0, Math.min(w - 1, x + (int) dir));
                 this.targetCell = y * w + nx;
+            }
+            this.baseDamage = Math.max(0, hero.damageRoll());
+            // 目标 + 目标周围 2 格（切比雪夫距离）内的存活可见敌人
+            if (target != null) {
+                for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
+                    if (m == null || !m.isAlive() || m.alignment != Char.Alignment.ENEMY) continue;
+                    if (!Dungeon.level.heroFOV[m.pos]) continue;
+                    if (m == target || Dungeon.level.distance(target.pos, m.pos) <= 2) victims.add(m);
+                }
             }
             this.total = style == STYLE_B ? B_TOTAL : A_TOTAL;
             if (style == STYLE_B) buildStyleB();
@@ -222,6 +242,70 @@ public class AlphaUltimateFx {
 
         private void spawnUi(Visual v) {
             addUi(v);
+        }
+
+        /**
+         * 前方目标选择（用户 2026-12-29「攻击前方目标」）：自机面向（facingLeft）半区内最近的可视存活 ENEMY，
+         * 范围 8 格；没有前方目标时返回 null（演出朝面向方向释放，不结算伤害）。
+         */
+        private static Mob pickFrontTarget(Hero hero, int range) {
+            if (hero == null || hero.sprite == null || Dungeon.level == null) return null;
+            boolean left = hero.sprite.facingLeft();
+            int w = Dungeon.level.width();
+            int hx = hero.pos % w;
+            Mob best = null;
+            int bestDist = Integer.MAX_VALUE;
+            for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
+                if (m == null || !m.isAlive() || m.alignment != Char.Alignment.ENEMY) continue;
+                if (!Dungeon.level.heroFOV[m.pos]) continue;
+                int d = Dungeon.level.distance(hero.pos, m.pos);
+                if (d <= 0 || d > range) continue;
+                int dx = (m.pos % w) - hx;
+                if (left ? dx > 0 : dx < 0) continue; // 只打面向半区（前方）
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = m;
+                }
+            }
+            return best;
+        }
+
+        /**
+         * 大招分段伤害：每次按 pct（0.5=50%，2.0=200%）对释放瞬间锁定的目标们结算一次；
+         * 用 carry 保存四舍五入余数，七连×50% + 横扫200% + 终斩200% 合计精确接近 750% × damageRoll。
+         * 目标已死亡则跳过后续段数；baseDamage=0 时结算 0。
+         */
+        private void dealUltDamage(float pct) {
+            if (victims.isEmpty()) return;
+            int dmg;
+            if (baseDamage <= 0) {
+                dmg = 0;
+            } else {
+                float raw = baseDamage * pct + damageCarry;
+                dmg = Math.max(1, Math.round(raw));
+                damageCarry = raw - dmg;
+            }
+            for (Mob m : victims) {
+                if (m == null || !m.isAlive()) continue;
+                m.damage(dmg, hero);
+            }
+        }
+
+        private void showUltName() {
+            if (ultNameLabel != null || PixelScene.uiCamera == null || Game.scene() == null) return;
+            ultNameLabel = PixelScene.renderTextBlock(ULT_NAME, 10);
+            ultNameLabel.hardlight(0xFFD0F0);
+            ultNameLabel.camera = PixelScene.uiCamera;
+            float x = PixelScene.align((PixelScene.uiCamera.width - ultNameLabel.width()) / 2f);
+            ultNameLabel.setPos(x, PixelScene.uiCamera.height * 0.16f);
+            addUi(ultNameLabel);
+        }
+
+        private void clearUltName() {
+            if (ultNameLabel != null) {
+                if (ultNameLabel.parent != null) ultNameLabel.killAndErase();
+                ultNameLabel = null;
+            }
         }
 
         /**
@@ -252,7 +336,9 @@ public class AlphaUltimateFx {
                 playSound(Assets.SND_ALPHA_ULT_CHARGE);
                 spawnVignette(total);
                 chargeFx(0.80f);
+                showUltName();
             });
+            at(1.40f, this::clearUltName);
             at(0.80f, () -> {
                 playSound(Assets.SND_ALPHA_ULT_DASH_CUTIN);
                 dashStrike();
@@ -288,7 +374,9 @@ public class AlphaUltimateFx {
             at(0.04f, () -> {
                 spawnVignette(total);
                 dashStrike(); // 真实 2.09s
+                showUltName();
             });
+            at(1.40f, this::clearUltName);
             at(0.15f, () -> startComboVisual(true, total - 0.15f - 0.45f)); // 真实 2.20s
             for (int i = 0; i < 7; i++) {
                 final int n = i + 1;
@@ -325,6 +413,7 @@ public class AlphaUltimateFx {
             }
             if (elapsed >= total) {
                 clearComboLabel();
+                clearUltName();
                 if (currentDirector == this) currentDirector = null;
                 Runnable cb = onFinished;
                 onFinished = null;
@@ -427,10 +516,11 @@ public class AlphaUltimateFx {
         private static final float[] HIT_OX = {0f, -9f, 10f, -6f, 12f, -12f, 2f};
         private static final float[] HIT_OY = {-4f, 6f, -8f, 5f, 2f, -6f, 0f};
 
-        /** 场内一次次元斩：亮斩 + 暗红裂痕 + 星爆 + 火花 + 偶发残影 + 连斩数。 */
+        /** 场内一次次元斩：亮斩 + 暗红裂痕 + 星爆 + 火花 + 偶发残影 + 连斩数；每次结算 50% 伤害（7 次共 350%）。 */
         private void comboHit(int n) {
             int i = (n - 1) % HIT_ANGLES.length;
             heroAttack();
+            dealUltDamage(0.50f);
 
             float ang = HIT_ANGLES[i] + Random.Float(-5f, 5f);
             float cx = tc.x + HIT_OX[i];
@@ -462,10 +552,11 @@ public class AlphaUltimateFx {
             if (Camera.main != null) Camera.main.shake(1.1f + 0.15f * n, 0.07f);
         }
 
-        /** 横扫收束：横贯镜头的长白/粉斩线 + 细红斩线 + 闪屏 + 震屏。 */
+        /** 横扫收束：横贯镜头的长白/粉斩线 + 细红斩线 + 闪屏 + 震屏；结算 200% 伤害。 */
         private void sweepStrike() {
             clearComboLabel();
             heroAttack();
+            dealUltDamage(2.00f);
 
             float wlen = Camera.main != null ? Math.max(420f, Camera.main.width * 1.15f) : 520f;
             float ang = -7f;
@@ -487,9 +578,10 @@ public class AlphaUltimateFx {
             if (Camera.main != null) Camera.main.shake(2.6f, 0.16f);
         }
 
-        /** 终斩：粉白大光环 + 交叉终斩 + 大量火花 + 白闪屏 + 震屏。 */
+        /** 终斩：粉白大光环 + 交叉终斩 + 大量火花 + 白闪屏 + 震屏；结算 200% 伤害（合计 750%）。 */
         private void finisher() {
             heroAttack();
+            dealUltDamage(2.00f);
 
             // 粉白终斩光环（世界坐标压扁成椭圆）
             spawnWorld(new RingFx(tc.x, tc.y, 0.35f, 2.55f, 0.56f, 0f, 0.92f, 0f, 0xFFFFFF, 1.0f));

@@ -535,3 +535,10 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 角色属性 `WndHero$StatsTab`：新增「能量」`energy/60`（`windows.wndhero$statstab.energy`，中英文/GBK 已加）。
 - 大招按钮 `ui/AlphaUltimateButton.java`：仅阿尔法 `energy ≥45` 时显示（右下角、信号球条上方，`alpha_ult_orb.png` + 脉冲 `alpha_ult_ring.png` + 用户图标 `alpha_ult_icon.png`）；`GameScene.update` 统一维护 `visible/active`（ready 且非演出中）。点击扣 45 能量 + `hero.busy()` 锁输入 + `AlphaUltimateFx.playB(onFinished)` 播放方案 B（开场优先只亮 CG 2.05s，之后其他特效）→ 结束回调 `hero.spendAndNext(1f)` 结算 1 回合并恢复输入。
 - 调试修改器新增「能量 +15」「能量 = 60」；原「大招A·场内」「大招B·特写」仍为不扣能量/回合的预览。
+
+## 0.12 阿尔法大招「渊裂之术」名称与伤害（2026-12-29）
+
+- 名称 **渊裂之术**（`AlphaUltimateFx.ULT_NAME`）：释放时屏幕上方居中显示名字约 1.3s（B 在 CG 消失后显示）；`WndHero` 属性页新增「大招」行（阿尔法=渊裂之术，其余=—；属性窗 HEIGHT 120→170 容纳新行）。
+- 目标「前方」：`AlphaUltimateFx.pickFrontTarget(hero, 8)` 取自机面向半区（`facingLeft`）内可见存活 ENEMY 中最近者（8 格）；释放瞬间锁定主目标 + 其周围 2 格（切比雪夫）内可见存活敌人为 victims。
+- 伤害共 **750%**：七连每次 50%（7×50%=350%，`comboHit` 各结算）+ 横扫 200%（`sweepStrike`）+ 终斩 200%（`finisher`）；每段 `m.damage(dmg, hero)`，`baseDamage=hero.damageRoll()` 在释放瞬间抓取，`Math.max(1, Math.round(base* pct + carry))` 并保留四舍五入 carry；目标死亡跳过后续；base=0 伤害 0。`AlphaUltimateFx.TOTAL_DAMAGE_PCT=7.50f`。
+- 调试预览（大招A/B）同样结算伤害；正式释放仍走按钮（扣 45 能量、锁输入、结束 `hero.spendAndNext(1f)`）。
