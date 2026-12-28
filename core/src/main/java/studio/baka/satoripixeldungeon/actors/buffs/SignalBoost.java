@@ -60,7 +60,7 @@ public class SignalBoost extends FlavourBuff {
         this.tier = Math.max(1, Math.min(3, tier));
     }
 
-    /** 专精「共鸣·核心被动」（HeroSubClass.CORE_PASSIVE）：强化状态持续 5→8 回合、附伤百分比 ×1.5、额外剑气百分比 ×1.5。 */
+    /** 专精「赤渊-刀光意」（HeroSubClass.CORE_PASSIVE）：强化状态持续 5→8 回合、附伤百分比 ×1.5、额外剑气百分比 ×1.5。 */
     public static boolean isSignalBoostSpec(Hero hero) {
         return hero != null && hero.subClass == HeroSubClass.CORE_PASSIVE;
     }

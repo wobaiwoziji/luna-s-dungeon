@@ -64,11 +64,11 @@
 
 ## 0.9 阿尔法专精（2026-12-29 改为「大招 / 核心被动」二选一）
 
-阿尔法（WARRIOR）专精改为大招与核心被动二选一（`HeroSubClass.ULTIMATE`「终式·渊裂」/ `HeroSubClass.CORE_PASSIVE`「共鸣·核心被动」；
+阿尔法（WARRIOR）专精改为大招与核心被动二选一（`HeroSubClass.ULTIMATE`「终式·渊裂」/ `HeroSubClass.CORE_PASSIVE`「赤渊-刀光意」；
 `HeroClass.WARRIOR`、`TomeOfMastery`、`WndClass`、`Badges` 映射已改；旧存档 `SIGNAL_BOOST` / `SWORD_INTENT` 读档时迁移为 `CORE_PASSIVE`）：
 
 - **终式·渊裂（ULTIMATE，大招专精）**：大招「渊裂之术」总伤害 750% → **900%**（每段 pct ×1.2：七连 7×60% + 横扫 240% + 终斩 240%）。实现 `AlphaUltimateFx.specDamageMult`（`ULTIMATE_SPEC_MULT=1.20f`）。
-- **共鸣·核心被动（CORE_PASSIVE，核心被动专精）**：合并原「星火·信号强化」与「月华·刀光剑意」全部强化——蓝球强化 5→**8 回合**、Adrenaline 同步 8 回合、强化近战附伤 4/8/12%→**6/12/18%**、强化额外剑气 8/16/24%→**12/24/36%**；剑意状态 6→**9 回合**、剑意球剑气 200%→**260%**、释放剑气的霸体 6→**9 回合**。
+- **赤渊-刀光意（CORE_PASSIVE，核心被动专精）**：合并原「星火·信号强化」与「月华·刀光剑意」全部强化——蓝球强化 5→**8 回合**、Adrenaline 同步 8 回合、强化近战附伤 4/8/12%→**6/12/18%**、强化额外剑气 8/16/24%→**12/24/36%**；剑意状态 6→**9 回合**、剑意球剑气 200%→**260%**、释放剑气的霸体 6→**9 回合**。
 - 实现：`SignalBoost.isSignalBoostSpec`、`SignalOrbs.enterSwordState`、`SwordIntent.attack` 判断改为 `HeroSubClass.CORE_PASSIVE`；文案 `actors.hero.herosubclass.ultimate*` / `core_passive*`（`actors_zh.properties` UTF-8、`actors.properties` GBK）；调试修改器新增「专精·大招」「专精·核心被动」切换按钮。
 
 ## 1. 信号球系统（阿尔法 / WARRIOR）——已完成，勿重做

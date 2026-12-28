@@ -24,7 +24,7 @@ public enum HeroSubClass {
 
     /** 阿尔法专精「终式·渊裂」：大招流派——大招「渊裂之术」总伤害 750% → 900%。 */
     ULTIMATE("ultimate"),
-    /** 阿尔法专精「共鸣·核心被动」：三消/剑意流派——合并原信号强化与刀光剑意的全部强化。 */
+    /** 阿尔法专精「赤渊-刀光意」：三消/剑意流派——合并原信号强化与刀光剑意的全部强化。 */
     CORE_PASSIVE("core_passive");
 
     private final String title;

@@ -136,7 +136,7 @@ public class SignalOrbs {
         swordState = true;
         blueTripleReady = false;
         // 剑意状态持续 6 回合（计时 Buff：到期 detach() 会调 exitSwordState()）；
-        // 专精「共鸣·核心被动」(CORE_PASSIVE) 延长到 9 回合（×1.5）
+        // 专精「赤渊-刀光意」(CORE_PASSIVE) 延长到 9 回合（×1.5）
         if (Dungeon.hero != null) {
             float dur = SwordState.DURATION;
             if (Dungeon.hero.subClass == HeroSubClass.CORE_PASSIVE) dur *= 1.5f;

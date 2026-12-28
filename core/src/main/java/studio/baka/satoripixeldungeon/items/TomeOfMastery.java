@@ -48,7 +48,7 @@ public class TomeOfMastery extends Item {
             HeroSubClass way2 = null;
             switch (hero.heroClass) {
                 case WARRIOR:
-                    // 阿尔法专精（2026-12-29 改版）：大招（终式·渊裂） / 核心被动（共鸣·核心被动）
+                    // 阿尔法专精（2026-12-29 改版）：大招（终式·渊裂） / 赤渊-刀光意（核心被动）
                     way1 = HeroSubClass.ULTIMATE;
                     way2 = HeroSubClass.CORE_PASSIVE;
                     break;
