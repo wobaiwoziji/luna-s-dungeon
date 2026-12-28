@@ -56,9 +56,7 @@ public class WndInfoItem extends Window {
 
 		RenderedTextBlock txtInfo = PixelScene.renderTextBlock( heap.info(), 6 );
 		txtInfo.maxWidth(width);
-		float bottom = addInfo( titlebar, txtInfo, width, null );
-
-		resize( width, (int)Math.ceil( bottom ) );
+		addInfo( titlebar, txtInfo, width, null );
 	}
 
 	private void fillFields( Item item ) {
@@ -80,9 +78,7 @@ public class WndInfoItem extends Window {
 		RenderedTextBlock txtInfo = PixelScene.renderTextBlock( item.info(), 6 );
 		txtInfo.maxWidth(width);
 		final Memory memory = (item instanceof Memory && ((Memory) item).artAsset() != null) ? (Memory) item : null;
-		float bottom = addInfo( titlebar, txtInfo, width, memory );
-
-		resize( width, (int)Math.ceil( bottom ) );
+		addInfo( titlebar, txtInfo, width, memory );
 	}
 
 	/** 添加正文：能放下就直接放；放不下则包进 ScrollPane 并返回实际底部坐标。 */
@@ -96,6 +92,7 @@ public class WndInfoItem extends Window {
 			add( txtInfo );
 			float bottom = top + txtInfo.height();
 			addArtHot( 0, 0, width, bottom, memory );
+			resize( width, (int)Math.ceil( bottom ) );
 			return bottom;
 		}
 
@@ -112,6 +109,8 @@ public class WndInfoItem extends Window {
 			}
 		};
 		add( pane );
+		// 2026-12-29：先 resize 更新窗口相机，再 setRect ScrollPane
+		resize( width, (int)Math.ceil( top + paneH ) );
 		pane.setRect( 0, top, width, paneH );
 		return top + paneH;
 	}

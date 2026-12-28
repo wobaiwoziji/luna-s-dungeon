@@ -39,6 +39,8 @@ public class WndOptions extends Window {
 		float buttonsH = options.length * (BUTTON_HEIGHT + MARGIN);
 		float maxH = WindowFit.maxHeight();
 		float pos;
+		ScrollPane pendingScroll = null;
+		float pendingScrollH = 0f;
 
 		if (msgTop + tfMesage.height() + 2*MARGIN + buttonsH <= maxH) {
 			tfMesage.setPos( MARGIN, msgTop );
@@ -53,7 +55,8 @@ public class WndOptions extends Window {
 
 			ScrollPane pane = new ScrollPane( content );
 			add( pane );
-			pane.setRect( MARGIN, msgTop, width - MARGIN * 2, paneH );
+			pendingScroll = pane;
+			pendingScrollH = paneH;
 			pos = msgTop + paneH + 2*MARGIN;
 		}
 
@@ -73,6 +76,9 @@ public class WndOptions extends Window {
 		}
 
 		resize( width, (int)Math.ceil( pos ) );
+		if (pendingScroll != null) {
+			pendingScroll.setRect( MARGIN, msgTop, width - MARGIN * 2, pendingScrollH );
+		}
 	}
 
 	protected void onSelect( int index ) {}

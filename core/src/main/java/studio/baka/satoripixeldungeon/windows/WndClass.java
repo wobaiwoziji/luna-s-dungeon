@@ -33,16 +33,15 @@ public class WndClass extends WndTabbed {
 
         PerksTab tabPerks = new PerksTab();
 		add(tabPerks);
-		tabPerks.layoutPane();
 
 		Tab tab = new RankingTab( cl.title().toUpperCase(), tabPerks);
 		tab.setSize( TAB_WIDTH, tabHeight() );
 		add( tab );
 
+		MasteryTab tabMastery = null;
 		if (Badges.isUnlocked( cl.masteryBadge() )) {
-            MasteryTab tabMastery = new MasteryTab();
+            tabMastery = new MasteryTab();
 			add(tabMastery);
-			tabMastery.layoutPane();
 
 			tab = new RankingTab( Messages.get(this, "mastery"), tabMastery);
 			add( tab );
@@ -55,6 +54,9 @@ public class WndClass extends WndTabbed {
 		}
 
 		layoutTabs();
+		// 2026-12-29：窗口 resize（相机已更新）后再布局 Tab 内的 ScrollPane，避免错位
+		tabPerks.layoutPane();
+		if (tabMastery != null) tabMastery.layoutPane();
 
 		select( 0 );
 	}

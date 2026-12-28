@@ -54,8 +54,8 @@ public class WndTitledMessage extends Window {
 
 		ScrollPane pane = new ScrollPane( content );
 		add( pane );
-		pane.setRect( titlebar.left(), textTop, width, paneH );
-
+		// 2026-12-29：先 resize 更新窗口相机，再 setRect ScrollPane
 		resize( width, (int)(textTop + paneH + 2) );
+		pane.setRect( titlebar.left(), textTop, width, paneH );
 	}
 }

@@ -105,6 +105,8 @@ public class WndItem extends Window {
 
 		final Memory memory = (item instanceof Memory && ((Memory) item).artAsset() != null) ? (Memory) item : null;
 		float infoBottom;
+		ScrollPane pendingScroll = null;
+		float pendingScrollX = 0f, pendingScrollY = 0f, pendingScrollW = 0f, pendingScrollH = 0f;
 
 		if (totalH <= maxH) {
 			info.setPos( 0, infoTop );
@@ -136,7 +138,8 @@ public class WndItem extends Window {
 				}
 			};
 			add( pane );
-			pane.setRect( 0, infoTop, width, paneH );
+			pendingScroll = pane;
+			pendingScrollX = 0f; pendingScrollY = infoTop; pendingScrollW = width; pendingScrollH = paneH;
 			infoBottom = infoTop + paneH;
 		}
 
@@ -147,6 +150,10 @@ public class WndItem extends Window {
 		}
 
 		resize( width, (int) Math.ceil( y ) );
+		// 2026-12-29：窗口 resize 更新相机后再布局 ScrollPane，避免内容错位
+		if (pendingScroll != null) {
+			pendingScroll.setRect( pendingScrollX, pendingScrollY, pendingScrollW, pendingScrollH );
+		}
 	}
 
 	private static float layoutButtons(ArrayList<RedButton> buttons, float width, float y){

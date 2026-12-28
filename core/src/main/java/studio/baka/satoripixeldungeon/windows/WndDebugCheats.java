@@ -113,6 +113,10 @@ public class WndDebugCheats extends Window {
         content.setSize(contentWidth, Math.max(1f, pos));
         float maxPaneH = Math.max(60f, uiH - 30f);
         float paneH = Math.min(pos, maxPaneH);
+        // 2026-12-29：必须先把窗口 resize 到最终尺寸，再对 ScrollPane setRect；
+        // 否则 ScrollPane 按旧的 0 尺寸窗口相机计算 content camera 偏移，整个菜单会错位。
+        resize((int) Math.ceil(contentWidth), (int) Math.ceil(paneH + 3f + 15f + 3f));
+
         // ScrollPane 的 PointerController 在上层会拦截点击，这里在 onClick（content 相机坐标）里手动转发到按钮
         ScrollPane list = new ScrollPane(content) {
             @Override
@@ -120,7 +124,7 @@ public class WndDebugCheats extends Window {
                 dispatchContentClick(x, y);
             }
         };
-        add(list); // 必须先 add 再 setRect：setRect 里的 layout 需要 Window 的 camera()
+        add(list);
         list.setRect(0f, 0f, contentWidth, paneH);
 
         RedButton close = new RedButton("关闭", 7) {
@@ -131,8 +135,6 @@ public class WndDebugCheats extends Window {
         };
         close.setRect(0f, paneH + 3f, contentWidth, 15f);
         add(close);
-
-        resize((int) Math.ceil(contentWidth), (int) Math.ceil(paneH + 3f + 15f + 3f));
     }
 
     @Override

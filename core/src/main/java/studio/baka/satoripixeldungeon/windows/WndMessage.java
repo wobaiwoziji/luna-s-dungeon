@@ -44,9 +44,9 @@ public class WndMessage extends Window {
 		content.setSize( width - MARGIN * 2, info.height() );
 
 		ScrollPane pane = new ScrollPane( content );
-		add( pane ); // 先 add 才能拿到 Window 相机，再 setRect 触发布局（否则 ScrollPane.layout camera() NPE）
-		pane.setRect( MARGIN, MARGIN, width - MARGIN * 2, paneH );
-
+		add( pane );
+		// 2026-12-29：先 resize 更新窗口相机，再 setRect ScrollPane，避免错位
 		resize( width, (int) Math.ceil( paneH + MARGIN * 2 ) );
+		pane.setRect( MARGIN, MARGIN, width - MARGIN * 2, paneH );
 	}
 }

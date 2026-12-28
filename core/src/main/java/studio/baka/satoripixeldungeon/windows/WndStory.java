@@ -92,8 +92,9 @@ public class WndStory extends Window {
 			}
 		};
 		add( pane );
-		pane.setRect( MARGIN, textTop, width - MARGIN * 2, paneH );
+		// 2026-12-29：先 resize 更新窗口相机，再 setRect ScrollPane
 		resize( width, (int) Math.ceil( paneH + textTop + 2 ) );
+		pane.setRect( MARGIN, textTop, width - MARGIN * 2, paneH );
 	}
 
 	@Override

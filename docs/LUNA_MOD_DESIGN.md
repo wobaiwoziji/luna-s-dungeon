@@ -580,3 +580,5 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 2026-12-29：大招按钮光环 `HALO_SIZE` 38→42 并改到最上层（套在雷达/按钮最外沿），`GameScene` 中按钮位置左移/上移 6px（`width-38`, `toolbar.top()-SignalOrbBar.HEIGHT-40`）避免光环被屏幕右缘裁切。
 
 - 2026-12-29：修复打开调试修改器报错 `NullPointerException at ScrollPane.layout(ScrollPane.java:64)`——`ScrollPane.setRect()` 的 layout 需要 `camera()`，必须先 `add(pane)` 再 `setRect`。已修正 `WndDebugCheats`、`WndBuyMemories`、`WndMessage`、`WndTitledMessage`、`WndInfoItem`、`WndItem`、`WndChooseWay`、`WndOptions`、`WndStory`；`WndClass` 的 Tab 在构造时未挂到窗口，改为加入窗口后再 `layoutPane()`。
+
+- 2026-12-29：修复作弊菜单等滚动窗口错位——`ScrollPane.setRect()` 依赖 Window 的最终相机尺寸，必须先 `resize()` 窗口（及 `add(pane)`）后再 `setRect()`。已修正 `WndDebugCheats`/`WndBuyMemories`/`WndMessage`/`WndTitledMessage`/`WndInfoItem`/`WndItem`/`WndChooseWay`/`WndOptions`/`WndStory`/`WndClass`。

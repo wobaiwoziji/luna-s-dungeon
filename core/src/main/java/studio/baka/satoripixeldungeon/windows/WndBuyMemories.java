@@ -94,6 +94,9 @@ public class WndBuyMemories extends Window {
         content.setSize(width, Math.max(1f, pos));
         float maxPaneH = Math.max(60f, uiH - 34f);
         float paneH = Math.min(pos, maxPaneH);
+        // 2026-12-29：先 resize 窗口更新相机，再 setRect ScrollPane，避免内容相机偏移导致错位
+        resize((int) Math.ceil(width), (int) Math.ceil(paneH + 3f + 16f + 3f));
+
         ScrollPane list = new ScrollPane(content) {
             @Override
             public void onClick(float x, float y) {
@@ -109,7 +112,7 @@ public class WndBuyMemories extends Window {
                 }
             }
         };
-        add(list); // 必须先 add 再 setRect：setRect 里的 layout 需要 Window 的 camera()
+        add(list);
         list.setRect(0f, 0f, width, paneH);
 
         RedButton close = new RedButton("关闭", 8) {
@@ -120,8 +123,6 @@ public class WndBuyMemories extends Window {
         };
         close.setRect(0f, paneH + 3f, width, 16f);
         add(close);
-
-        resize((int) Math.ceil(width), (int) Math.ceil(paneH + 3f + 16f + 3f));
     }
 
     private void buy(int setIndex, int slot) {

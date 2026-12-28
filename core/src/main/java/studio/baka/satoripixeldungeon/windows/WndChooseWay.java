@@ -41,6 +41,8 @@ public class WndChooseWay extends Window {
 		float buttonsH = 3 * BTN_HEIGHT + 2 * GAP;
 		float maxH = WindowFit.maxHeight();
 		float textBottom;
+		ScrollPane pendingScroll = null;
+		float pendingScrollY = 0f, pendingScrollH = 0f;
 
 		if (textTop + hl.height() + GAP + buttonsH <= maxH) {
 			hl.setPos( titlebar.left(), textTop );
@@ -55,7 +57,8 @@ public class WndChooseWay extends Window {
 
 			ScrollPane pane = new ScrollPane( content );
 			add( pane );
-			pane.setRect( 0, textTop, width, paneH );
+			pendingScroll = pane;
+			pendingScrollY = textTop; pendingScrollH = paneH;
 			textBottom = textTop + paneH;
 		}
 
@@ -89,5 +92,8 @@ public class WndChooseWay extends Window {
 		add( btnCancel );
 
 		resize( width, (int) Math.ceil( btnCancel.bottom() ) );
+		if (pendingScroll != null) {
+			pendingScroll.setRect( 0, pendingScrollY, width, pendingScrollH );
+		}
 	}
 }
