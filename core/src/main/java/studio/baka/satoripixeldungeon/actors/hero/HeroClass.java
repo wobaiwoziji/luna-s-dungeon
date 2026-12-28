@@ -33,7 +33,7 @@ import com.watabou.utils.DeviceCompat;
 
 public enum HeroClass {
 
-    WARRIOR("warrior", HeroSubClass.SIGNAL_BOOST, HeroSubClass.SWORD_INTENT),     //alpha: 三消专精（信号强化 / 刀光剑意）
+    WARRIOR("warrior", HeroSubClass.ULTIMATE, HeroSubClass.CORE_PASSIVE),     //alpha: 专精二选一（大招·渊裂 / 核心被动）
     MAGE("mage", HeroSubClass.BATTLEMAGE, HeroSubClass.WARLOCK),                  //nue
     ROGUE("rogue", HeroSubClass.ASSASSIN, HeroSubClass.SNIPER),               //yukari
     HUNTRESS("huntress", HeroSubClass.FREERUNNER, HeroSubClass.WARDEN),               //youmu

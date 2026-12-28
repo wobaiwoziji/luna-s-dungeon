@@ -605,11 +605,11 @@ public class Badges {
 			case BERSERKER:
 				badge = Badge.BOSS_SLAIN_3_BERSERKER;
 				break;
-			// 阿尔法三消专精（2026-12-28）：沿用原两个专精徽章位
-			case SIGNAL_BOOST:
+			// 阿尔法专精（2026-12-29 改版）：大招 / 核心被动 沿用原两个专精徽章位
+			case ULTIMATE:
 				badge = Badge.BOSS_SLAIN_3_GLADIATOR;
 				break;
-			case SWORD_INTENT:
+			case CORE_PASSIVE:
 				badge = Badge.BOSS_SLAIN_3_BERSERKER;
 				break;
 			case WARLOCK:

@@ -13,6 +13,7 @@ import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
+import studio.baka.satoripixeldungeon.actors.hero.HeroSubClass;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
@@ -85,8 +86,10 @@ public class AlphaUltimateFx {
 
     /** 大招名称（用户 2026-12-29）：阿尔法大招「渊裂之术」，共造成 750% 伤害。 */
     public static final String ULT_NAME = "渊裂之术";
-    /** 大招总伤害倍率：750%（七连 7×50% + 横扫 200% + 终斩 200%）。 */
+    /** 大招基础总伤害倍率：750%（七连 7×50% + 横扫 200% + 终斩 200%；未选大招专精）。 */
     public static final float TOTAL_DAMAGE_PCT = 7.50f;
+    /** 大招专精「终式·渊裂」：总伤害 750% → 900%（×1.2）。 */
+    public static final float ULTIMATE_SPEC_MULT = 1.20f;
 
     /** 当前正在播放的导演；同一时间只允许一段大招演出。 */
     private static Director currentDirector;
@@ -194,6 +197,7 @@ public class AlphaUltimateFx {
         // 伤害：释放瞬间抓取前方目标 + 其周围 2 格内的可见敌人；七连/横扫/终斩分段结算，共 750%
         private final ArrayList<Mob> victims = new ArrayList<>();
         private final int baseDamage;
+        private final float specDamageMult;
         private float damageCarry = 0f;
 
         Director(int style, Group world, Runnable onFinished) {
@@ -219,6 +223,8 @@ public class AlphaUltimateFx {
                 this.targetCell = y * w + nx;
             }
             this.baseDamage = Math.max(0, hero.damageRoll());
+            // 专精「终式·渊裂」(HeroSubClass.ULTIMATE)：大招总伤害 ×1.2（750%→900%）
+            this.specDamageMult = hero.subClass == HeroSubClass.ULTIMATE ? ULTIMATE_SPEC_MULT : 1f;
             // 目标 + 目标周围 2 格（切比雪夫距离）内的存活可见敌人
             if (target != null) {
                 for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
@@ -281,7 +287,7 @@ public class AlphaUltimateFx {
             if (baseDamage <= 0) {
                 dmg = 0;
             } else {
-                float raw = baseDamage * pct + damageCarry;
+                float raw = baseDamage * pct * specDamageMult + damageCarry;
                 dmg = Math.max(1, Math.round(raw));
                 damageCarry = raw - dmg;
             }

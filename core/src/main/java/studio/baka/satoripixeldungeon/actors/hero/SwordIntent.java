@@ -89,8 +89,8 @@ public class SwordIntent {
         if (!hero.isAlive()) return;
 
         // 释放过程中霸体（免疫攻击/麻痹/眩晕/击退），持续 SwordArmor.DURATION = 6 回合；
-        // 专精「月华·刀光剑意」(SWORD_INTENT) 延长到 9 回合（×1.5）
-        float armorDur = SwordArmor.DURATION * (hero.subClass == HeroSubClass.SWORD_INTENT ? 1.5f : 1f);
+        // 专精「共鸣·核心被动」(CORE_PASSIVE) 延长到 9 回合（×1.5）
+        float armorDur = SwordArmor.DURATION * (hero.subClass == HeroSubClass.CORE_PASSIVE ? 1.5f : 1f);
         Buff.prolong(hero, SwordArmor.class, armorDur);
 
         int hits = Math.max(1, Math.min(3, consumed));
@@ -115,8 +115,8 @@ public class SwordIntent {
         // 剑气特效（用户需求）：单个白色月牙剑气飞向选中的敌人（或向前方直飞），
         // 经过路径上每个敌人时先触发受击反馈再结算伤害（见 effects.SwordQiFx）。
         final int base = Math.max(0, hero.damageRoll());
-        // 专精「月华·刀光剑意」(SWORD_INTENT)：剑意球剑气 200% → 260%（×1.3）
-        final float dmgPct = DMG_PCT * (hero.subClass == HeroSubClass.SWORD_INTENT ? 1.3f : 1f);
+        // 专精「共鸣·核心被动」(CORE_PASSIVE)：剑意球剑气 200% → 260%（×1.3）
+        final float dmgPct = DMG_PCT * (hero.subClass == HeroSubClass.CORE_PASSIVE ? 1.3f : 1f);
         final int dmg = base <= 0 ? 0 : Math.max(1, Math.round(base * dmgPct));
         SwordQiFx.HitListener listener = mob -> {
             if (mob == null || !mob.isAlive()) return;
@@ -141,7 +141,7 @@ public class SwordIntent {
         // 每段额外剑气按消球数造成 8%/16%/24% 攻击伤害（round(base * consumed * 0.08)，base>0 最低 1），
         // 同样只命中路径上第一个敌人并触发受击反馈；错峰发射（EXTRA_QI_STAGGER）便于看清多段。
         if (hero.buff(SignalBoost.class) != null) {
-            // 专精「星火·信号强化」：强化状态额外剑气每段 8/16/24% → 12/24/36%（×1.5）
+            // 专精「共鸣·核心被动」：强化状态额外剑气每段 8/16/24% → 12/24/36%（×1.5）
             float specMult = SignalBoost.isSignalBoostSpec(hero) ? 1.5f : 1f;
             float extraPct = Math.max(1, Math.min(3, consumed)) * EXTRA_QI_PCT_PER_ORB * specMult;
             final int extraDmg = base <= 0 ? 0 : Math.max(1, Math.round(base * extraPct));

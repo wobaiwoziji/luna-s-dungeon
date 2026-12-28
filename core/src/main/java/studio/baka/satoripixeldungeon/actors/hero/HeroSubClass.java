@@ -22,10 +22,10 @@ public enum HeroSubClass {
     DEVIL("devil"),
     DESTORYER("destoryer"),
 
-    /** 阿尔法专精「星火·信号强化」：蓝球强化流派（SignalBoost / SignalBoost extra qi 强化）。 */
-    SIGNAL_BOOST("signal_boost"),
-    /** 阿尔法专精「月华·刀光剑意」：剑意状态流派（SwordState / 剑意剑气 / SwordArmor 强化）。 */
-    SWORD_INTENT("sword_intent");
+    /** 阿尔法专精「终式·渊裂」：大招流派——大招「渊裂之术」总伤害 750% → 900%。 */
+    ULTIMATE("ultimate"),
+    /** 阿尔法专精「共鸣·核心被动」：三消/剑意流派——合并原信号强化与刀光剑意的全部强化。 */
+    CORE_PASSIVE("core_passive");
 
     private final String title;
 
@@ -49,6 +49,9 @@ public enum HeroSubClass {
 
     public static HeroSubClass restoreInBundle(Bundle bundle) {
         String value = bundle.getString(SUBCLASS);
+        // 2026-12-29 专精改版：旧存档的 SIGNAL_BOOST / SWORD_INTENT 都是核心被动方向，迁移为 CORE_PASSIVE
+        if ("SIGNAL_BOOST".equals(value) || "SWORD_INTENT".equals(value)) return CORE_PASSIVE;
+        if (value == null || value.isEmpty()) return NONE;
         return valueOf(value);
     }
 

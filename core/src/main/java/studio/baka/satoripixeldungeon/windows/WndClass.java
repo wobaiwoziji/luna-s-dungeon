@@ -118,7 +118,7 @@ public class WndClass extends WndTabbed {
 			String message = null;
 			switch (cl) {
 				case WARRIOR:
-					message = HeroSubClass.SIGNAL_BOOST.desc() + "\n\n" + HeroSubClass.SWORD_INTENT.desc();
+					message = HeroSubClass.ULTIMATE.desc() + "\n\n" + HeroSubClass.CORE_PASSIVE.desc();
 					break;
 				case MAGE:
 					message = HeroSubClass.BATTLEMAGE.desc() + "\n\n" + HeroSubClass.WARLOCK.desc();

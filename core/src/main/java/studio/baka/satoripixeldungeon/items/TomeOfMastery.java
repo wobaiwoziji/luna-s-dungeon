@@ -48,9 +48,9 @@ public class TomeOfMastery extends Item {
             HeroSubClass way2 = null;
             switch (hero.heroClass) {
                 case WARRIOR:
-                    // 阿尔法专精改为三消机制的两个方向：信号强化（蓝球强化） / 刀光剑意（剑意状态）
-                    way1 = HeroSubClass.SIGNAL_BOOST;
-                    way2 = HeroSubClass.SWORD_INTENT;
+                    // 阿尔法专精（2026-12-29 改版）：大招（终式·渊裂） / 核心被动（共鸣·核心被动）
+                    way1 = HeroSubClass.ULTIMATE;
+                    way2 = HeroSubClass.CORE_PASSIVE;
                     break;
                 case MAGE:
                     way1 = HeroSubClass.BATTLEMAGE;

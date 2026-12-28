@@ -5,6 +5,7 @@ import com.watabou.utils.Random;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
+import studio.baka.satoripixeldungeon.actors.hero.HeroSubClass;
 import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
 import studio.baka.satoripixeldungeon.effects.AlphaUltimateFx;
 import studio.baka.satoripixeldungeon.items.BrokenSeal;
@@ -97,6 +98,8 @@ public class WndDebugCheats extends Window {
         row("大招A·场内", () -> previewUlt(AlphaUltimateFx.STYLE_A),
                 "大招B·特写", () -> previewUlt(AlphaUltimateFx.STYLE_B));
         row("能量 +15", this::addUltEnergy, "能量 = 60", this::fillUltEnergy);
+        row("专精·大招", () -> setSubClass(HeroSubClass.ULTIMATE),
+                "专精·核心被动", () -> setSubClass(HeroSubClass.CORE_PASSIVE));
         row("获得意识", this::giveMemory, "获得近战武器", this::giveMelee);
         row("获得巴顿全套", this::giveAllPatton, "获得达尔文全套", this::giveAllDarwin);
         row("获得凯瑟琳全套", this::giveAllCatherine, "获得腓特烈全套", this::giveAllFrederick);
@@ -344,6 +347,18 @@ public class WndDebugCheats extends Window {
         hero.energy = (float) Hero.MAX_ENERGY;
         GLog.p("能量：" + hero.energyText() + "/" + Hero.MAX_ENERGY + "（达到 " + (int) Math.ceil(hero.ultEnergyCost()) + " 可显示大招按钮）");
         updateStatus();
+    }
+
+    /** 调试：直接切换阿尔法专精（仅 WARRIOR；用于测试大招/核心被动两个方向）。 */
+    private void setSubClass(HeroSubClass sub) {
+        Hero hero = Dungeon.hero;
+        if (hero == null) return;
+        if (hero.heroClass != HeroClass.WARRIOR) {
+            GLog.w("专精切换仅第一角色阿尔法可用。");
+            return;
+        }
+        hero.subClass = sub;
+        GLog.p("阿尔法专精切换为：" + sub.title());
     }
 
     /** 阿尔法大招演出预览（只播动作/特效/音效；不扣能量/回合）。 */

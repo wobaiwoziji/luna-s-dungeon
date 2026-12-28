@@ -76,7 +76,7 @@
 - 改完必须：重编 APK → 重启桌面实测 → `git commit` → 后台重试 push → 回复给完整路径。
   细节见 `docs/LUNA_MOD_DESIGN.md` 第 6 节。
 
-- **阿尔法专精（2026-12-28 改为三消专精）**：`HeroSubClass.SIGNAL_BOOST`「星火·信号强化」（蓝球强化 5→8 回合、附伤 4/8/12%→6/12/18%、强化额外剑气 8/16/24%→12/24/36%）与 `HeroSubClass.SWORD_INTENT`「月华·刀光剑意」（剑意状态 6→9 回合、剑意球伤害 200%→260%、霸体 6→9 回合）；`HeroClass.WARRIOR`、`TomeOfMastery`、`WndClass.MasteryTab` 已映射，旧的 GLADIATOR/BERSERKER 不再给阿尔法。
+- **阿尔法专精（2026-12-29 改为「大招 / 核心被动」二选一）**：`HeroSubClass.ULTIMATE`「终式·渊裂」（大招「渊裂之术」总伤害 750%→900%，`AlphaUltimateFx.specDamageMult`×1.2）与 `HeroSubClass.CORE_PASSIVE`「共鸣·核心被动」（合并原星火/月华：蓝球强化 5→8 回合、Adrenaline 8 回合、附伤 4/8/12%→6/12/18%、额外剑气 8/16/24%→12/24/36%、剑意状态 6→9 回合、剑意伤害 200%→260%、霸体 6→9 回合）；`HeroClass.WARRIOR`、`TomeOfMastery`、`WndClass.MasteryTab`、`Badges` 已映射，旧存档 `SIGNAL_BOOST`/`SWORD_INTENT` 在 `HeroSubClass.restoreInBundle` 迁移为 CORE_PASSIVE；调试修改器有「专精·大招 / 专精·核心被动」。
 
 - **阿尔法初始武器「红樱」（`items/weapon/WornShortsword.java`，2026-12-28）**：中文名红樱；只有阿尔法装备红樱时三消生效
   （`WornShortsword.isHeld(hero)`：不获得新球、已有球在 SignalOrbBar 变灰不可点、SignalReadyFx 雾气特效停止、点击被拦）；

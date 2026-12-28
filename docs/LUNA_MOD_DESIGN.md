@@ -62,19 +62,14 @@
   售价固定 615 金币（`WornShortsword.PRICE=615`；`WndTradeItem.price` 对红樱特判直接返回 615，不乘 `5*(depth/5+1)` 深度倍率，之前 648 被放大成 6480）；其他角色游玩不刷新红樱。
 - 存档字段：`hy_fed` / `hy_asc` / `hy_stacks`（`WornShortsword.storeInBundle/restoreFromBundle`）。
 
-## 0.9 阿尔法专精（三消专精）
+## 0.9 阿尔法专精（2026-12-29 改为「大招 / 核心被动」二选一）
 
-阿尔法（WARRIOR）的两个专精已从旧的本能·ID解放 / 抑制·超我替换为三消机制的两个方向
-（`HeroSubClass.SIGNAL_BOOST` / `HeroSubClass.SWORD_INTENT`，`HeroClass.WARRIOR`、`TomeOfMastery`、`WndClass` 映射已改；
-旧 GLADIATOR/BERSERKER 代码保留但阿尔法不会再选到）：
+阿尔法（WARRIOR）专精改为大招与核心被动二选一（`HeroSubClass.ULTIMATE`「终式·渊裂」/ `HeroSubClass.CORE_PASSIVE`「共鸣·核心被动」；
+`HeroClass.WARRIOR`、`TomeOfMastery`、`WndClass`、`Badges` 映射已改；旧存档 `SIGNAL_BOOST` / `SWORD_INTENT` 读档时迁移为 `CORE_PASSIVE`）：
 
-- **星火·信号强化（SIGNAL_BOOST）**：蓝球强化状态 5→**8 回合**，三消蓝球的 Adrenaline 同步 8 回合；
-  强化近战附伤 4%/8%/12% → **6%/12%/18%**（×1.5）；强化状态消除剑意球的额外剑气每段 8%/16%/24% → **12%/24%/36%**（×1.5）。
-- **月华·刀光剑意（SWORD_INTENT）**：剑意状态 6→**9 回合**；剑意球剑气伤害 200% → **260%**（×1.3）；
-  释放剑气的霸体 6→**9 回合**（`SwordArmor.DURATION`×1.5）。
-
-实现位置：`SignalBoost.activate/onMeleeHit/isSignalBoostSpec`、`SignalOrbs.enterSwordState`、`SwordIntent.attack`；
-文案在 messages/actors/actors(_zh).properties 的 `actors.hero.herosubclass.signal_boost*` / `sword_intent*`。
+- **终式·渊裂（ULTIMATE，大招专精）**：大招「渊裂之术」总伤害 750% → **900%**（每段 pct ×1.2：七连 7×60% + 横扫 240% + 终斩 240%）。实现 `AlphaUltimateFx.specDamageMult`（`ULTIMATE_SPEC_MULT=1.20f`）。
+- **共鸣·核心被动（CORE_PASSIVE，核心被动专精）**：合并原「星火·信号强化」与「月华·刀光剑意」全部强化——蓝球强化 5→**8 回合**、Adrenaline 同步 8 回合、强化近战附伤 4/8/12%→**6/12/18%**、强化额外剑气 8/16/24%→**12/24/36%**；剑意状态 6→**9 回合**、剑意球剑气 200%→**260%**、释放剑气的霸体 6→**9 回合**。
+- 实现：`SignalBoost.isSignalBoostSpec`、`SignalOrbs.enterSwordState`、`SwordIntent.attack` 判断改为 `HeroSubClass.CORE_PASSIVE`；文案 `actors.hero.herosubclass.ultimate*` / `core_passive*`（`actors_zh.properties` UTF-8、`actors.properties` GBK）；调试修改器新增「专精·大招」「专精·核心被动」切换按钮。
 
 ## 1. 信号球系统（阿尔法 / WARRIOR）——已完成，勿重做
 

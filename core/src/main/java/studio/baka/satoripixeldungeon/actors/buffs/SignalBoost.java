@@ -60,9 +60,9 @@ public class SignalBoost extends FlavourBuff {
         this.tier = Math.max(1, Math.min(3, tier));
     }
 
-    /** 专精「星火·信号强化」：强化状态持续 5→8 回合、附伤百分比 ×1.5、额外剑气百分比 ×1.5。 */
+    /** 专精「共鸣·核心被动」（HeroSubClass.CORE_PASSIVE）：强化状态持续 5→8 回合、附伤百分比 ×1.5、额外剑气百分比 ×1.5。 */
     public static boolean isSignalBoostSpec(Hero hero) {
-        return hero != null && hero.subClass == HeroSubClass.SIGNAL_BOOST;
+        return hero != null && hero.subClass == HeroSubClass.CORE_PASSIVE;
     }
 
     /** Enters or refreshes the enhanced state with the given orb count (1/2/3). */
@@ -87,7 +87,7 @@ public class SignalBoost extends FlavourBuff {
         if (boost == null) return;
         int base = hero.damageRoll();
         if (base < 0) base = 0;
-        float mult = isSignalBoostSpec(hero) ? 1.5f : 1f;   // 专精「星火」附伤 4/8/12% → 6/12/18%
+        float mult = isSignalBoostSpec(hero) ? 1.5f : 1f;   // 核心被动专精附伤 4/8/12% → 6/12/18%
         int dmg = base <= 0 ? 0 : Math.max(1, Math.round(base * boost.tier * PCT_PER_TIER * mult));
         for (int i = 0; i < EXTRA_HITS; i++) {
             if (!enemy.isAlive()) break;
