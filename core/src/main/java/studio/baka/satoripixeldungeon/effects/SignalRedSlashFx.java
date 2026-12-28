@@ -69,7 +69,7 @@ public class SignalRedSlashFx {
     /** 三笔全部画完的总时长（秒）= 2 * TRI_EDGE_DELAY + TRI_EDGE_TIME = 0.28s；之后才爆发斩击。 */
     public static final float TRI_TOTAL = TRI_EDGE_DELAY * 2f + TRI_EDGE_TIME;
     /** 三角形外接半径（px，纵向压扁 0.8 模拟地面透视）。 */
-    private static final float TRI_RADIUS = 26f;   // 用户 2026-12-28：三角形要包住第二段交叉刀光（21px 包不住；取 26px，刀光也再缩到能放进三角形内）
+    private static final float TRI_RADIUS = 34f;   // 用户 2026-12-28：红球特效整体再放大点——26 → 34px（刀光/碎片/火花同步等比放大，仍包在三角形内）
 
     // ---- 中间三笔交叉白色斩线（用户参考图：两条长斜线 \ 和 / + 一条较短横线 —，在中心交叉）----
     /** 每笔斩线“画”出来的时长（秒）。 */
@@ -145,8 +145,8 @@ public class SignalRedSlashFx {
         int shards = 7;
         for (int i = 0; i < shards; i++) {
             float a = (float) Math.toRadians(Random.Float(0f, 360f));
-            float sp = Random.Float(45f, 110f);
-            layer.add(new Shard(tx + Random.Float(-7f, 7f), ty + Random.Float(-5f, 5f),
+            float sp = Random.Float(58f, 140f);
+            layer.add(new Shard(tx + Random.Float(-9f, 9f), ty + Random.Float(-7f, 7f),
                     (float) Math.cos(a) * sp, (float) Math.sin(a) * sp - 10f,
                     Random.Float(0f, 360f), Random.Float(30f, 90f),
                     Random.Float(0.30f, 0.50f), 0.04f + Random.Float(0f, 0.06f)));
@@ -157,9 +157,9 @@ public class SignalRedSlashFx {
         // 刀光端点全部收在三角形（TRI_RADIUS=26，纵向 ×0.8）内：斜线 (±6, ±8.5)，短横线 x -7.5..6.5。
         float[][] lines = {
                 // x1, y1, x2, y2 (相对 tx,ty)                    角度约 -55°（左上→右下）
-                {-6f, -8.5f, 6f, 8.5f},
-                {6f, -8.5f, -6f, 8.5f},      // 右上→左下（/）
-                {-7.5f, 0.2f, 6.5f, -2.2f},  // 左→右微上斜短横线（—）
+                {-8f, -11.3f, 8f, 11.3f},
+                {8f, -11.3f, -8f, 11.3f},     // 右上→左下（/）
+                {-10f, 0.3f, 8.6f, -2.9f},    // 左→右微上斜短横线（—）
         };
         // 用户 2026-12-28：前面（画三角）和后面（交叉刀光）同时进行——刀光延迟不再加 TRI_TOTAL，
         // 从点击后 0 / 0.05 / 0.10s 就与三角笔画一起出现。
@@ -174,7 +174,7 @@ public class SignalRedSlashFx {
         int count = 14;
         for (int i = 0; i < count; i++) {
             float ang = (float) (Math.PI * 2 * i / count + Random.Float(-0.35f, 0.35f));
-            float sp = Random.Float(26f, 78f);
+            float sp = Random.Float(34f, 100f);
             float delay = Random.Float(0.04f, 0.28f);   // 与三角/刀光同时
             float vx = (float) Math.cos(ang) * sp;
             float vy = (float) Math.sin(ang) * sp * 0.8f - 8f;
@@ -188,7 +188,7 @@ public class SignalRedSlashFx {
                     break;
                 }
             }
-            layer.add(new Spark(tx + Random.Float(-5f, 5f), ty + Random.Float(-5f, 5f),
+            layer.add(new Spark(tx + Random.Float(-7f, 7f), ty + Random.Float(-7f, 7f),
                     vx, vy, Random.Float(0.22f, 0.45f), delay, col));
         }
     }
@@ -254,7 +254,7 @@ public class SignalRedSlashFx {
             float len = (float) Math.hypot(dx, dy);
             origin.set(0f, texH / 2f);
             angle = (float) Math.toDegrees(Math.atan2(dy, dx));
-            scale.set(len / texW, 0.60f);
+            scale.set(len / texW, 0.78f);
             x = x1;
             y = y1 - origin.y;
             alpha(0.8f);
@@ -321,7 +321,7 @@ public class SignalRedSlashFx {
             float len = (float) Math.hypot(dx, dy);
             origin.set(0f, texH / 2f);
             angle = (float) Math.toDegrees(Math.atan2(dy, dx));
-            scale.set(len / texW, 0.68f);
+            scale.set(len / texW, 0.85f);
             x = x1;
             y = y1 - origin.y;
             alpha(0f);
@@ -379,7 +379,7 @@ public class SignalRedSlashFx {
             super("spark_white.png");
             hardlight(0xFFFFFF);
             origin.set(width / 2f, height / 2f);
-            scale.set(2.2f, 2.2f);
+            scale.set(2.8f, 2.8f);
             this.x1 = x1;
             this.y1 = y1;
             this.x2 = x2;
@@ -417,7 +417,7 @@ public class SignalRedSlashFx {
             this.x = x - origin.x;
             this.y = y - origin.y;
             angle = rotDeg;
-            scale.set(0.65f);
+            scale.set(0.85f);
             this.vx = vx;
             this.vy = vy;
             this.spin = spin;
@@ -445,7 +445,7 @@ public class SignalRedSlashFx {
             y += vy * Game.elapsed;
             angle += spin * Game.elapsed;
             alpha(1f - p * p);
-            float s = 0.65f * (1f - 0.4f * p);
+            float s = 0.85f * (1f - 0.4f * p);
             scale.set(s);
         }
     }
