@@ -77,3 +77,9 @@
   细节见 `docs/LUNA_MOD_DESIGN.md` 第 6 节。
 
 - **阿尔法专精（2026-12-28 改为三消专精）**：`HeroSubClass.SIGNAL_BOOST`「星火·信号强化」（蓝球强化 5→8 回合、附伤 4/8/12%→6/12/18%、强化额外剑气 8/16/24%→12/24/36%）与 `HeroSubClass.SWORD_INTENT`「月华·刀光剑意」（剑意状态 6→9 回合、剑意球伤害 200%→260%、霸体 6→9 回合）；`HeroClass.WARRIOR`、`TomeOfMastery`、`WndClass.MasteryTab` 已映射，旧的 GLADIATOR/BERSERKER 不再给阿尔法。
+
+- **阿尔法初始武器「红樱」（`items/weapon/WornShortsword.java`，2026-12-28）**：中文名红樱；只有阿尔法装备红樱时三消生效
+  （`WornShortsword.isHeld(hero)`：不获得新球、已有球在 SignalOrbBar 变灰不可点、SignalReadyFx 雾气特效停止、点击被拦）；
+  不支持强化卷轴（`isUpgradable=false`）；界面多「升阶」「强化」两按钮：强化只能喂近战武器 `MeleeWeapon`（每 3 把 +1 伤害），
+  升阶只能喂另一把红樱（最多 2 阶，每阶 +3 伤害；1 阶：消球每颗 +1 层剑意上限 10 层每层伤害 +2%；2 阶：进入剑意状态额外 +1 剑意球，
+  共 +3 个）；商店仅阿尔法游玩时固定上架一把红樱，售价 648 金币（ShopRoom.generateItems + WornShortsword.price()）。

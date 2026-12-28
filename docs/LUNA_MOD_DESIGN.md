@@ -20,6 +20,23 @@
 - **注释维护约定（硬性）**：每次改动前先读相关文件顶部中文注释与本文件对应章节；改动后同步更新注释
   （规则/数值/入口/怎么改）以及本文件对应条目（行为或数值变化时），随代码一起提交，保证下一轮会话不重复设计。
 
+## 0.8 阿尔法初始武器「红樱」（WornShortsword 改，2026-12-28）
+
+- 阿尔法初始武器 `items/weapon/WornShortsword.java`（原 恋恋的刀）改名 **红樱**（文案 `items.weapon.wornshortsword.*`，中英）。
+- **三消启用条件**：只有阿尔法（WARRIOR）正装备红樱时触发三消机制（`WornShortsword.isHeld(hero)`）：
+  不加新信号球（`SignalOrbs.gainRandom/gain` 检查）；`SignalOrbBar` 的点击、`SignalReadyFx` 的雾气/橙红竖线特效都要求装备红樱；
+  换成别的武器时已有信号球在 UI 上**变灰**（`OrbButton.setUsable(false)` 用 `tint(0x4A4A4A,0.85)`、白点也染灰）且不可点击，
+  切回红樱恢复彩色可点（`SignalOrbBar.update` 用 `lastUsable` 检测变化并刷新）。
+- **不支持强化卷轴**：`isUpgradable()=false`。
+- **强化按钮**（`AC_ENHANCE`）：只能喂**近战武器**（`MeleeWeapon`，`WndBag.Mode.WEAPON`）→ `fedMelee++`，
+  每喂 3 把红樱伤害 +1（`flatBonus = fedMelee/3 + ascension*3`，加到 `min/max`）。
+- **升阶按钮**（`AC_ASCEND`）：只能喂另一把**红樱**（`WornShortsword`），最多 2 阶；每阶 +3 伤害。
+  1 阶解锁效果①：消除信号球（任意颜色、每颗）累积 1 层剑意 `orbStacks`（上限 10 层），每层红樱伤害 +2%
+  （`damageRoll` ×(1+0.02×stacks)）；2 阶解锁效果②：进入剑气状态时额外 +1 个剑意球（`SignalOrbs.enterSwordState`：总额外 3 个）。
+- **商店固定刷新**：`ShopRoom.generateItems` 中仅当 `Dungeon.hero.heroClass == WARRIOR` 时每个商店额外上架一把红樱，
+  `price()=648` 金币；其他角色游玩不刷新红樱。
+- 存档字段：`hy_fed` / `hy_asc` / `hy_stacks`（`WornShortsword.storeInBundle/restoreFromBundle`）。
+
 ## 0.9 阿尔法专精（三消专精）
 
 阿尔法（WARRIOR）的两个专精已从旧的本能·ID解放 / 抑制·超我替换为三消机制的两个方向

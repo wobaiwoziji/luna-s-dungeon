@@ -5,6 +5,7 @@ import com.watabou.utils.Random;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.buffs.Buff;
 import studio.baka.satoripixeldungeon.actors.buffs.SwordState;
+import studio.baka.satoripixeldungeon.items.weapon.WornShortsword;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -145,8 +146,12 @@ public class SignalOrbs {
         for (int i = 0; i < ORBS.size(); i++) {
             ORBS.set(i, SWORD);
         }
-        // 额外获得 2 个剑意球（新球插最左；满 20 个则不再增加）
-        for (int i = 0; i < 2; i++) {
+        // 额外获得 2 个剑意球；红樱升阶 2 阶效果②：进入剑气状态额外再 +1 个剑意球（共 3 个）
+        int extraOrbs = 2;
+        WornShortsword hy = WornShortsword.equipped(Dungeon.hero);
+        if (hy != null && hy.ascension >= 2) extraOrbs += 1;
+        // （新球插最左；满 20 个则不再增加）
+        for (int i = 0; i < extraOrbs; i++) {
             if (ORBS.size() < MAX_ORBS) {
                 ORBS.add(0, SWORD);
                 IDS.add(0, nextId++);
@@ -173,6 +178,8 @@ public class SignalOrbs {
     /** 新球插入最左端（index 0，新球在左、老球在右；满 12 显示时新球进左侧隐藏堆，不顶掉老球）；满了返回 -1。
      *  剑意状态下获得的球固定为剑意球（SWORD）。 */
     public static int gainRandom() {
+        // 只有阿尔法装备红樱时才会触发三消机制并获得信号球；换别的武器不加新球（旧球保留但变灰不可点）
+        if (!WornShortsword.isHeld(Dungeon.hero)) return -1;
         if (ORBS.size() >= MAX_ORBS) return -1;
         int color = swordState ? SWORD : Random.Int(3);
         ORBS.add(0, color);
@@ -182,6 +189,7 @@ public class SignalOrbs {
     }
 
     public static void gain(int color) {
+        if (!WornShortsword.isHeld(Dungeon.hero)) return;
         if (ORBS.size() >= MAX_ORBS) return;
         int c = swordState ? SWORD : Math.max(RED, Math.min(YELLOW, color));
         ORBS.add(0, c);

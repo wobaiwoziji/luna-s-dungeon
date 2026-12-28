@@ -2,6 +2,8 @@ package studio.baka.satoripixeldungeon.levels.rooms.special;
 
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.hero.Belongings;
+import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
+import studio.baka.satoripixeldungeon.items.weapon.WornShortsword;
 import studio.baka.satoripixeldungeon.actors.mobs.Mob;
 import studio.baka.satoripixeldungeon.actors.mobs.npcs.Shopkeeper;
 import studio.baka.satoripixeldungeon.items.*;
@@ -179,6 +181,12 @@ public class ShopRoom extends SpecialRoom {
                     Generator.random(Generator.Category.POTION) :
                     Generator.random(Generator.Category.SCROLL));
 
+
+        // 用户 2026-12-28：阿尔法游玩时商店固定刷新一把红樱（售价 648 金币，见 WornShortsword.price()）；
+        // 其他角色游玩时商店不刷新红樱。
+        if (Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.WARRIOR) {
+            itemsToSpawn.add(new WornShortsword().identify());
+        }
 
         itemsToSpawn.add(new SmallRation());
         itemsToSpawn.add(new SmallRation());

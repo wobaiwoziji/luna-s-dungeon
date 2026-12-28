@@ -22,6 +22,7 @@ import studio.baka.satoripixeldungeon.effects.SignalReadyFx;
 import studio.baka.satoripixeldungeon.effects.SignalRedSlashFx;
 import studio.baka.satoripixeldungeon.effects.SignalSlashFx;
 import studio.baka.satoripixeldungeon.effects.YellowOrbDash;
+import studio.baka.satoripixeldungeon.items.weapon.WornShortsword;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -103,6 +104,7 @@ public class SignalOrbBar extends Component {
     private OrbButton[] orbs;
     private Image[] dots;
     private int lastRevision = -1;
+    private boolean lastUsable = true;   // 上次刷新时是否装备红樱（阿尔法）——用于变灰/恢复
 
     public static boolean isActiveHero() {
         return Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.WARRIOR;
@@ -139,12 +141,14 @@ public class SignalOrbBar extends Component {
             }
             return;
         }
-        if (SignalOrbs.revision() != lastRevision) {
+        boolean usable = WornShortsword.isHeld(Dungeon.hero);
+        if (SignalOrbs.revision() != lastRevision || usable != lastUsable) {
+            lastUsable = usable;
             refresh();
         }
-        // 三消蓝球后等待任意三消期间的角色持续特效（雾气 + 红色竖线火花）：读档/切层/首帧保证存在；
-        // 状态结束（任意三消进入剑意状态、exitSwordState、reset）由 SignalReadyFx.update 自动移除。
-        if (SignalOrbs.isBlueTripleReady()) {
+        // 三消蓝球后等待任意三消期间的角色持续特效（雾气 + 橙色竖线火花）：读档/切层/首帧保证存在；
+        // 只有装备红樱（阿尔法）时显示；状态结束/换武器由 SignalReadyFx.update 自动移除。
+        if (usable && SignalOrbs.isBlueTripleReady()) {
             SignalReadyFx.start();
         }
     }
@@ -174,6 +178,8 @@ public class SignalOrbBar extends Component {
 
         float bankLeft = Math.round(x + Math.max(0f, width - RIGHT_MARGIN - BANK_W));
         float curY = Math.round(y + (HEIGHT - ORB) / 2f);
+        // 未装备红樱（或不是阿尔法）：信号球变灰、不可点击
+        boolean usable = WornShortsword.isHeld(Dungeon.hero);
 
         for (int k = 0; k < MAX; k++) {
             if (k < count) {
@@ -197,11 +203,13 @@ public class SignalOrbBar extends Component {
                 }
                 b.setPos(targetX, curY);
                 b.visible = true;
+                b.setUsable(usable);
                 if (k < count - 1 && needsDot(group, idx, idx + 1)) {
                     Image d = dots[k];
                     // 白点放在第 slot 格与第 slot+1 格之间的 2px 空位里
                     d.x = Math.round(bankLeft + slot * SLOT + ORB);
                     d.y = Math.round(curY + (ORB - d.height) / 2f);
+                    if (usable) d.resetColor(); else d.tint(0x666666, 0.8f);
                     d.visible = true;
                 } else {
                     dots[k].visible = false;
@@ -353,6 +361,14 @@ public class SignalOrbBar extends Component {
         private int orbIndex = -1;
         private int orbId = -1;
         private float pulse = 0f;
+        private boolean usable = true;
+
+        /** 未装备红樱时图标变灰（可点击性由 onClick 与热区外层统一拦住）。 */
+        void setUsable(boolean u) {
+            usable = u;
+            if (icon == null) return;
+            if (u) icon.resetColor(); else icon.tint(0x4A4A4A, 0.85f);
+        }
         // 滑动动画（从左往右滑入/补位）：slide 是相对最终格位的水平偏移（负=在格位左侧，0=到位），
         // startSlide(offset) 设定起点并按 SLIDE_SPEED 匀速滑回 0。SLIDE_SPEED 上限/下限用
         // startSlide 里的时长 0.10~0.28s 控制。
@@ -440,6 +456,8 @@ public class SignalOrbBar extends Component {
             // 消耗信号球都要占用回合：英雄未就绪（正在行动/动画/敌方回合）时点击无效，避免“免费”消耗
             Hero hero = Dungeon.hero;
             if (hero == null || !hero.isAlive() || !hero.ready) return;
+            // 只有阿尔法持有红樱时才能触发三消：换成别的武器后信号球变灰不可点
+            if (!WornShortsword.isHeld(hero)) return;
             int color = SignalOrbs.colorAt(orbIndex);
             int[] group = SignalOrbs.groups();
             boolean grouped = group[orbIndex] != -1;
@@ -460,6 +478,9 @@ public class SignalOrbBar extends Component {
             }
 
             int consumed = SignalOrbs.consumeAt(orbIndex);
+            // 红樱升阶 1 阶效果①：消除信号球时每颗累积 1 层剑意（上限 10 层，每层伤害 +2%）
+            WornShortsword hy = WornShortsword.equipped(hero);
+            if (hy != null && hy.ascension >= 1) hy.addOrbStacks(consumed);
 
             // 核心被动“剑意状态”（用户需求，数据状态见 SignalOrbs，战斗见 SwordIntent）：
             // 1) 先三消一次蓝色信号球（consumed==3 且 color==BLUE）→ blueTripleReady=true；

@@ -8,6 +8,7 @@ import com.watabou.utils.Random;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
+import studio.baka.satoripixeldungeon.items.weapon.WornShortsword;
 import studio.baka.satoripixeldungeon.scenes.GameScene;
 import studio.baka.satoripixeldungeon.sprites.CharSprite;
 
@@ -48,7 +49,7 @@ public class SignalReadyFx extends Group {
 
     /** 开始（或确保存在）特效：只在 blueTripleReady 且武器层存在时创建。 */
     public static void start() {
-        if (!SignalOrbs.isBlueTripleReady()) return;
+        if (!SignalOrbs.isBlueTripleReady() || !WornShortsword.isHeld(Dungeon.hero)) return;
         if (current != null && current.parent != null && current.exists) return;
         if (Dungeon.hero == null || !Dungeon.hero.isAlive() || Dungeon.hero.sprite == null) return;
         Group layer = GameScene.weaponLayer != null ? GameScene.weaponLayer : Dungeon.hero.sprite.parent;
@@ -71,7 +72,7 @@ public class SignalReadyFx extends Group {
     @Override
     public void update() {
         Hero hero = Dungeon.hero;
-        if (!SignalOrbs.isBlueTripleReady() || hero == null || !hero.isAlive()
+        if (!SignalOrbs.isBlueTripleReady() || !WornShortsword.isHeld(hero) || hero == null || !hero.isAlive()
                 || hero.sprite == null || !hero.sprite.exists) {
             stop();
             return;
