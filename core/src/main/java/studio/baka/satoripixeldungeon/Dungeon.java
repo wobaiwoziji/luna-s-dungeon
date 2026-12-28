@@ -177,6 +177,7 @@ public class Dungeon {
 		quickslot.reset();
 		QuickSlotButton.reset();
 		SignalOrbs.reset();   // 新开一局清空阿尔法信号球（SignalOrbs 为静态状态，需在 init 重置）
+		studio.baka.satoripixeldungeon.utils.DebugCheats.resetForNewGame();   // 每次新开游戏都要重新输入开发者模式密码
 		
 		depth = -1;
 		gold = 0;

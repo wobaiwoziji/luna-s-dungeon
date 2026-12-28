@@ -32,7 +32,7 @@
 
 ## 0.7 调试修改器（2026-12-28）
 
-用户要求做一个快速检验调试用的修改器。入口（用户 2026-12-29 改为隐藏式）：**暂停菜单 → 「开发者模式」→ 数字键盘输入密码 `1145141919810` → 确定**（`windows/WndDevPassword.java`，`WndGame` 新增按钮）；密码正确后 `DebugCheats.enabled=true`，游戏界面**左上角状态栏下方才出现齿轮作弊按钮**（`GameScene.update` 每帧按 enabled 控制显示），点击打开 `windows/WndDebugCheats.java`。默认不显示任何作弊按钮，重启需重新输入密码。
+用户要求做一个快速检验调试用的修改器。入口（用户 2026-12-29 改为隐藏式）：**暂停菜单 → 「开发者模式」→ 数字键盘输入密码 `1145141919810` → 确定**（`windows/WndDevPassword.java`，`WndGame` 新增按钮）；密码正确后 `DebugCheats.enabled=true`，游戏界面**左上角状态栏下方才出现齿轮作弊按钮**（`GameScene.update` 每帧按 enabled 控制显示），点击打开 `windows/WndDebugCheats.java`。默认不显示任何作弊按钮；**每次新开一局游戏（`Dungeon.init` 调 `DebugCheats.resetForNewGame()`）都会清空 enabled 并关闭锁血/一击必杀，必须重新输入密码**。
 
 - **楼层**：`楼层 -1 / +1`，`跳至 5/10/15/20/25/30 层`（`InterlevelScene.Mode.JUMP` + `InterlevelScene.jumpDepth`；`jump()` 直接 `Dungeon.depth = target-1; Dungeon.newLevel()` 重新生成目标层并保留英雄/背包/金币；loading 文案 `scenes.interlevelscene$mode.jump`）。
 - **金币**：`+100`、`+1000`、`=99999`、清空（直接改 `Dungeon.gold`）。

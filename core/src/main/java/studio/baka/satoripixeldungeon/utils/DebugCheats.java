@@ -19,6 +19,16 @@ public class DebugCheats {
      *  游戏界面才显示左上角作弊（调试修改器）按钮；运行时静态变量，重启应用后需重新输入密码）。 */
     public static boolean enabled = false;
 
+    /**
+     * 新开一局游戏时调用（Dungeon.init）：用户要求每次新开游戏都要重新在暂停菜单→开发者模式输入一次密码，
+     * 因此清空 enabled（作弊按钮隐藏）并同时关闭锁血/一击必杀开关。
+     */
+    public static void resetForNewGame() {
+        enabled = false;
+        godMode = false;
+        oneHitKill = false;
+    }
+
     /** 锁血挂：开启后英雄不受伤（受击时直接满血）。 */
     public static boolean godMode = false;
 
