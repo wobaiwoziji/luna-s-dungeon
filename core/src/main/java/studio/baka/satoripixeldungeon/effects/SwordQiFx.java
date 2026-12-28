@@ -30,10 +30,10 @@ import java.util.ArrayList;
  *   <li>飞行：从自机中心沿 {@link Ballistica} 投掷物路径（{@code MAGIC_BOLT}：撞墙停墙前、遇第一个角色即停）
  *       飞向目标/碰撞格中心，速度 {@link #SPEED}=380px/s，有移动动画（月牙凸面朝飞行方向，位置随飞行线性推进）；
  *       攻击范围 {@link #RANGE_TILES}=20 格，不能穿墙打下一个房间的敌人。</li>
- *   <li>命中（用户需求：<b>一个剑气只能攻击一个敌人</b>）：沿路径到达第一个存活 ENEMY 即调用一次
- *       {@link HitListener#onHit(Mob)} 并立刻停止（命中第一个敌人后剑气消失，不再穿透/命中后面敌人），
- *       由 SwordIntent 先触发受击反馈 {@code HeroSprite.onAttackHit(mob)} 再结算伤害；没有敌人则飞到终点消失，
- *       不会半路消失（{@link #MIN_FLIGHT}=0.10s 下限保证短距离也能看到飞行）。</li>
+ *   <li>命中（2026-12-29 用户需求：<b>剑气可穿透敌人但不能穿墙</b>）：沿路径经过的每个存活 ENEMY
+ *       都会调用一次 {@link HitListener#onHit(Mob)}（同一敌人只结算一次），剑气继续飞行直到路径终点
+ *       （被墙/不可通行地形挡住或达到 20 格射程）；由 SwordIntent 先触发受击反馈
+ *       {@code HeroSprite.onAttackHit(mob)} 再结算伤害；{@link #MIN_FLIGHT}=0.10s 下限保证短距离也能看到飞行。</li>
  * </ul>
  * 加在 {@code GameScene.weaponLayer}（世界坐标，角色/墙之上）。
  *
@@ -55,7 +55,7 @@ public class SwordQiFx {
     private static final float MIN_FLIGHT = 0.10f;
     private static final float TILE_PX = 16f;
 
-    /** 剑气命中回调（在渲染线程 update 中触发；一个剑气最多调用一次 = 只攻击一个敌人）。 */
+    /** 剑气命中回调（在渲染线程 update 中触发；穿透路径上每个敌人各调用一次，同一敌人不重复）。 */
     public interface HitListener {
         void onHit(Mob mob);
     }
@@ -79,24 +79,21 @@ public class SwordQiFx {
 
         PointF from = hero.sprite.center();
 
-        // 类似投掷物品：用 Ballistica.MAGIC_BOLT（STOP_CHARS | STOP_TERRAIN）沿投掷物路径前进，
-        // 撞到墙壁/不可通行格时停在墙前一格（不能穿墙去打下一个房间的敌人），遇到第一个角色（敌人/友军）即停。
-        Ballistica line = new Ballistica(hero.pos, targetCell, Ballistica.MAGIC_BOLT);
-        int endCell = line.collisionPos != null ? line.collisionPos : targetCell;
-        if (endCell == hero.pos) return;   // 紧邻即墙/被挡：没有可飞行路径
-        int endIdx = line.path.indexOf(endCell);
-        if (endIdx < 0) endIdx = line.path.size() - 1;
+        // 2026-12-29：可穿透敌人、不能穿墙——只用 STOP_TERRAIN 取直线路径（不因敌人停下），
+        // 从自机沿 hero→targetCell 方向一直取到墙/不可通行格前或 20 格射程上限，
+        // 路径上的前后敌人都会被“命中判定”依次命中。
+        Ballistica line = new Ballistica(hero.pos, targetCell, Ballistica.STOP_TERRAIN);
         ArrayList<Integer> pathCells = new ArrayList<>();
-        for (int i = 1; i <= endIdx; i++) {
+        for (int i = 1; i < line.path.size(); i++) {
             int cell = line.path.get(i);
             if (cell == hero.pos) continue;
-            // 墙格本身不飞入（collisionPos 是墙前一格；这里再兜底防止终点落在可见墙格上）
-            if (Dungeon.level.solid[cell]) break;
+            // 不能穿墙：遇到墙/不可通行格立即停止，墙后的敌人不会被剑气命中
+            if (Dungeon.level.solid[cell] || !Dungeon.level.passable[cell]) break;
             pathCells.add(cell);
             if (pathCells.size() >= RANGE_TILES) break;
         }
         if (pathCells.isEmpty()) return;
-        // 若中途被墙/角色挡住，剑气飞到最后一个合法格后消失，不会命中墙后/下一个房间的敌人。
+        // 剑气飞到最后一个合法格（墙前或射程尽头）后消失，穿透途中命中所有敌人。
         int lastCell = pathCells.get(pathCells.size() - 1);
         PointF tc = DungeonTilemap.tileCenterToWorld(lastCell);
         float ex = tc.x;
@@ -181,13 +178,14 @@ public class SwordQiFx {
         layer.add(new Crescent(sx + ux * 6f, sy + uy * 6f, ex, ey, dur, rot, cells, listener, delay));
     }
 
-    /** 单个白色月牙：直线飞到终点；路径上每格敌人到达时触发一次命中回调，末端淡出。 */
+    /** 单个白色月牙：直线飞到终点；路径上每格敌人到达时触发一次命中回调（可穿透多个敌人），末端淡出。 */
     private static class Crescent extends Image {
         private final PointF start, end;
         private final float dur, rotDeg, dist;
         private final ArrayList<Cell> cells;
         private final HitListener listener;
         private final boolean[] fired;
+        private final ArrayList<Mob> hitMobs = new ArrayList<>();
         private float life = 0f;
         private float delay;
 
@@ -230,39 +228,35 @@ public class SwordQiFx {
             // 到达前保持不透明，最后 15% 淡出
             alpha(p < 0.85f ? 1f : Math.max(0f, 1f - (p - 0.85f) / 0.15f));
 
-            // 一个剑气只攻击一个敌人（用户需求）：按路径顺序到达第一个存活 ENEMY 即命中并停止飞行，
-            // 不再继续穿透/命中后面的敌人；没有敌人被命中则飞到终点后消失（终点格再做一次兜底判定）。
+            // 2026-12-29：剑气穿透敌人——沿路径依次对经过的每个存活 ENEMY 触发命中回调并继续飞行；
+            // 同一敌人只命中一次；路径本身最多取到墙前/20 格，所以不会穿墙。
             float traveled = dist * p;
-            boolean hitDone = false;
             for (int i = 0; i < cells.size(); i++) {
                 if (fired[i]) continue;
                 Cell c = cells.get(i);
                 if (traveled + 0.001f < c.proj) continue;
                 fired[i] = true;
-                Char ch = Actor.findChar(c.cell);
-                if (ch instanceof Mob && ch.isAlive() && ch.alignment == Char.Alignment.ENEMY) {
-                    if (listener != null) listener.onHit((Mob) ch);
-                    hitDone = true;
-                    break;   // 只打这一个敌人，剑气命中即消失
-                }
-            }
-
-            if (hitDone) {
-                killAndErase();
-                return;
+                hitEnemyAt(c.cell);
             }
 
             if (life >= dur) {
-                // 终点格兜底（投影/移动误差导致飞过目标）：只命中终点格的一个敌人
-                for (int i = cells.size() - 1; i >= 0; i--) {
+                // 终点兜底：投影/移动误差漏掉的路径格按顺序补齐命中
+                for (int i = 0; i < cells.size(); i++) {
                     if (fired[i]) continue;
-                    Char ch = Actor.findChar(cells.get(i).cell);
-                    if (ch instanceof Mob && ch.isAlive() && ch.alignment == Char.Alignment.ENEMY) {
-                        if (listener != null) listener.onHit((Mob) ch);
-                        break;
-                    }
+                    fired[i] = true;
+                    hitEnemyAt(cells.get(i).cell);
                 }
                 killAndErase();
+            }
+        }
+
+        private void hitEnemyAt(int cell) {
+            Char ch = Actor.findChar(cell);
+            if (ch instanceof Mob && ch.isAlive() && ch.alignment == Char.Alignment.ENEMY) {
+                Mob m = (Mob) ch;
+                if (hitMobs.contains(m)) return;
+                hitMobs.add(m);
+                if (listener != null) listener.onHit(m);
             }
         }
     }

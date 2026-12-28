@@ -594,3 +594,5 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 2026-12-29：阿尔法大招范围改为以自机为半径 **6 格**（`Dungeon.level.distance`），victims 仅包含面向方向（特效方向，`facingLeft` 半区）内可见存活敌人；与特效方向相反的背后敌人不受伤（不再以目标为中心波及 2 格）。`pickFrontTarget(hero, 6)`。
 
 - 2026-12-29：明确大招命中方向判定 `inFrontHalf(dx, facingLeft)`：正方向半区含正前方、正前方左右两侧（dx=0）与左右斜前方（投影>=0）全部可命中；只有反方向一侧（背后，投影<0）不受伤。
+
+- 2026-12-29：剑意球剑气改为**可穿透敌人、不能穿墙**——`SwordQiFx.launchAt` 用 `Ballistica.STOP_TERRAIN` 沿自机→目标方向取到墙/不可通行格前或 20 格射程；`Crescent.update` 经过每个存活敌人依次回调（`hitMobs` 去重）后继续飞，终点补齐遗漏；强化状态额外剑气同样穿透。

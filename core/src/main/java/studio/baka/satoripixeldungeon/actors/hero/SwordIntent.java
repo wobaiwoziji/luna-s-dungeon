@@ -37,12 +37,12 @@ import studio.baka.satoripixeldungeon.ui.QuickSlotButton;
  *       沿 {@code Ballistica.MAGIC_BOLT} 投掷物路径飞向目标/撞墙即停（{@link SwordQiFx#launchAt}，
  *       素材 signal_slash_wave.png，约 27→35px 宽，不能穿过墙壁打下一个房间的敌人）；
  *       没有可见敌人则朝面向方向直飞最多 {@link SwordQiFx#FORWARD_TILES}=6 格（撞墙前停止，{@link SwordQiFx#launchForward}）；
- *       经过路径上的第一个敌人时先触发<b>受击反馈</b>（{@code HeroSprite.onAttackHit(mob)}，战士为 impactCross）
- *       再结算伤害（一个剑气只打一个敌人）；</li>
+ *       经过路径上的每个敌人时都先触发<b>受击反馈</b>（{@code HeroSprite.onAttackHit(mob)}，战士为 impactCross）
+ *       再结算伤害（2026-12-29：剑气可穿透多个敌人，但不能穿墙）；</li>
  *   <li>强化状态下消除剑意球（SignalBoost 存在时）：额外释放 {@link #EXTRA_QI_COUNT}=2 段剑气，
  *       每段按消球数 1/2/3 造成 <b>8%/16%/24%</b> 攻击伤害
  *       （{@code round(hero.damageRoll() * consumed * EXTRA_QI_PCT_PER_ORB)}，base&gt;0 最低 1），
- *       错峰 0.08s/0.16s 发射，每段同样只命中路径上第一个敌人并带受击反馈；
+ *       错峰 0.08s/0.16s 发射，每段同样可穿透路径上的多个敌人并带受击反馈；
  *       每个被消耗的剑意球造成一次 {@link #DMG_PCT}=200% 伤害（{@code round(hero.damageRoll() * 2.0)}，
  *       base>0 最低 1；base==0 时 damage(0) 显示 0），共 consumed 次独立伤害；</li>
  *   <li>释放剑气动作：{@link #attack} 调 {@code hero.sprite.attack(cell, () -> hero.sprite.idle())} 播放挥剑动画
@@ -139,7 +139,7 @@ public class SwordIntent {
 
         // 强化状态（SignalBoost）下消除剑意球：额外释放剑气（用户需求 2026-12-28）。
         // 每段额外剑气按消球数造成 8%/16%/24% 攻击伤害（round(base * consumed * 0.08)，base>0 最低 1），
-        // 同样只命中路径上第一个敌人并触发受击反馈；错峰发射（EXTRA_QI_STAGGER）便于看清多段。
+        // 同样可穿透路径上的多个敌人并触发受击反馈；错峰发射（EXTRA_QI_STAGGER）便于看清多段。
         if (hero.buff(SignalBoost.class) != null) {
             // 专精「赤渊-刀光意」：强化状态额外剑气每段 8/16/24% → 12/24/36%（×1.5）
             float specMult = SignalBoost.isSignalBoostSpec(hero) ? 1.5f : 1f;
