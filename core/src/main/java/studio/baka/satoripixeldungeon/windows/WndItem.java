@@ -135,8 +135,8 @@ public class WndItem extends Window {
 					if (memory != null) Game.scene().addToFront( new WndMemoryArt( memory ) );
 				}
 			};
-			pane.setRect( 0, infoTop, width, paneH );
 			add( pane );
+			pane.setRect( 0, infoTop, width, paneH );
 			infoBottom = infoTop + paneH;
 		}
 

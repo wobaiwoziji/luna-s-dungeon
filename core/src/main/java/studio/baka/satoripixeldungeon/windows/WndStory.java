@@ -91,8 +91,8 @@ public class WndStory extends Window {
 				hide();
 			}
 		};
-		pane.setRect( MARGIN, textTop, width - MARGIN * 2, paneH );
 		add( pane );
+		pane.setRect( MARGIN, textTop, width - MARGIN * 2, paneH );
 		resize( width, (int) Math.ceil( paneH + textTop + 2 ) );
 	}
 

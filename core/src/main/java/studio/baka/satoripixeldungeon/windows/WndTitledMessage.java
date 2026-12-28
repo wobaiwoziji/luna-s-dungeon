@@ -53,8 +53,8 @@ public class WndTitledMessage extends Window {
 		content.setSize( width, text.height() );
 
 		ScrollPane pane = new ScrollPane( content );
-		pane.setRect( titlebar.left(), textTop, width, paneH );
 		add( pane );
+		pane.setRect( titlebar.left(), textTop, width, paneH );
 
 		resize( width, (int)(textTop + paneH + 2) );
 	}

@@ -52,8 +52,8 @@ public class WndOptions extends Window {
 			content.setSize( width - MARGIN * 2, tfMesage.height() );
 
 			ScrollPane pane = new ScrollPane( content );
-			pane.setRect( MARGIN, msgTop, width - MARGIN * 2, paneH );
 			add( pane );
+			pane.setRect( MARGIN, msgTop, width - MARGIN * 2, paneH );
 			pos = msgTop + paneH + 2*MARGIN;
 		}
 

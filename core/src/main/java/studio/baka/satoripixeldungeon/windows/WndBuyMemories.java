@@ -109,8 +109,8 @@ public class WndBuyMemories extends Window {
                 }
             }
         };
+        add(list); // 必须先 add 再 setRect：setRect 里的 layout 需要 Window 的 camera()
         list.setRect(0f, 0f, width, paneH);
-        add(list);
 
         RedButton close = new RedButton("关闭", 8) {
             @Override

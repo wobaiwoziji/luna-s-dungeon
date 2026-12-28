@@ -33,6 +33,7 @@ public class WndClass extends WndTabbed {
 
         PerksTab tabPerks = new PerksTab();
 		add(tabPerks);
+		tabPerks.layoutPane();
 
 		Tab tab = new RankingTab( cl.title().toUpperCase(), tabPerks);
 		tab.setSize( TAB_WIDTH, tabHeight() );
@@ -41,6 +42,7 @@ public class WndClass extends WndTabbed {
 		if (Badges.isUnlocked( cl.masteryBadge() )) {
             MasteryTab tabMastery = new MasteryTab();
 			add(tabMastery);
+			tabMastery.layoutPane();
 
 			tab = new RankingTab( Messages.get(this, "mastery"), tabMastery);
 			add( tab );
@@ -82,6 +84,15 @@ public class WndClass extends WndTabbed {
 
 		public float height;
 		public float width;
+		private ScrollPane pane;
+		private float paneW, paneH;
+
+		void layoutPane() {
+			if (pane != null) {
+				// 2026-12-29：PerksTab 加入窗口后再 setRect，此时 camera() 才可用（修复 ScrollPane.layout NPE）
+				pane.setRect(0, 0, paneW, paneH);
+			}
+		}
 
 		public PerksTab() {
 			super();
@@ -113,9 +124,10 @@ public class WndClass extends WndTabbed {
 				height = fullH;
 			} else {
 				content.setSize(pageWidth, pos);
-				ScrollPane pane = new ScrollPane( content );
-				pane.setRect(0, 0, pageWidth, maxH);
+				pane = new ScrollPane( content );
 				add( pane );
+				paneW = pageWidth;
+				paneH = maxH;
 				height = maxH;
 			}
 		}
@@ -127,6 +139,14 @@ public class WndClass extends WndTabbed {
 
 		public float height;
 		public float width;
+		private ScrollPane pane;
+		private float paneX, paneY, paneW, paneH;
+
+		void layoutPane() {
+			if (pane != null) {
+				pane.setRect(paneX, paneY, paneW, paneH);
+			}
+		}
 
 		public MasteryTab() {
 			super();
@@ -158,15 +178,16 @@ public class WndClass extends WndTabbed {
 				add( text );
 				height = fullH;
 			} else {
-				float paneH = Math.max(30f, maxH - MARGIN * 2);
+				float scrollH = Math.max(30f, maxH - MARGIN * 2);
 				Component content = new Component();
 				text.setPos(0, 0);
 				content.add( text );
 				content.setSize(pageWidth - MARGIN * 2, text.height());
-				ScrollPane pane = new ScrollPane( content );
-				pane.setRect(MARGIN, MARGIN, pageWidth - MARGIN * 2, paneH);
+				pane = new ScrollPane( content );
 				add( pane );
-				height = paneH + MARGIN * 2;
+				paneX = MARGIN; paneY = MARGIN;
+				paneW = pageWidth - MARGIN * 2; paneH = scrollH;
+				height = scrollH + MARGIN * 2;
 			}
 		}
 	}

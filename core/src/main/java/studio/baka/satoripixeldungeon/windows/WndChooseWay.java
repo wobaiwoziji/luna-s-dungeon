@@ -54,8 +54,8 @@ public class WndChooseWay extends Window {
 			content.setSize( width, hl.height() );
 
 			ScrollPane pane = new ScrollPane( content );
-			pane.setRect( 0, textTop, width, paneH );
 			add( pane );
+			pane.setRect( 0, textTop, width, paneH );
 			textBottom = textTop + paneH;
 		}
 
