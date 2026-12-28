@@ -572,3 +572,5 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 选人/主界面框：`WndStartGame` 宽度 150→按屏宽夹取，高度按屏高夹取，5 个头像按钮与立绘自适应缩放；`StartScene` 存档槽宽/高/间距自适应；`WndGameInProgress` 高度按属性行动态计算；`WndHero` 高度夹取并小屏压缩行距；`WndChallenges` 行高自适应；`WndDevPassword`/`WndMemoryArt` 宽度按屏宽夹取。
 
 - 2026-12-29：修复文案乱码——字体不支持 `→` 符号，`core_passive_desc` 改为「5 回合提升至 8 回合」等中文表述，`desc_kuriko` 改为「45 降低至 36」；同步清理 `warrior_desc_subclasses` 中旧的星火/月华专精说明，改为指向新的「终式·渊裂 / 赤渊-刀光意」。
+
+- 2026-12-29：修复大招按钮「图标在乱转」——`AlphaUltimateButton.update` 去掉光环/黑球角度旋转（angle 固定 0），仅保留呼吸缩放与透明度脉冲。

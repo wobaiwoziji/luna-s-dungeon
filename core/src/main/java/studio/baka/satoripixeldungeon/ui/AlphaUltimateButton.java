@@ -22,7 +22,8 @@ import studio.baka.satoripixeldungeon.scenes.PixelScene;
  * 按设置「大招 CG」选择方案 B（开，{@code playB(onFinished)}）或方案 A（关，{@code playA(onFinished)}）→ 演出结束后
  * {@code hero.spendAndNext(1f)} 结算 1 回合。能量不足/未就绪/演出中点击无效。
  *
- * <p>怎么改：尺寸/外观改 createChildren/layout/update 里的 36/30/22；扣能量与释放逻辑在 onClick。
+ * <p>2026-12-29：按钮图标不再旋转（halo/orb angle 固定 0），只做轻微呼吸缩放/明暗脉冲；
+ * 尺寸/外观改 createChildren/layout/update 里的 36/30/22；扣能量与释放逻辑在 onClick。
  */
 public class AlphaUltimateButton extends Button {
 
@@ -73,9 +74,11 @@ public class AlphaUltimateButton extends Button {
         super.update();
         if (!visible) return;
         time += Game.elapsed;
-        halo.angle = time * 28f;
+        // 2026-12-29：用户反馈大招按钮图标「在乱转」——取消光环与黑球旋转，只保留轻微呼吸脉冲
+        halo.angle = 0f;
         halo.alpha(0.55f + 0.35f * (float) Math.abs(Math.sin(time * 4f)));
-        orb.angle = -time * 18f;
+        center(halo, HALO_SIZE * (1f + 0.03f * (float) Math.sin(time * 4f)));
+        orb.angle = 0f;
         center(orb, ORB_SIZE * (1f + 0.04f * (float) Math.sin(time * 5f)));
         // 英雄未就绪（正在行动/演出中）时图标稍微变暗；active 由 GameScene.update 统一控制，避免自锁
         Hero hero = Dungeon.hero;
