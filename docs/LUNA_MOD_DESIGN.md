@@ -549,3 +549,9 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - **作弊菜单可滑动**：`WndDebugCheats` 全部内容（标题、状态、按钮）放入 `com.watabou.noosa.ui.Component` 作为 `ScrollPane` 内容；滚动区高度 `min(contentH, uiH - 30)`，底部「关闭」按钮固定不滚；窗口总高 ≤ 屏高。`ScrollPane` 的 `PointerController` 会优先拦截点击，因此覆盖 `ScrollPane.onClick(x,y)`（content 相机坐标）按按钮 `inside` 命中后调用其动作（`CheatButton.perform`）。
 - **购买意识窗口**：同样放入 `ScrollPane`（滚动区 `min(contentH, uiH - 34)`，底部关闭固定），`onClick` 按 `buyButtons[s][slot-1].inside` 转发调用 `buy(s, slot)`。
 - 改动文件：`windows/WndDebugCheats.java`、`windows/WndBuyMemories.java`。
+
+## 0.14 意识机制检查（2026-12-29）
+
+- 静态检查四套意识触发链（装备卡槽 → 件数统计 → 触发 → Buff/伤害结算）：巴顿/达尔文/凯瑟琳/腓特烈全部已接入；每颗意识防御 +1（`Hero.drRoll`）。
+- 修复巴顿 2/4 件套伤害加成此前只在 `Hero.attackProc`（普通/投掷攻击）生效、信号球技能/大招/达尔文冲击波等 `hero.damageRoll()` 伤害吃不到的问题：`+3% 攻击`、`+7% 伤害`、4 件套额外 `+10%` 统一在 `Hero.damageRoll()` 中乘算；`attackProc` 只保留 4 件套刺伤/爆炸；爆炸改为 `damageRoll()*2`（不再重复乘 1.17）。
+- 触发入口：巴顿 4 件套刺伤/爆炸 `Hero.attackProc`（`Puncture`×1.07 在 `Char.damage`）；达尔文 2/4 件套 `SignalOrbBar.onClick → DarwinSet.onOrbConsumed`（`DarwinBoost` 在 `Hero.damageRoll`，`DarwinMarks` + `DarwinShockwaveFx`）；凯瑟琳 2 件套红/黄/剑意/蓝三消 → `CatherineSet.tryDefenseDown/onBlueTriple`（`Char.damage`×1.2），4 件套 `Hero.damage → CatherineSet.onHeroDamaged`（`CatherineShield`+`CatherinePower`）；腓特烈 2/4 件套 `Char.hit` 闪避 → `FrederickSet.onHeroDodged`（`FrederickBoost`/`Adrenaline`/`Slow`/`FrederickGuard`）。

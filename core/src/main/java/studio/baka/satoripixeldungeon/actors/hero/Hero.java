@@ -452,9 +452,13 @@ public class Hero extends Char {
         } else {
             dmg = RingOfForce.damageRoll(this);
         }
-        // 用户 2026-12-28：「巴顿」2 件套：攻击 +3%（每颗意识不再 +1 攻击，改为防御 +1）
-        if (dmg > 0 && Memory.pattonCount(this) >= 2) {
+        // 用户 2026-12-28：「巴顿」2 件套：攻击 +3%、伤害 +7%；4 件套：额外伤害加成 +10%（合计 +17%）。
+        // 2026-12-29 检查修复：原 +7%/+10% 只在 Hero.attackProc（普通/投掷攻击）里，信号球技能/大招/
+        // 达尔文冲击波等直接读 damageRoll 的伤害吃不到；统一放进 damageRoll，所有伤害都生效。
+        int patton = Memory.pattonCount(this);
+        if (dmg > 0 && patton >= 2) {
             dmg = Math.max(1, Math.round(dmg * 1.03f));
+            dmg = Math.max(1, Math.round(dmg * (1f + 0.07f + (patton >= 4 ? 0.10f : 0f))));
         }
         // 用户 2026-12-28：「达尔文」2 件套：消球叠层，每层额外伤害加成 +3%（最多 5 层，4 回合，见 DarwinBoost）
         DarwinBoost darwinBoost = buff(DarwinBoost.class);
@@ -1079,12 +1083,9 @@ public class Hero extends Char {
                 break;
         }
 
-        // 用户 2026-12-28：「巴顿」套装
+        // 用户 2026-12-28：「巴顿」套装（2 件套 +7% / 4 件套额外 +10% 已统一在 Hero.damageRoll 中乘算，
+        // 让信号球技能/大招等所有以 damageRoll 为基数的伤害也生效；这里只处理 4 件套刺伤与爆炸）
         int patton = Memory.pattonCount(this);
-        // 2 件套：伤害 +7%；4 件套：额外伤害加成 +10%（合计伤害 +17%）
-        if (patton >= 2 && damage > 0) {
-            damage = Math.max(1, Math.round(damage * (1f + 0.07f + (patton >= 4 ? 0.10f : 0f))));
-        }
         // 4 件套：攻击使目标刺伤 8 回合（伤害抗性 -7%，同目标 10 回合冷却）；
         // 攻击已刺伤目标触发爆炸 200% 伤害（同目标 6 回合冷却）。
         if (patton >= 4 && enemy != null && enemy.isAlive()) {
@@ -1101,7 +1102,8 @@ public class Hero extends Char {
                         @Override
                         protected boolean act() {
                             if (target.isAlive()) {
-                                int boom = Math.max(1, Math.round(Hero.this.damageRoll() * 2f * (1f + 0.07f + 0.10f)));
+                                // 爆炸 200% 伤害（damageRoll 已含巴顿 +3% 攻击 / +7%+10% 伤害等加成，不再重复乘 1.17）
+                                int boom = Math.max(1, Math.round(Hero.this.damageRoll() * 2f));
                                 target.damage(boom, Hero.this);
                                 if (target.sprite != null) target.sprite.flash();
                             }
