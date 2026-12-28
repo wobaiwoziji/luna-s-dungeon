@@ -21,7 +21,6 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix ".indev"
-            versionNameSuffix '-INDEV'
         }
         release {
 

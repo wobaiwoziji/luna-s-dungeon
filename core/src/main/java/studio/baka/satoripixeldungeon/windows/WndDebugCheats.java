@@ -27,7 +27,7 @@ import java.util.ArrayList;
 
 /**
  * 调试修改器窗口（用户 2026-12-28：方便快速检验/调试）。
- * 入口：GameScene 左上角状态栏下方齿轮按钮（仅 Badges.DEV_MODE=true 时显示）。
+ * 入口：GameScene 左上角状态栏下方齿轮按钮（仅在暂停菜单输入游戏内开发者密码 1919810、DebugCheats.enabled=true 后显示）。
  *
  * <p>2026-12-29：窗口宽度按屏幕宽度自适应（手机竖屏不再左右溢出）；全部内容放进 ScrollPane 可上下滑动，
  * 底部「关闭」按钮固定在滚动区下方；ScrollPane 的 PointerController 会拦截点击，onClick 按 content 坐标转发给按钮。

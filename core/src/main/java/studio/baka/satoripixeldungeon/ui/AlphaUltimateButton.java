@@ -5,6 +5,7 @@ import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Button;
 import studio.baka.satoripixeldungeon.Assets;
+import studio.baka.satoripixeldungeon.SPDSettings;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
@@ -17,8 +18,8 @@ import studio.baka.satoripixeldungeon.scenes.PixelScene;
  * （可见性由 GameScene.update 控制）。图标使用用户提供的白色斩击线稿 {@code alpha_ult_icon.png}，
  * 外圈为脉冲光环 {@code alpha_ult_ring.png} + 黑洞底 {@code alpha_ult_orb.png}。
  *
- * <p>点击：检查英雄 ready / 能量 ≥45 / 未在演出中 → 扣除 45 能量 → hero.busy() 锁输入 →
- * 播放方案 B 大招演出（{@code AlphaUltimateFx.playB(onFinished)}）→ 演出结束后
+ * <p>点击：检查英雄 ready / 能量 ≥门槛（45 或库莉珂 2 件套 36）/ 未在演出中 → 扣除能量 → hero.busy() 锁输入 →
+ * 按设置「大招 CG」选择方案 B（开，{@code playB(onFinished)}）或方案 A（关，{@code playA(onFinished)}）→ 演出结束后
  * {@code hero.spendAndNext(1f)} 结算 1 回合。能量不足/未就绪/演出中点击无效。
  *
  * <p>怎么改：尺寸/外观改 createChildren/layout/update 里的 36/30/22；扣能量与释放逻辑在 onClick。
@@ -99,8 +100,12 @@ public class AlphaUltimateButton extends Button {
         float cost = hero.ultEnergyCost();
         if (!hero.spendUltEnergy()) return;
         hero.busy();
-        // 真实释放使用方案 B（开场优先只亮 CG，CG 消失后再放其他特效）；演出结束结算 1 回合
-        boolean started = AlphaUltimateFx.playB(() -> hero.spendAndNext(1f));
+        // 2026-12-29：设置「大招 CG」开 = 方案 B（开场 CG→其他特效）；关 = 方案 A（纯场内像素次元斩）。
+        // 演出结束结算 1 回合。
+        boolean useCg = SPDSettings.alphaUltCg();
+        boolean started = useCg
+                ? AlphaUltimateFx.playB(() -> hero.spendAndNext(1f))
+                : AlphaUltimateFx.playA(() -> hero.spendAndNext(1f));
         if (!started) {
             hero.energy = Math.min((float) Hero.MAX_ENERGY, hero.energy + cost);
             hero.ready = true;

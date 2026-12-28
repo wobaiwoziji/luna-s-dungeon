@@ -1,7 +1,10 @@
 package studio.baka.satoripixeldungeon.scenes;
 
+import studio.baka.satoripixeldungeon.Badges;
 import studio.baka.satoripixeldungeon.SPDSettings;
 import studio.baka.satoripixeldungeon.SatoriPixelDungeon;
+import studio.baka.satoripixeldungeon.windows.WndDevPassword;
+import studio.baka.satoripixeldungeon.windows.WndMessage;
 import studio.baka.satoripixeldungeon.effects.Flare;
 import studio.baka.satoripixeldungeon.ui.*;
 import com.watabou.input.PointerEvent;
@@ -132,6 +135,19 @@ public class AboutScene extends PixelScene {
         ExitButton btnExit = new ExitButton();
         btnExit.setPos(Camera.main.width - btnExit.width(), 0);
         add(btnExit);
+
+        // 2026-12-29：关于页开发者入口——密码 114514，作弊直接解锁全部角色（不影响游戏内 1919810 调试密码）
+        RedButton btnDev = new RedButton("开发者入口", 7) {
+            @Override
+            protected void onClick() {
+                AboutScene.this.add(new WndDevPassword("开发者入口", WndDevPassword.MENU_PASSWORD, () -> {
+                    Badges.unlockCharacters();
+                    AboutScene.this.add(new WndMessage("已解锁全部角色（进入地牢时可选择全部角色）。"));
+                }));
+            }
+        };
+        btnDev.setRect(4f, Camera.main.height - 21f, 58f, 16f);
+        add(btnDev);
 
         fadeIn();
     }

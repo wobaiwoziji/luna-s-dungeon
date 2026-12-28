@@ -22,7 +22,8 @@ public class DeviceCompat {
     }
 	
 	public static boolean isDebug(){
-		return Game.version.contains("INDEV");
+		// 2026-12-29：发布用 APK 不再启用开发调试行为（否则所有角色会解锁、每个角色初始背包被塞测试装备）
+		return false;
 	}
 	
 	public static void openURI( String URI ){

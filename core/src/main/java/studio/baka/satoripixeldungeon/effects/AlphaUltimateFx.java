@@ -11,6 +11,7 @@ import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
+import studio.baka.satoripixeldungeon.SPDSettings;
 import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroSubClass;
@@ -375,6 +376,7 @@ public class AlphaUltimateFx {
          * CG 消失后（真实 2.05s）才播其他特效：一闪 → 七连次元斩（真实 2.30-4.10s）→ 横扫（4.30s）→ 终斩（5.40s）。
          */
         private void buildStyleB() {
+            // 方案 B 固定带开场 CG；设置里的「大招 CG」关闭时由 AlphaUltimateButton 改播方案 A（纯场内次元斩）
             at(0.00f, () -> startCg());
             // 以下名义时间在 CG 消失后才开始计时：真实时间 = CG_DURATION(2.05s) + 名义时间
             at(0.04f, () -> {

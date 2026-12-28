@@ -104,6 +104,17 @@ public class SPDSettings extends GameSettings {
 	public static int visualGrid() {
 		return getInt( KEY_GRID, 0, -1, 3 );
 	}
+
+	// 2026-12-29：大招 CG 开关（默认开）：开 = 释放大招用方案 B（开场 CG）；关 = 用方案 A（纯场内像素次元斩）
+	public static final String KEY_ALPHA_ULT_CG = "alpha_ult_cg";
+
+	public static void alphaUltCg( boolean value ) {
+		put( KEY_ALPHA_ULT_CG, value );
+	}
+
+	public static boolean alphaUltCg() {
+		return getBoolean( KEY_ALPHA_ULT_CG, true );
+	}
 	
 	//Interface
 	

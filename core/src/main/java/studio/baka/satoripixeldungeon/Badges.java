@@ -871,8 +871,18 @@ public class Badges {
 		}
 	}
 	
-	// developer mode toggle: when true, every character/badge is unlocked automatically at startup
-	public static final boolean DEV_MODE = true;
+	// 2026-12-29：关闭启动自动全解锁（旧调试开关会让所有角色解锁/成就全开）；正式解锁角色走关于页开发者入口
+	public static final boolean DEV_MODE = false;
+
+	/** 2026-12-29：关于页开发者入口（密码 114514）——作弊直接解锁全部可选角色（不弹成就提示，只写入解锁徽章并保存）。 */
+	public static void unlockCharacters() {
+		loadGlobal();
+		Badge[] chars = {Badge.UNLOCK_MAGE, Badge.UNLOCK_ROGUE, Badge.UNLOCK_HUNTRESS, Badge.UNLOCK_MAHOU_SHOUJO};
+		for (Badge b : chars) {
+			if (global.add(b)) saveNeeded = true;
+		}
+		saveGlobal();
+	}
 
 	// dev helper: unlock every visible badge and persist it
 	public static void unlockAll() {

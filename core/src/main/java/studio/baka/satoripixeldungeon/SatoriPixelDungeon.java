@@ -5,7 +5,9 @@ import studio.baka.satoripixeldungeon.scenes.WelcomeScene;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.FileUtils;
 import com.watabou.utils.PlatformSupport;
+import studio.baka.satoripixeldungeon.journal.Journal;
 
 public class SatoriPixelDungeon extends Game {
 	
@@ -90,16 +92,31 @@ public class SatoriPixelDungeon extends Game {
 				"studio.baka.satoripixeldungeon.actors.mobs.Tengu" );
 	}
 	
+	/** 一次性数据清理标记（旧版本 debug 包留下的存档/解锁/图鉴清空后写入，之后不再重复清）。 */
+	private static final String CLEAN_RESET_KEY = "clean_reset_20261229";
+
+	private static void resetOldDataOnce() {
+		if (SPDSettings.contains(CLEAN_RESET_KEY)) return;
+		for (int i = 0; i <= GamesInProgress.MAX_SLOTS; i++) {
+			FileUtils.deleteDir(GamesInProgress.gameFolder(i));
+			GamesInProgress.setUnknown(i);
+		}
+		FileUtils.deleteFile(Badges.BADGES_FILE);
+		FileUtils.deleteFile(Journal.JOURNAL_FILE);
+		FileUtils.deleteFile(Rankings.RANKINGS_FILE);
+		FileUtils.deleteFile("bones.dat");
+		SPDSettings.put(CLEAN_RESET_KEY, true);
+	}
+
 	@Override
 	public void create() {
 		super.create();
 
 		updateSystemUI();
 
-		// developer mode: all characters/badges unlocked right from startup (see Badges.DEV_MODE)
-		if (Badges.DEV_MODE) {
-			Badges.unlockAll();
-		}
+		// 2026-12-29：首次运行本版本时做一次性初始化——清掉旧存档/旧解锁/旧图鉴/排行榜，
+		// 避免之前 debug 包留下的测试装备、通关物品、全角色解锁继续存在。
+		resetOldDataOnce();
 		
 		Music.INSTANCE.enable( SPDSettings.music() );
 		Music.INSTANCE.volume( SPDSettings.musicVol()/10f );

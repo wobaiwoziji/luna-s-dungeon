@@ -10,17 +10,27 @@ import studio.baka.satoripixeldungeon.utils.GLog;
 /**
  * 开发者模式密码输入窗口（用户 2026-12-28）。
  *
- * <p>入口：游戏暂停菜单（{@code WndGame}）里新增的「开发者模式」按钮。点击后弹出本窗口，
- * 用数字键盘输入密码 <b>1145141919810</b>，点「确定」正确后：
- * {@link DebugCheats#enabled} = true，关闭本窗口；游戏界面左上角状态栏下方才会出现齿轮作弊按钮，
- * 点击即可打开调试修改器（{@code WndDebugCheats}）。密码错误会提示并清空输入。
- *
- * <p>输入内容用 * 掩码显示；按键：1-9、0、退格、清除、确定。
+ * <p>2026-12-29：本窗口同时用于两处开发者入口：
+ * <ul>
+ *   <li>游戏内暂停菜单「开发者模式」：密码 <b>1919810</b>（{@link #GAME_PASSWORD}），成功后
+ *       {@link DebugCheats#enabled}=true，游戏左上角出现调试修改器齿轮；</li>
+ *   <li>主菜单「关于」页「开发者入口」：密码 <b>114514</b>（{@link #MENU_PASSWORD}），成功后
+ *       {@code Badges.unlockCharacters()} 直接解锁全部角色。</li>
+ * </ul>
+ * 输入内容用 * 掩码显示；按键：1-9、0、退格、清除、确定；错误会提示并清空输入。
  */
 public class WndDevPassword extends Window {
 
-    /** 开发者模式密码（用户指定）。 */
-    public static final String PASSWORD = "1145141919810";
+    /** 游戏内开发者模式密码（用户 2026-12-29 指定：1919810）。 */
+    public static final String GAME_PASSWORD = "1919810";
+    /** 主菜单/关于页解锁角色作弊密码（用户 2026-12-29 指定：114514）。 */
+    public static final String MENU_PASSWORD = "114514";
+    /** 兼容旧字段：游戏内密码。 */
+    public static final String PASSWORD = GAME_PASSWORD;
+
+    private final String titleText;
+    private final String password;
+    private final Runnable onSuccess;
 
     private static final int WIDTH = 110;
     private static final float GAP = 2f;
@@ -29,10 +39,22 @@ public class WndDevPassword extends Window {
     private final StringBuilder input = new StringBuilder();
     private RenderedTextBlock display;
 
+    /** 游戏内暂停菜单用：密码 1919810，成功后开启 DebugCheats.enabled。 */
     public WndDevPassword() {
-        super();
+        this("开发者模式", GAME_PASSWORD, () -> {
+            DebugCheats.enabled = true;
+            GLog.p("开发者模式已开启，游戏界面左上角出现作弊按钮");
+        });
+    }
 
-        RenderedTextBlock title = PixelScene.renderTextBlock("开发者模式", 9);
+    /** 通用构造：关于页开发者入口等自定义入口使用（titleText/password/onSuccess）。 */
+    public WndDevPassword(String titleText, String password, Runnable onSuccess) {
+        super();
+        this.titleText = titleText;
+        this.password = password;
+        this.onSuccess = onSuccess;
+
+        RenderedTextBlock title = PixelScene.renderTextBlock(titleText, 9);
         title.hardlight(Window.TITLE_COLOR);
         title.setPos((WIDTH - title.width()) / 2f, 2f);
         add(title);
@@ -91,10 +113,9 @@ public class WndDevPassword extends Window {
     }
 
     private void submit() {
-        if (PASSWORD.equals(input.toString())) {
-            DebugCheats.enabled = true;
-            GLog.p("开发者模式已开启，游戏界面左上角出现作弊按钮");
+        if (password.equals(input.toString())) {
             hide();
+            if (onSuccess != null) onSuccess.run();
         } else {
             GLog.w("密码错误");
             input.setLength(0);

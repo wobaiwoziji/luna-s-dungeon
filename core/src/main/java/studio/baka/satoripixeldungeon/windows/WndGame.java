@@ -95,7 +95,7 @@ public class WndGame extends Window {
 				}
 		);
 
-		// 开发者模式（用户 2026-12-28）：点击后输入密码 1145141919810，开启后游戏界面才出现作弊（调试修改器）按钮
+		// 开发者模式（用户 2026-12-29）：点击后输入游戏内密码 1919810，开启后游戏界面才出现作弊（调试修改器）按钮
 		addButton( new RedButton( "开发者模式" ) {
 			@Override
 			protected void onClick() {

@@ -19,7 +19,7 @@ import com.watabou.utils.DeviceCompat;
 public class WndSettings extends WndTabbed {
 
 	private static final int WIDTH		    = 112;
-	private static final int HEIGHT         = 138;
+	private static final int HEIGHT         = 162;
 	private static final int SLIDER_HEIGHT	= 24;
 	private static final int BTN_HEIGHT	    = 18;
 	private static final int GAP_TINY 		= 2;
@@ -278,6 +278,18 @@ public class WndSettings extends WndTabbed {
 			chkFont.setRect(0, chkImmersive.bottom() + GAP_TINY, WIDTH, BTN_HEIGHT);
 			chkFont.checked(SPDSettings.systemFont());
 			add(chkFont);
+
+			// 2026-12-29：大招 CG 开关（关 = 释放大招跳过 CG，直接播场内斩击特效）
+			CheckBox chkUltCg = new CheckBox(Messages.get(this, "ult_cg")) {
+				@Override
+				protected void onClick() {
+					super.onClick();
+					SPDSettings.alphaUltCg(checked());
+				}
+			};
+			chkUltCg.setRect(0, chkFont.bottom() + GAP_TINY, WIDTH, BTN_HEIGHT);
+			chkUltCg.checked(SPDSettings.alphaUltCg());
+			add(chkUltCg);
 		}
 
 	}
