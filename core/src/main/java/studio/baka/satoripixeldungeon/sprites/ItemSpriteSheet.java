@@ -163,7 +163,21 @@ public class ItemSpriteSheet {
 	}
 
 	
-	                                                                                    //16 free slots
+	// 用户 2026-12-28：巴顿「意识」卡片像素画（6 张，1..6 号位），占用 row 32 的 6 个空位
+	private static final int PATTON_MEMORY  =                                       xy(1, 32);  //6 slots
+	public static final int PATTON_MEMORY_1 = PATTON_MEMORY;
+	public static final int PATTON_MEMORY_2 = PATTON_MEMORY+1;
+	public static final int PATTON_MEMORY_3 = PATTON_MEMORY+2;
+	public static final int PATTON_MEMORY_4 = PATTON_MEMORY+3;
+	public static final int PATTON_MEMORY_5 = PATTON_MEMORY+4;
+	public static final int PATTON_MEMORY_6 = PATTON_MEMORY+5;
+	static{
+		for (int i = 0; i < 6; i++){
+			assignItemRect(PATTON_MEMORY + i, 16, 16);
+		}
+	}
+
+	                                                                                    //10 free slots
 
 	private static final int WEP_TIER1      =                               xy(1, 7);   //8 slots
 	public static final int WORN_SHORTSWORD = WEP_TIER1;

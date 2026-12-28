@@ -473,3 +473,6 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
   （`Heap.open`）；打怪 8% 小概率掉落、Boss 必掉 1 张（`Mob.rollToDropLoot`，Yog 四拳头不单独掉落）；
   商店 NPC 对话菜单（`Shopkeeper.menu`）新增「购买意识」→ `windows/WndBuyMemories.java`（六张不同号位，每张 110 金币，直接扣 `Dungeon.gold`）。
 - 调试修改器「获得意识」给随机号位巴顿意识；「获得意识卡槽」给卡槽。
+- **卡片像素画**：16×16，来自用户给的 3 张巴顿立绘按号位裁切缩放（1/4 号位=举刀前倾图，2/5 号位=粉外套站姿图，3/6 号位=红雷动态图），
+  左上角金色号位数字 + 1px 深色描边；写入 `android/src/main/assets/items.png` 最后一行 496..501 号格
+  （`ItemSpriteSheet.PATTON_MEMORY_1..6 = xy(1,32)`，rect 16×16），`Memory.updateImage()` 按号位切换；脚本 `D:\temp\luna-art\gen_patton_cards_from_refs.py`（从 `items_before_patton.png` 重建）。

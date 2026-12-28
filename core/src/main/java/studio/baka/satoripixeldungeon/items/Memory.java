@@ -45,7 +45,7 @@ public class Memory extends Item {
     private static final String SLOT = "slot";
 
     {
-        image = ItemSpriteSheet.STYLUS;
+        image = ItemSpriteSheet.PATTON_MEMORY_1;
         stackable = false;
         unique = false;
         bones = false;
@@ -53,12 +53,19 @@ public class Memory extends Item {
     }
 
     public Memory() {
+        updateImage();
     }
 
     public Memory(String set, int slot) {
         this.set = set;
         this.slot = Math.max(1, Math.min(SLOTS, slot));
         this.name = name();
+        updateImage();
+    }
+
+    /** 用户 2026-12-28：按号位换用对应的卡片像素画（items.png 最后一行 PATTON_MEMORY_1..6）。 */
+    private void updateImage() {
+        image = ItemSpriteSheet.PATTON_MEMORY_1 + (Math.max(1, Math.min(SLOTS, slot)) - 1);
     }
 
     /** 随机一张「巴顿」意识（号位随机 1..6）。 */
@@ -120,5 +127,6 @@ public class Memory extends Item {
         if (bundle.contains(SET)) set = bundle.getString(SET);
         slot = bundle.contains(SLOT) ? bundle.getInt(SLOT) : 1;
         name = name();
+        updateImage();
     }
 }

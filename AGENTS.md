@@ -102,3 +102,5 @@
   攻击施加刺伤（`Puncture` 8 回合，伤害抗性 -7%，同目标 10 回合冷却 `PunctureCooldown`）、攻击刺伤目标爆炸 200%（同目标 6 回合冷却 `PunctureBoomCooldown`）。
   掉落：偶数层全图随机 1 张（`Level.create`）、宝箱 20%（`Heap.open`）、小怪 8%、Boss 必掉 1 张（`Mob.rollToDropLoot`）；
   商店 NPC 对话菜单「购买意识」→ `WndBuyMemories`（六张不同号位，每张 110 金币，直接扣 `Dungeon.gold`）。
+  卡片像素画 16×16 由用户 3 张巴顿立绘按号位（1/4、2/5、3/6）裁切缩放（脚本 `D:\temp\luna-art\gen_patton_cards_from_refs.py`），
+  写入 `items.png` 496..501（`ItemSpriteSheet.PATTON_MEMORY_1..6`，`Memory.updateImage()` 按号位切换）。
