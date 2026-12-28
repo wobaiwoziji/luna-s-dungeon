@@ -39,6 +39,7 @@
 - **锁血挂**：`DebugCheats.godMode` 开关；`Hero.damage` 开头若为 true 直接 `HP = HT; return;` 不扣血。
 - **一击必杀**（附加）：`DebugCheats.oneHitKill` 开关；`Char.damage` 中英雄对 ENEMY 的伤害改为 `max(dmg, HP+1000)`。
 - **回满血**：`hero.HP = hero.HT`。
+- **等级 +1**（`hero.earnExp(hero.maxExp(), null)` 走原有升级流程）、**力量 +1**（`hero.STR++`）——用户 2026-12-28 新增；状态栏显示 楼层/金币/等级/力量。
 - **物品**：`获得红樱`（新 `WornShortsword` 进背包，用于测试升阶/喂养）、`获得近战武器`（匕首，用于测试强化喂食）。
 - **信号球**：`四色球各+1`（`SignalOrbs.debugAdd` 绕过装备红樱限制）、`随机 10 颗球`、`清空信号球`（`SignalOrbs.debugClear`）。
 - 状态栏实时显示：当前楼层 / 金币 / 锁血 / 一击必杀 / 信号球数量。

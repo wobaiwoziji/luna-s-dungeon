@@ -92,5 +92,5 @@
 
 - **调试修改器（2026-12-28）**：`windows/WndDebugCheats.java`，默认隐藏：暂停菜单 `WndGame` 的「开发者模式」→ `WndDevPassword` 密码 `1145141919810` → `DebugCheats.enabled=true` 后 GameScene 左上角才出现齿轮按钮；每次新开游戏 `Dungeon.init` 调 `DebugCheats.resetForNewGame()` 清空 enabled/锁血/一击必杀，需重新输入；
   支持楼层跳转（InterlevelScene.Mode.JUMP / jumpDepth）、金币调整、锁血挂（DebugCheats.godMode，Hero.damage 直接回满并 return）、
-  一击必杀（DebugCheats.oneHitKill，Char.damage 对 ENEMY 改为 HP+1000）、回满血、获得红樱/近战武器（匕首）、
+  一击必杀（DebugCheats.oneHitKill，Char.damage 对 ENEMY 改为 HP+1000）、回满血、等级+1、力量+1、获得红樱/近战武器（匕首）、
   信号球四色各+1/随机10颗/清空（SignalOrbs.debugAdd/debugClear）。改楼层/调试后可配合 `D:\mywork\luna-s-dungeon\dist` 导出 APK。

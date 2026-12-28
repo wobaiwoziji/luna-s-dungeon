@@ -25,7 +25,7 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  *   <li>楼层：当前层 -1 / +1，以及跳至 5/10/15/20/25/30 层（InterlevelScene.JUMP 重新生成目标层）；</li>
  *   <li>金币：+100 / +1000 / 设为 99999 / 清空；</li>
  *   <li>锁血挂（{@link DebugCheats#godMode}）开关、一击必杀（{@link DebugCheats#oneHitKill}）开关；</li>
- *   <li>回满血；获得红樱（测试喂养/升阶）；获得近战武器（测试强化喂食）；</li>
+ *   <li>回满血；等级 +1、力量 +1（用户新增）；获得红樱（测试喂养/升阶）；获得近战武器（测试强化喂食）；</li>
  *   <li>信号球调试：四色球各 +1（红/蓝/黄/剑意）、随机 +10 颗、清空信号球。</li>
  * </ul>
  */
@@ -69,6 +69,7 @@ public class WndDebugCheats extends Window {
         pos += BTN_H + GAP;
 
         row("回满血", this::healFull, "获得红樱", this::giveHongYing);
+        row("等级 +1", this::levelUp, "力量 +1", this::addStr);
         row("获得近战武器", this::giveMelee, "四色球各 +1", this::addAllOrbs);
         row("随机 10 颗球", this::addRandomOrbs, "清空信号球", this::clearOrbs);
 
@@ -122,7 +123,9 @@ public class WndDebugCheats extends Window {
 
     private void updateStatus() {
         if (status == null) return;
+        Hero hero = Dungeon.hero;
         String s = "楼层 " + Dungeon.depth + " ｜ 金币 " + Dungeon.gold
+                + (hero != null ? " ｜ 等级 " + hero.lvl + " ｜ 力量 " + hero.STR() : "")
                 + "\n锁血 " + (DebugCheats.godMode ? "开" : "关")
                 + " ｜ 一击必杀 " + (DebugCheats.oneHitKill ? "开" : "关")
                 + " ｜ 信号球 " + SignalOrbs.size();
@@ -179,6 +182,23 @@ public class WndDebugCheats extends Window {
         if (hero == null) return;
         hero.HP = hero.HT;
         GLog.p("已回满血：" + hero.HP + "/" + hero.HT);
+        updateStatus();
+    }
+
+    // ---------------- 等级 / 力量（用户 2026-12-28 新增） ----------------
+    private void levelUp() {
+        Hero hero = Dungeon.hero;
+        if (hero == null) return;
+        hero.earnExp(hero.maxExp(), null);   // 直接获得一整级经验：触发 lvl++/加血/加攻防等原有升级流程
+        GLog.p("等级：" + hero.lvl);
+        updateStatus();
+    }
+
+    private void addStr() {
+        Hero hero = Dungeon.hero;
+        if (hero == null) return;
+        hero.STR++;
+        GLog.p("力量：" + hero.STR());
         updateStatus();
     }
 
