@@ -39,10 +39,11 @@
   75% + 额外 75%（两次独立伤害）。
   点击蓝球还有额外世界特效 `effects.SignalCrackFx.show()`：自机周围地面裂痕（`signal_crack.png` 加在
   `shadowLayer`）+ 白色粒子（`weaponLayer`），约 1 秒后消失（散球/二连/三连都触发，与 SignalBoost 独立）。
-  点击黄球有额外世界特效 `effects.SignalSlashFx.show()`（用户 2026-12-28 重做：**像旋转的椭圆鸟巢一样的白色刀光**；
-  旧版扩散环/多道月牙/星爆/细弧/26 火花太乱已全部删除）：约 10 片白色月牙 `signal_slash_wave.png` 沿椭圆轨道
-  （主圈 `RX=26`/`RY=12.5`×8 片 + 内圈 0.78 倍×2 片）排列，凸面交替朝外/朝内交叠成鸟巢，整体以 `ANGULAR_SPEED=300°/s`
-  绕自机旋转，0.12s 内放大到 0.50 倍，`DURATION=0.85s` 末尾 35% 淡出；全部在 `weaponLayer`，只用白色/冰白；
+  点击黄球有额外世界特效 `effects.SignalSlashFx.show()`（用户 2026-12-28 重做，参考录屏 `屏幕录制 2026-12-27 114121.mp4`：
+  **5 条白色椭圆光环像陀螺仪/鸟巢一样绕自机交叠旋转**；旧版扩散环/月牙/星爆/火花及 10 片月牙轨道均已删除）：
+  用 `signal_slash_ring.png` 非等比缩放成椭圆（scale=rx*expand/44, ry*expand/44；rotate→scale 矩阵），`RINGS` 表
+  `(40,16,-18°,+220°)`/`(36,14,24°,-260°)`/`(43,17,68°,+180°)`/`(30,12,-56°,-300°)`/`(37,15,118°,+240°)`（rx,ry,baseRot,spin），
+  0.55→1.10 倍展开、0.07s 淡入、最后 40% 淡出，`DURATION=1.0s`；只在 `weaponLayer`，纯白/冰白；
   预览 `D:\temp\luna-art\yellow_orb_nest_preview.gif`（脚本 `make_yellow_nest_preview.py`）。
   点击黄球还会调用 `effects.YellowOrbDash.use(consumed)`：向前突击穿过沿途敌人到目标身后（身后是墙/不可站立
   则与敌人交换位置），自机滑动 + 挥剑动画（`hero.sprite.attack(cell, callback)`）；滑到位/交换完成后对沿途

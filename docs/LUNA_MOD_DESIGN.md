@@ -189,18 +189,17 @@
   - 与 `SignalBoost` 独立：点蓝球即触发，不要求强化状态；散球/成组点击都触发一次。
   - 改法：时长改 `SignalCrackFx.DURATION`；贴图改 `make_signal_crack.py`；粒子看 `spawnSpark` 与 `0.05f`；
     图层改 `show()` 里的 shadowLayer/weaponLayer。
-- **黄球额外世界特效**（`effects/SignalSlashFx.java`，用户 2026-12-28 重做：**像旋转的椭圆鸟巢一样的白色刀光**；旧版扩散环/多道月牙/星爆/细弧/26 火花太乱已整体删除）：
-  点击黄球（散球/二连组/三连组都会）时 `SignalOrbBar.onClick` 调用 `SignalSlashFx.show()`，全部加在
-  `GameScene.weaponLayer`（世界坐标，角色/墙之上）：
-  - 约 **10 片白色月牙刀光**（`signal_slash_wave.png` 96×40，纯白/冰白）沿**椭圆形轨道**排列：
-    主圈 `RX=26px`、`RY=12.5px`（横宽竖窄的椭圆，8 片）+ 内圈 0.78 倍（2 片）叠出鸟巢层次；
-    每片月牙凸面交替朝外 / 朝内（`outward = i%2==0`），彼此交叠像鸟巢枝条；
-  - **整体绕自机旋转**：每片以 `ANGULAR_SPEED=300°/s`（±14°/s 微差）沿椭圆公转，径向朝向随轨道角同步旋转；
-  - 节奏：`delay=0.012*(i%4)` 错峰出现，0.12s 内 scale 0.22→0.50，开头 0.06s 淡入；
-    总时长 `DURATION=0.85s`，最后 35% 淡出后自动销毁；只有白色/冰白，不加黄色或其它杂物。
-  - 预览：`D:\temp\luna-art\yellow_orb_nest_preview.gif` / `yellow_orb_nest_frames.png`（模拟脚本 `make_yellow_nest_preview.py`）；
-    素材脚本 `D:\temp\luna-art\make_yellow_slash_fx.py` 的 `signal_slash_wave.png`；
-    改法：椭圆/转速/弧片数/时长改 `SignalSlashFx.RX/RY/ANGULAR_SPEED/ARC_COUNT/DURATION`。
+- **黄球额外世界特效**（`effects/SignalSlashFx.java`，用户 2026-12-28 重做，参考录屏 `屏幕录制 2026-12-27 114121.mp4`：**多条细白色椭圆光环像陀螺仪/鸟巢一样绕自机倾斜交叠旋转**；旧版扩散环/月牙/星爆/细弧/火花及上一版 10 片月牙轨道已全部删除）：
+  点击黄球（散球/二连组/三连组都会）时 `SignalOrbBar.onClick` 调用 `SignalSlashFx.show()`，加在 `GameScene.weaponLayer`：
+  - 用 `signal_slash_ring.png`（96×96 细白环，环半径 44px）做非等比缩放成椭圆：`scale.set(rx*expand/44, ry*expand/44)`
+    （watabou 矩阵顺序 rotate→scale，椭圆轴随 `angle` 旋转）；
+  - `RINGS` 表 5 条光环：`(rx,ry,baseRot,spin,delay,life)` =
+    `(40,16,-18°,+220°,0,0.95)`、`(36,14,24°,-260°,0.03,0.92)`、`(43,17,68°,+180°,0.05,0.90)`、
+    `(30,12,-56°,-300°,0.04,0.88)`、`(37,15,118°,+240°,0.06,0.86)`；横向椭圆为主，不同倾角/正反转速交叠成鸟巢；
+  - 每条：angle = baseRot + spin*life；半径 0.55→1.10 倍 ease-out 展开；开头 0.07s 淡入，最后 40% 淡出后自毁；
+    总时长 `DURATION=1.0s`；只有白色/冰白，不加其它杂物。
+  - 预览：`D:\temp\luna-art\yellow_orb_nest_preview.gif` / `yellow_orb_nest_frames.png`（脚本 `make_yellow_nest_preview.py`）；
+    改法：改 `SignalSlashFx.RINGS` 表与 `DURATION`，贴图 `signal_slash_ring.png`。
 
 - **黄球位移“瞬身斩”**（`effects/YellowOrbDash.java`，用户需求：用黄球移动到敌人身后；身后是墙则与敌人
   交换位置；过程要有移动动画 + 挥剑动画）。`SignalOrbBar.onClick` 点到黄球时在 `SignalSlashFx.show()` 后调用
