@@ -20,6 +20,15 @@
 - **注释维护约定（硬性）**：每次改动前先读相关文件顶部中文注释与本文件对应章节；改动后同步更新注释
   （规则/数值/入口/怎么改）以及本文件对应条目（行为或数值变化时），随代码一起提交，保证下一轮会话不重复设计。
 
+
+- **阿尔法攻击动画与受击反馈（2026-12-28 用户要求）**：`HeroSprite.showWeapon` 中 WARRIOR：
+  只有 `WornShortsword.isHeld(Dungeon.hero)`（装备红樱）才调 `HeroWeapon.showDirected(this, "weapon_warrior.png", ...)` 播挥剑动画；
+  不持有红樱时不叠加任何武器贴图，只播英雄自身的攻击帧 = 统一**空手挥击动画**。
+  `HeroSprite.onAttackHit` 中 WARRIOR 的敌人受击反馈改为 `HeroSlashFx.impactRedCrescent`：在敌人身上闪一个
+  **红色细小月牙**（新贴图 `slash_hit_red_crescent.png` 40×14，亮红芯+红体+暗红 glow；0.24s 内 0.8→1.15 倍并淡出，
+  角度随攻击方向 screenDeg 旋转）；旧的 impactCross 叉斩+血滴不再用于阿尔法。
+  素材脚本 `D:\temp\luna-art\make_hit_crescent.py`。
+
 ## 0.8 阿尔法初始武器「红樱」（WornShortsword 改，2026-12-28）
 
 - 阿尔法初始武器 `items/weapon/WornShortsword.java`（原 恋恋的刀）改名 **红樱**（文案 `items.weapon.wornshortsword.*`，中英）。

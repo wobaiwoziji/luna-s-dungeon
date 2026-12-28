@@ -2,6 +2,7 @@ package studio.baka.satoripixeldungeon.sprites;
 
 import studio.baka.satoripixeldungeon.Assets;
 import studio.baka.satoripixeldungeon.Dungeon;
+import studio.baka.satoripixeldungeon.items.weapon.WornShortsword;
 import studio.baka.satoripixeldungeon.actors.Char;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
 import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
@@ -263,7 +264,8 @@ public class HeroSprite extends CharSprite {
         float screenDeg = enemy.pos % Dungeon.level.width() < Dungeon.hero.pos % Dungeon.level.width()
                 ? 180f - aim : aim;
         if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
-            HeroSlashFx.impactCross(this, tc.x, tc.y - 2f, screenDeg);
+            // 2026-12-28：阿尔法敌人的受击反馈统一为红色细小月牙（不再用原叉斩+血滴）
+            HeroSlashFx.impactRedCrescent(this, tc.x, tc.y - 2f, screenDeg);
         } else if (Dungeon.hero.heroClass == HeroClass.MAGE) {
             HeroSlashFx.impactBlunt(this, tc.x, tc.y - 2f);
         } else if (Dungeon.hero.heroClass == HeroClass.ROGUE) {
@@ -311,8 +313,12 @@ public class HeroSprite extends CharSprite {
     private void showWeapon(int cell) {
         float aim = attackDirection(cell);
         if (Dungeon.hero.heroClass == HeroClass.WARRIOR) {
-            // 阿尔法红剑 weapon_warrior.png 28x5，grip(6.5,2.5)，tipLen=21.5，8 方向挥砍弧
-            HeroWeapon.showDirected(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f, aim);
+            // 2026-12-28 用户要求：只有阿尔法持有红樱时才显示挥剑动画（weapon_warrior.png 28x5，
+            // grip(6.5,2.5)，tipLen=21.5，8 方向挥砍弧）；不持有红樱时什么都不叠加 → 统一为空手挥击动画
+            // （只用英雄自身的攻击帧动作，不画武器轨迹）。
+            if (WornShortsword.isHeld(Dungeon.hero)) {
+                HeroWeapon.showDirected(this, "weapon_warrior.png", 6.5f, 2.5f, 21.5f, aim);
+            }
         } else if (Dungeon.hero.heroClass == HeroClass.MAGE) {
             // 罗兰枪刃 weapon_mage.png 48x12，grip(15.5,5.5)，tipLen=31，手部轨迹 MAGE_HAND_PATH
             HeroWeapon.showDirected(this, "weapon_mage.png", 15.5f, 5.5f, 31f, MAGE_HAND_PATH, aim);

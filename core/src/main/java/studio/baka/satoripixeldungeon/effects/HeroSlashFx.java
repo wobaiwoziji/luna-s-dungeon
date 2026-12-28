@@ -132,6 +132,43 @@ public class HeroSlashFx {
      *   - 5 颗额外暗红血滴（带 +14 向下坠的微弱重力感）
      * screenDeg 选帧：0=右，顺时针每 45° 一帧（左向由调用方镜像）。MAX_LIFE=0.22s。
      */
+    /**
+     * 阿尔法（红樱）敌人受击反馈（用户 2026-12-28）：在敌人身上闪一个**红色细小的月牙**
+     * （slash_hit_red_crescent.png 40×14，亮红芯 + 红色体 + 暗红 glow）。
+     * 方向跟随攻击方向（screenDeg，朝右为 0，顺时针每 45° 一档但这里连续旋转）；
+     * 生命 0.24s：0.8→1.15 倍轻微放大并淡出，只加在 weaponLayer（真实命中才调用：Hero.onAttackComplete）。
+     */
+    public static void impactRedCrescent(final CharSprite target, final float cx, final float cy, float screenDeg) {
+        Image im = new Image("slash_hit_red_crescent.png") {
+            private static final float MAX_LIFE = 0.24f;
+            private float life = 0f;
+
+            {
+                origin.set(width / 2f, height / 2f);
+                angle = screenDeg;
+                x = cx - origin.x;
+                y = cy - origin.y;
+                scale.set(0.8f);
+                alpha(1f);
+            }
+
+            @Override
+            public void update() {
+                super.update();
+                life += Game.elapsed;
+                if (life >= MAX_LIFE) {
+                    killAndErase();
+                    return;
+                }
+                float k = life / MAX_LIFE;
+                float s = 0.8f + 0.35f * k;
+                scale.set(s);
+                alpha(k < 0.5f ? 1f : (1f - k) / 0.5f);
+            }
+        };
+        add(target, im);
+    }
+
     public static void impactCross(final CharSprite target, final float cx, final float cy, float screenDeg) {
         int idx = (Math.round(screenDeg / 45f) % 8 + 8) % 8;
         final int frameIdx = idx;
