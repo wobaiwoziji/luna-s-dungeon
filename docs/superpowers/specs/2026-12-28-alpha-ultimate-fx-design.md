@@ -1,0 +1,70 @@
+# 阿尔法大招「次元斩」动作与攻击特效设计（2026-12-28，2026-12-29 修订）
+
+## 目标与范围
+
+- 给第一角色阿尔法（`HeroClass.WARRIOR`）做「集满能量才可释放」的大招；本轮先做**动作设计 + 攻击动画/特效 + 音效**。
+- 参考用户视频：`C:\Users\Administrator\Videos\屏幕录制\屏幕录制 2026-12-28 234428.mp4`（6.97s，8 连击：突进 → 特写挥刀 → 场内七连次元斩 → 横贯收束 → 粉白终斩光环）。
+- 非目标（后续接入）：能量槽的积攒/消耗、满能量释放条件、伤害结算、回合消耗/锁输入、正式技能按钮 UI。
+- 用户确认两套方案都做：方案 A 纯场内像素次元斩；方案 B 开场优先亮 CG、CG 消失后才放其他特效。
+- 用户反馈修订（2026-12-29）：
+  1. 特效被未知区域遮挡 → 新增 `GameScene.ultimateLayer`（在 fog 之上）。
+  2. 方案 A 台词不全 → A/B 共用参考视频 0-6.60s 连续 6 段音频，A 不再截短音频。
+  3. 方案 B 小窗口没有 CG → CG 放最上层 `ultimateUiLayer`，并用 contain 适配（竖屏/小窗显示整张 CG 全宽横带）。
+  4. 方案 B 其他特效盖在 CG 上 / 抢跑 → B 释放大招**第一时间只亮 CG 2.05s**（时间轴暂停、不生成任何其他特效、CG 上无斩线/闪屏），CG 消失后才播其他特效。
+  5. 大招图标使用用户提供的白色斩击线稿（`alpha_ult_icon.png`，供后续能量槽/按钮 UI）。
+
+## 方案 A：纯场内像素次元斩（`STYLE_A`，6.70s，音频完整）
+
+| 真实时间 | 动作 / 特效 | 音效（参考视频连续段） |
+|---|---|---|
+| 0.00–0.80s | 屏幕暗角；自机周围收缩粉光环 + 12 道向心汇聚光刃；自机挥剑帧 + 自机→目标 3 个残影 + 贯穿长斜斩 + 目标交叉小斩 + 星爆 + 闪屏 + 震屏（0.80s 一闪） | `snd_alpha_ult_charge.mp3`（0.00-0.80） |
+| 1.00s 起 | 黑洞球出现在目标右上方并呼吸/旋转；0.80–2.05s 保留完整台词/特写音频段，A 不插 CG、不提前打连斩 | `snd_alpha_ult_dash_cutin.mp3`（0.80-2.05） |
+| 2.05–4.30s | 七连次元斩：斩击 2.15/2.45/2.75/3.05/3.35/3.65/3.95s；每次白芯粉边亮斩 + 暗红裂痕（更长）+ 星爆 + 火花 + 隔次残影；左侧「连斩 ×N」 | `snd_alpha_ult_combo.mp3`（2.05-4.30） |
+| 4.30s | 横扫收束：横贯镜头的白/粉长斩线 + 暗红裂痕 + 细红斩线 + 收刀残影 + 火花 + 闪屏 + 震屏 | `snd_alpha_ult_sweep.mp3`（4.30-5.40） |
+| 5.40s | 粉白终斩：三层压扁椭圆光环（白/粉/红）+ 交叉终斩 + 34 颗火花 + 白粉闪屏 + 强震屏 | `snd_alpha_ult_finish.mp3`（5.40-6.60） |
+| 6.70s | 暗角淡出，演出结束 | — |
+
+## 方案 B：开场优先亮 CG 的完整版（`STYLE_B`，真实 6.70s = CG 2.05s + 其他特效 4.65s）
+
+| 真实时间 | 动作 / 特效 | 音效 |
+|---|---|---|
+| 0.00–2.05s | **释放大招第一时间只亮 CG**：全屏不透明明暗底幕（纯黑 alpha 1.0）+ `alpha_ult_cutin.png`；CG 用 contain 适配（小窗/竖屏按宽度显示整张 CG 横带；横屏 16:9 铺满），滑入/轻缩放/淡出；**期间时间轴暂停、不生成任何其他特效、CG 上不叠任何斩线/闪屏** | `snd_alpha_ult_cg.mp3`（参考视频 0.00-2.05 完整开场/台词段） |
+| 2.05s（CG 消失） | 接完整连斩音效，时间轴恢复 | `snd_alpha_ult_combo.mp3`（2.05-4.30） |
+| 2.09s | 一闪（残影 + 长斜斩 + 闪屏） | 同上 |
+| 2.20s 起 | 黑洞球 + 左侧「连斩 ×N」 | 同上 |
+| 2.30–4.10s | 七连次元斩（2.30/2.60/2.90/3.20/3.50/3.80/4.10s） | 同上 |
+| 4.30s | 横扫收束 | `snd_alpha_ult_sweep.mp3`（4.30-5.40） |
+| 5.40s | 粉白终斩光环 + 闪屏 + 震屏 | `snd_alpha_ult_finish.mp3`（5.40-6.60） |
+| 6.70s | 暗角淡出，演出结束 | — |
+
+## 图层（用户反馈修复）
+
+- `GameScene.ultimateLayer`：在 `fog`（未知区域）、`spells`、`statuses`、血条之上、HUD 之下的世界坐标层；大招全部世界特效都加到这一层，**不会被未探索区域遮住**。
+- `GameScene.ultimateUiLayer`：在全部 HUD 之上、`uiCamera` 屏幕坐标层；暗角、闪屏、方案 B 底幕与 CG、连斩文字都加到这里。CG 在底幕之后加入，**永远在 CG 之上不叠加其他特效**。
+- 旧 `weaponLayer` 在 `fog` 之下，不要放大招世界特效；也不要直接 `Game.scene().addToFront`。
+
+## 素材与脚本
+
+- 特效贴图生成：`D:\temp\luna-art\make_alpha_ultimate_fx.py`
+  - `android/src/main/assets/alpha_ult_slash.png`（256×28 亮白粉边斩裂）
+  - `alpha_ult_rift.png`（256×32 暗红裂痕）
+  - `alpha_ult_ring.png`（256×256 终斩光环）
+  - `alpha_ult_orb.png`（128×128 黑洞球）
+  - `alpha_ult_vignette.png`（256×144 全屏暗角）
+  - `alpha_ult_flash.png`（8×8 纯白闪屏底图）
+  - `alpha_ult_cutin.png`（1280×720 方案 B 特写 CG，取自参考视频 1.8s 帧裁掉 HUD；源 `D:\temp\luna-art\ult_ref\full\f_1.8.png`）
+  - 预览：`D:\temp\luna-art\alpha_ult_fx_preview.png`
+- 大招图标：用户 2026-12-28 提供白色斩击线稿（原 70×66 RGBA，落盘 `D:\temp\luna-art\alpha_ult_icon_ref\icon_ref_1.png`），居中到 72×72 透明底存为 `android/src/main/assets/alpha_ult_icon.png`，常量 `Assets.ALPHA_ULT_ICON`；后续做能量槽/大招按钮时使用。
+- 音效：`D:\temp\luna-art\make_alpha_ult_sfx.py` 从参考视频连续截 6 段：
+  `snd_alpha_ult_charge.mp3`（0.00-0.80）、`snd_alpha_ult_dash_cutin.mp3`（0.80-2.05）、`snd_alpha_ult_cg.mp3`（0.00-2.05，B 开场 CG 整段）、
+  `snd_alpha_ult_combo.mp3`（2.05-4.30）、`snd_alpha_ult_sweep.mp3`（4.30-5.40）、`snd_alpha_ult_finish.mp3`（5.40-6.60）；全部注册到 `Assets.SND_ALPHA_ULT_*` 与 `SatoriPixelDungeon` 的 `Sample.load`。
+
+## 代码入口
+
+- `effects/AlphaUltimateFx.java`：`playA()` / `play(STYLE_A)`、`playB()` / `play(STYLE_B)`、`isPlaying()`；仅 `Dungeon.hero.heroClass == HeroClass.WARRIOR` 且存活可用，播放中忽略重复调用；不改变 `hero.pos`、不结算伤害/能量。
+- `windows/WndDebugCheats.java`：调试修改器新增「大招A·场内」「大招B·特写」预览按钮。
+- `scenes/GameScene.java`：`ultimateLayer`、`ultimateUiLayer`。
+
+## 后续（下一轮）
+
+能量系统（命中/消球积攒、满能量才可释放）、伤害结算、正式大招按钮（使用 `alpha_ult_icon.png` + 能量环/进度）、消耗回合与输入锁定、数值平衡与文档补全。

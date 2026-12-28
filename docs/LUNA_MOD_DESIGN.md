@@ -516,3 +516,13 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
   `WndItem` / `WndInfoItem` 在卡片图标 + 标题 + 说明区域覆盖透明 `Button`，单击该区域打开 `WndMemoryArt`
   （线性过滤，按最大 144×104 等比缩放，单击任意处/返回关闭）；底部「放下/扔出」按钮优先级更高不受影响。
 - **文案**：`items_zh.properties` / `items.properties` 新增 `items.memory.name_darwin`、`items.memory.desc_darwin`、`items.memory.name_catherine`、`items.memory.desc_catherine`、`items.memory.name_frederick`、`items.memory.desc_frederick`（`Memory.name()/desc()` 按套装取 key）。
+
+## 0.10 阿尔法大招「次元斩」动作/特效预览（2026-12-28，2026-12-29 修订）
+
+- 参考视频 `屏幕录制 2026-12-28 234428.mp4`；`effects/AlphaUltimateFx.java` 提供 `playA()`（STYLE_A，6.7s 纯场内像素次元斩）与 `playB()`（STYLE_B，真实 6.7s = 开场 CG 2.05s + 其他特效 4.65s）；调试修改器新增「大招A·场内」「大招B·特写」预览（仅 WARRIOR；不结算伤害/能量，正式能量系统后续接入；设计文档 `docs/superpowers/specs/2026-12-28-alpha-ultimate-fx-design.md`）。
+- 方案 A 分镜（6.70s，音频与参考视频 0-6.60s 连续一致、台词完整）：0.00-0.80 蓄势 → 0.80 一闪（残影/长斜斩/闪屏）→ 1.00 黑洞球出现（0.80-2.05 保留完整台词段、不提前打连斩）→ 2.05-4.30 七连次元斩（斩击 2.15/2.45/2.75/3.05/3.35/3.65/3.95；亮斩 + 暗红裂痕 + 星爆/火花 + 「连斩 ×N」）→ 4.30 横扫 → 5.40 终斩（三层粉白光环/交叉斩/34 火花/闪屏/震屏）→ 6.7 结束。
+- 方案 B 分镜（真实 6.70s）：**0.00-2.05s 释放大招第一时间只亮 CG**——全屏纯黑底幕（alpha 1.0）+ `alpha_ult_cutin.png`（contain 适配，小窗/竖屏显示整张 CG 横带，横屏铺满；滑入/轻缩放/淡出），期间时间轴暂停、不生成/不更新任何其他特效、CG 上不叠任何斩线/闪屏，音效 `snd_alpha_ult_cg.mp3`（0-2.05 完整台词段）→ CG 消失后接 combo 音，2.09 一闪 / 2.20 黑洞球+连斩文字 / 2.30-4.10 七连 / 4.30 横扫 / 5.40 终斩 / 6.7 结束。
+- **图层修复**：`GameScene.ultimateLayer`（在 `fog`/状态层之上、HUD 之下的世界坐标层）承载全部大招世界特效，避免被未探索黑色区域遮住；`GameScene.ultimateUiLayer`（所有 HUD 之上、`uiCamera` 屏幕坐标）承载暗角、闪屏、方案 B 底幕/CG、连斩文字。旧 `weaponLayer` 在 fog 之下，不要放大招特效。
+- 素材：脚本 `D:\temp\luna-art\make_alpha_ultimate_fx.py` 生成 `alpha_ult_slash.png`(256×28)、`alpha_ult_rift.png`(256×32)、`alpha_ult_ring.png`(256×256)、`alpha_ult_orb.png`(128×128)、`alpha_ult_vignette.png`(256×144)、`alpha_ult_flash.png`(8×8)、`alpha_ult_cutin.png`(1280×720，取自参考视频 1.8s 帧裁掉 HUD)；预览 `D:\temp\luna-art\alpha_ult_fx_preview.png`。
+- 音效：脚本 `D:\temp\luna-art\make_alpha_ult_sfx.py` 从参考视频连续截 6 段 `snd_alpha_ult_{charge,dash_cutin,cg,combo,sweep,finish}.mp3`（0-6.60s 完整台词/打击音、无截断无重叠；A/B 共用，B 开场用 cg 整段），已加入 `Assets.SND_ALPHA_ULT_*` 和 `SatoriPixelDungeon` 的 `Sample.load`。
+- 大招图标（用户提供）：`alpha_ult_icon.png`（原图 70×66 白色斩击线稿居中到 72×72 透明底，源 `D:\temp\luna-art\alpha_ult_icon_ref\icon_ref_1.png`），常量 `Assets.ALPHA_ULT_ICON`，供后续能量槽/大招按钮使用。

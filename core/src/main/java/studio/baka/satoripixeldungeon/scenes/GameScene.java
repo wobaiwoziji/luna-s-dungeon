@@ -76,6 +76,10 @@ public class GameScene extends PixelScene {
     // hero layer above grass and walls so tall grass / corridor walls never clip the hero
     public static Group heroLayer;
     public static Group weaponLayer;
+    /** 大招等需要压过迷雾/未知区域的世界特效层（在 fog/状态层之上、HUD 之下）。 */
+    public static Group ultimateLayer;
+    /** 大招全屏演出层（暗角/特写 cut-in/闪屏/连斩文字；在全部 HUD 之上，uiCamera）。 */
+    public static Group ultimateUiLayer;
     private Group emitters;
     private Group effects;
     private Group gases;
@@ -183,7 +187,8 @@ public class GameScene extends PixelScene {
          *   地面 tiles → 物品 heaps → shadowLayer(影子；露娜环刃上半、英雄影子) → mobs(敌人)
          *   → raisedTerrain(高草) → heroLayer(主角；在高草之上、墙之下)
          *   → walls / customWalls / wallBlocking(墙会遮住主角) → weaponLayer(武器/斩击/受击特效，在墙和角色之上)
-         *   → effects / UI 等。
+         *   → effects → fog(未知区域) → spells / statuses / 血条 → ultimateLayer(大招世界特效，压过 fog)
+         *   → HUD / ultimateUiLayer(大招全屏演出，最上层 uiCamera)。
          * 2026-12 修复：原先 heroLayer 在 walls 之后导致主角压在墙上；现在 heroLayer 提到 walls 之前。
          */
         shadowLayer = new Group();
@@ -250,6 +255,11 @@ public class GameScene extends PixelScene {
         add(new TargetHealthIndicator());
 
         add(emoicons);
+
+        // 2026-12-28：大招世界特效必须画在 fog（未知区域）之上，否则会被未探索区域遮住；
+        // 该层仍在 HUD 之下，不挡界面。
+        ultimateLayer = new Group();
+        add(ultimateLayer);
 
         HeroSprite hero = new HeroSprite();
         hero.place(Dungeon.hero.pos);
@@ -321,6 +331,12 @@ public class GameScene extends PixelScene {
         counter.color(0x808080, true);
         counter.camera = uiCamera;
         counter.show(this, busy.center(), 0f);
+
+        // 2026-12-28：大招全屏演出层（暗角 / 方案 B 特写 CG / 闪屏 / 连斩文字）在最上层 UI 之上，
+        // 使用 uiCamera（屏幕坐标）；后加入的窗口（WndDebugCheats 等）仍可通过 addToFront 盖在它上面。
+        ultimateUiLayer = new Group();
+        ultimateUiLayer.camera = uiCamera;
+        add(ultimateUiLayer);
 
         switch (InterlevelScene.mode) {
             case RESURRECT:

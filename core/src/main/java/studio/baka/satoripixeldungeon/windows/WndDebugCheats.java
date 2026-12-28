@@ -4,7 +4,9 @@ import com.watabou.noosa.Game;
 import com.watabou.utils.Random;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.actors.hero.Hero;
+import studio.baka.satoripixeldungeon.actors.hero.HeroClass;
 import studio.baka.satoripixeldungeon.actors.hero.SignalOrbs;
+import studio.baka.satoripixeldungeon.effects.AlphaUltimateFx;
 import studio.baka.satoripixeldungeon.items.BrokenSeal;
 import studio.baka.satoripixeldungeon.items.Memory;
 import studio.baka.satoripixeldungeon.items.weapon.WornShortsword;
@@ -30,6 +32,9 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  *   <li>回满血；等级 +1、力量 +1（用户新增）；获得红樱（测试喂养/升阶）；获得近战武器（测试强化喂食）；</li>
  *   <li>意识：获得随机意识、获得「巴顿」/「达尔文」/「凯瑟琳」/「腓特烈」全套（1..6 号位）、获得意识卡槽；</li>
  *   <li>信号球调试：四色球各 +1（红/蓝/黄/剑意）、随机 +10 颗、清空信号球。</li>
+ *   <li>阿尔法大招演出预览（2026-12-28）：大招A·场内（5.0s 纯场内像素次元斩）与
+ *       大招B·特写（6.7s 带全屏 cut-in）；仅第一角色 WARRIOR 可用，只播动作/特效/音效，
+ *       伤害与「能量集满才可释放」后续接入（见 effects/AlphaUltimateFx）。</li>
  * </ul>
  */
 public class WndDebugCheats extends Window {
@@ -73,6 +78,8 @@ public class WndDebugCheats extends Window {
 
         row("回满血", this::healFull, "获得红樱", this::giveHongYing);
         row("等级 +1", this::levelUp, "力量 +1", this::addStr);
+        row("大招A·场内", () -> previewUlt(AlphaUltimateFx.STYLE_A),
+                "大招B·特写", () -> previewUlt(AlphaUltimateFx.STYLE_B));
         row("获得意识", this::giveMemory, "获得近战武器", this::giveMelee);
         row("获得巴顿全套", this::giveAllPatton, "获得达尔文全套", this::giveAllDarwin);
         row("获得凯瑟琳全套", this::giveAllCatherine, "获得腓特烈全套", this::giveAllFrederick);
@@ -243,6 +250,21 @@ public class WndDebugCheats extends Window {
 
     private void giveAllFrederick() {
         giveSet(Memory.SET_FREDERICK, "腓特烈");
+    }
+
+    /** 阿尔法大招演出预览（只播动作/特效/音效；能量与伤害后续接入）。 */
+    private void previewUlt(int style) {
+        if (Dungeon.hero == null) return;
+        if (Dungeon.hero.heroClass != HeroClass.WARRIOR) {
+            GLog.w("大招演出仅第一角色阿尔法可用。");
+            return;
+        }
+        if (AlphaUltimateFx.isPlaying()) {
+            GLog.w("大招演出正在播放中。");
+            return;
+        }
+        hide();
+        if (!AlphaUltimateFx.play(style)) GLog.w("大招演出启动失败。");
     }
 
     /** 调试：给指定套装 1..6 号位各 1 张（背包满则掉在脚下）。 */

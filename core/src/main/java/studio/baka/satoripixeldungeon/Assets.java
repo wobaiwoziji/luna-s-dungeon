@@ -198,4 +198,15 @@ public class Assets {
 	// 阿尔法红色信号球点击音效：从用户录屏（屏幕录制 2026-12-27 114313.mp4）截取的 0.56~1.90s 片段，
 	// 脚本 D:\temp\luna-art\make_red_orb_sfx.py；只在 SignalOrbBar 点击红球时播放
 	public static final String SND_RED_ORB	= "snd_red_orb.mp3";
+	// 阿尔法大招（次元斩）音效（2026-12-28）：从用户参考视频 屏幕录制 2026-12-28 234428.mp4 连续分 5 段截取，
+	// 覆盖 0.00-6.60s 的完整台词/打击音、无截断无重叠（方案 A/B 共用）；脚本 D:\temp\luna-art\make_alpha_ult_sfx.py。
+	public static final String SND_ALPHA_ULT_CHARGE = "snd_alpha_ult_charge.mp3";
+	public static final String SND_ALPHA_ULT_DASH_CUTIN = "snd_alpha_ult_dash_cutin.mp3";
+	/** 方案 B 开场 CG 音效：0.00-2.05s 完整开场/台词段（CG 先亮，结束后才放其他特效与 combo 音）。 */
+	public static final String SND_ALPHA_ULT_CG = "snd_alpha_ult_cg.mp3";
+	public static final String SND_ALPHA_ULT_COMBO = "snd_alpha_ult_combo.mp3";
+	public static final String SND_ALPHA_ULT_SWEEP = "snd_alpha_ult_sweep.mp3";
+	public static final String SND_ALPHA_ULT_FINISH = "snd_alpha_ult_finish.mp3";
+	// 阿尔法大招图标（用户 2026-12-28 提供的白色斩击线稿，原图 70x66 居中到 72x72 透明底）
+	public static final String ALPHA_ULT_ICON = "alpha_ult_icon.png";
 }
