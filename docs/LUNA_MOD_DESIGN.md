@@ -570,3 +570,5 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 文本类窗口内容超屏时自动改滚动（`ScrollPane`，标题/按钮固定）：
   - `WndMessage`（角色初始装备/技能/专精/解锁说明，选人界面长文本）、`WndTitledMessage`、`WndInfoItem`（意识卡点击看大图保留）、`WndItem`（说明区滚动、动作按钮固定底部）、`WndChooseWay`（专精二选一）、`WndOptions`、`WndStory`（章节过场）、`WndClass` 的天赋/专精 Tab。
 - 选人/主界面框：`WndStartGame` 宽度 150→按屏宽夹取，高度按屏高夹取，5 个头像按钮与立绘自适应缩放；`StartScene` 存档槽宽/高/间距自适应；`WndGameInProgress` 高度按属性行动态计算；`WndHero` 高度夹取并小屏压缩行距；`WndChallenges` 行高自适应；`WndDevPassword`/`WndMemoryArt` 宽度按屏宽夹取。
+
+- 2026-12-29：修复文案乱码——字体不支持 `→` 符号，`core_passive_desc` 改为「5 回合提升至 8 回合」等中文表述，`desc_kuriko` 改为「45 降低至 36」；同步清理 `warrior_desc_subclasses` 中旧的星火/月华专精说明，改为指向新的「终式·渊裂 / 赤渊-刀光意」。
