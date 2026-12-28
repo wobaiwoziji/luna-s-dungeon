@@ -14,6 +14,7 @@ import studio.baka.satoripixeldungeon.ui.ActionIndicator;
 import studio.baka.satoripixeldungeon.ui.RedButton;
 import studio.baka.satoripixeldungeon.ui.RenderedTextBlock;
 import studio.baka.satoripixeldungeon.ui.Window;
+import studio.baka.satoripixeldungeon.ui.WindowFit;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.ui.Button;
 import com.watabou.utils.Bundle;
@@ -23,6 +24,10 @@ import java.io.IOException;
 import java.util.Locale;
 import java.util.Objects;
 
+/**
+ * 读档信息窗（存档的属性/金币/深度 + 继续/删除按钮）。
+ * 2026-12-29：宽度按屏幕夹取；高度按属性行计算（不再固定 120 导致文字与按钮重叠/超出）。
+ */
 public class WndGameInProgress extends Window {
 	
 	private static final int WIDTH    = 120;
@@ -31,9 +36,12 @@ public class WndGameInProgress extends Window {
 	private int GAP	  = 6;
 	
 	private float pos;
+	private int width;
 	
 	public WndGameInProgress(final int slot){
-		
+
+		// 2026-12-29：宽度/高度按屏幕夹取（属性行较多时窗口自动加高，按钮固定在底部）
+		width = WindowFit.width(WIDTH);
 		final GamesInProgress.Info info = GamesInProgress.check(slot);
 		
 		String className;
@@ -47,7 +55,7 @@ public class WndGameInProgress extends Window {
 		title.icon( HeroSprite.avatar(info.heroClass, info.armorTier) );
 		title.label((Messages.get(this, "title", info.level, className)).toUpperCase(Locale.ENGLISH));
 		title.color(Window.SHPX_COLOR);
-		title.setRect( 0, 0, WIDTH, 0 );
+		title.setRect( 0, 0, width, 0 );
 		add(title);
 		
 		//manually produces debug information about a run, mainly useful for levelgen errors
@@ -79,7 +87,7 @@ public class WndGameInProgress extends Window {
 				}
 			};
 			float btnW = btnChallenges.reqWidth() + 2;
-			btnChallenges.setRect( (WIDTH - btnW)/2, pos, btnW , btnChallenges.reqHeight() + 2 );
+			btnChallenges.setRect( (width - btnW)/2, pos, btnW , btnChallenges.reqHeight() + 2 );
 			add( btnChallenges );
 			
 			pos = btnChallenges.bottom() + GAP;
@@ -134,13 +142,16 @@ public class WndGameInProgress extends Window {
 			}
 		};
 		
-		cont.setRect(0, HEIGHT - 20, WIDTH/2 -1, 20);
+		int finalHeight = (int) Math.max(HEIGHT, Math.ceil(pos + 4f + 20f + 2f));
+		finalHeight = Math.min(finalHeight, (int) WindowFit.maxHeight());
+
+		cont.setRect(0, finalHeight - 20, width/2 - 1, 20);
 		add(cont);
-		
-		erase.setRect(WIDTH/2 + 1, HEIGHT-20, WIDTH/2 - 1, 20);
+
+		erase.setRect(width/2 + 1, finalHeight - 20, width/2 - 1, 20);
 		add(erase);
-		
-		resize(WIDTH, HEIGHT);
+
+		resize(width, finalHeight);
 	}
 	
 	private void statSlot( String label, String value ) {
@@ -150,7 +161,7 @@ public class WndGameInProgress extends Window {
 		add( txt );
 		
 		txt = PixelScene.renderTextBlock( value, 8 );
-		txt.setPos(WIDTH * 0.6f, pos);
+		txt.setPos(width * 0.6f, pos);
 		PixelScene.align(txt);
 		add( txt );
 		

@@ -21,6 +21,7 @@ import studio.baka.satoripixeldungeon.ui.Icons;
 import studio.baka.satoripixeldungeon.ui.RedButton;
 import studio.baka.satoripixeldungeon.ui.RenderedTextBlock;
 import studio.baka.satoripixeldungeon.ui.Window;
+import studio.baka.satoripixeldungeon.ui.WindowFit;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
@@ -28,6 +29,11 @@ import com.watabou.noosa.ui.Button;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.DeviceCompat;
 
+/**
+ * 新游戏选人窗口（5 个角色头像 + 立绘/介绍图标 + 开始按钮）。
+ * 2026-12-29：小屏适配——宽度从固定 150 改为按屏幕夹取（手机竖屏逻辑宽 135），
+ * 高度按屏幕夹取；头像按钮宽度、立绘 Avatar 大小按可用空间等比缩放。
+ */
 public class WndStartGame extends Window {
 	
 	private static final int WIDTH    = 150;
@@ -38,30 +44,38 @@ public class WndStartGame extends Window {
 		Badges.loadGlobal();
 		Journal.loadGlobal();
 		
+		// 2026-12-29：小屏适配——手机竖屏最小逻辑宽度 135，原固定 150 宽会左右溢出；
+		// 高度也按屏幕夹取，头像/立绘/按钮按可用空间缩放。
+		int width = Math.max(90, Math.min(WIDTH, (int) WindowFit.maxWidth()));
+		int height = Math.max(140, Math.min(HEIGHT, (int) WindowFit.maxHeight()));
+
 		RenderedTextBlock title = PixelScene.renderTextBlock(Messages.get(this, "title"), 12 );
 		title.hardlight(Window.TITLE_COLOR);
-		title.setPos( (WIDTH - title.width())/2f, 3);
+		title.setPos( (width - title.width())/2f, 3);
 		PixelScene.align(title);
 		add(title);
-		
-		float heroBtnSpacing = (WIDTH - 5*HeroBtn.WIDTH)/5f;
-		
-		float curX = heroBtnSpacing;
+
+		float heroBtnSpacing = Math.max(2f, width * 0.03f);
+		float heroBtnW = Math.min(HeroBtn.WIDTH, Math.max(16f, (width - heroBtnSpacing * 6f) / 5f));
+		float curX = heroBtnSpacing + (width - (heroBtnW * 5 + heroBtnSpacing * 4)) / 2f;
+
 		for (HeroClass cl : HeroClass.values()){
 			HeroBtn button = new HeroBtn(cl);
-			button.setRect(curX, title.height() + 7, HeroBtn.WIDTH, HeroBtn.HEIGHT);
-			curX += HeroBtn.WIDTH + heroBtnSpacing;
+			button.setRect(curX, title.bottom() + 4, heroBtnW, HeroBtn.HEIGHT);
+			curX += heroBtnW + heroBtnSpacing;
 			add(button);
 		}
-		
+
 		ColorBlock separator = new ColorBlock(1, 1, 0xFF222222);
-		separator.size(WIDTH, 1);
+		separator.size(width, 1);
 		separator.x = 0;
 		separator.y = title.bottom() + 6 + HeroBtn.HEIGHT;
 		add(separator);
-		
+
+		float avaTop = separator.y + 2;
+		float avaH = Math.max(40f, height - 22f - avaTop);
 		HeroPane ava = new HeroPane();
-		ava.setRect(20, separator.y + 2, WIDTH-30, 136);
+		ava.setRect(4, avaTop, width - 8, avaH);
 		add(ava);
 		
 		RedButton start = new RedButton(Messages.get(this, "start")){
@@ -93,7 +107,7 @@ public class WndStartGame extends Window {
 			}
 		};
 		start.visible = false;
-		start.setRect(0, HEIGHT - 20, WIDTH, 20);
+		start.setRect(0, height - 20, width, 20);
 		add(start);
 		
 		if (DeviceCompat.isDebug() || Badges.isUnlocked(Badges.Badge.VICTORY)){
@@ -118,7 +132,7 @@ public class WndStartGame extends Window {
 					super.update();
 				}
 			};
-			challengeButton.setRect(WIDTH - 20, HEIGHT - 20, 20, 20);
+			challengeButton.setRect(width - 20, height - 20, 20, 20);
 			challengeButton.visible = false;
 			add(challengeButton);
 			
@@ -127,7 +141,7 @@ public class WndStartGame extends Window {
 			SPDSettings.challenges(0);
 		}
 		
-		resize(WIDTH, HEIGHT);
+		resize(width, height);
 		
 	}
 	
@@ -169,6 +183,9 @@ public class WndStartGame extends Window {
 		protected void layout() {
 			super.layout();
 			if (hero != null){
+				// 按钮宽度随屏宽缩小时同步缩小头像
+				float s = Math.min(0.65f, Math.min(width, height) / 36f);
+				hero.scale.set(Math.max(0.2f, s));
 				hero.x = x + (width - hero.width()) / 2f;
 				hero.y = y + (height - hero.height()) / 2f;
 				PixelScene.align(hero);
@@ -278,19 +295,26 @@ public class WndStartGame extends Window {
 		@Override
 		protected void layout() {
 			super.layout();
-			
+
+			// 2026-12-29：小屏自适应——按钮行固定在底部，名字在按钮上方，头像按剩余高度/宽度等比缩放
+			float btnY = y + Math.max(0f, height - BTN_SIZE);
+			float nameY = Math.max(y, btnY - name.height() - 1f);
+			float availH = Math.max(0f, nameY - 2f - y);
+			if (avatar.width > 0 && avatar.height > 0 && width > 0 && height > 0) {
+				float s = Math.min(1f, Math.min(width / avatar.width, availH / avatar.height));
+				avatar.scale.set(Math.max(0.01f, s));
+			}
 			avatar.x = x + (width - avatar.width()) / 2f;
-			avatar.y = y;
+			avatar.y = y + Math.max(0f, (availH - avatar.height()) / 2f);
 			PixelScene.align(avatar);
-			
+
 			name.setPos(
 					x + (width - name.width()) / 2f,
-					avatar.y + avatar.height() + 2
+					nameY
 			);
 			PixelScene.align(name);
-			
-			// buttons in a row under the name now that the avatar fills the pane width
-			float btnY = name.bottom() + 2;
+
+			// buttons in a row under the name
 			float btnX = x + (width - BTN_SIZE * 4) / 2f;
 			heroItem.setPos(btnX, btnY);
 			heroLoadout.setPos(btnX + BTN_SIZE, btnY);

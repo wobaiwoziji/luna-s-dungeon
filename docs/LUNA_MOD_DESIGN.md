@@ -563,3 +563,10 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - **一次性初始化**：`SatoriPixelDungeon.create()` 调 `resetOldDataOnce()`：首次运行本版本（`SPDSettings` 标记 `clean_reset_20261229`）删除 `game0..game4`、`badges.dat`、`journal.dat`、`rankings.dat`、`bones.dat` 并清空内存 `GamesInProgress` 缓存；之后不再重复清。
 - **开发者入口与密码**：主菜单「关于」页左下角新增「开发者入口」按钮 → `WndDevPassword(..., MENU_PASSWORD=114514, ...)` 输入密码 **114514** → `Badges.unlockCharacters()` 直接解锁法师/盗贼/女猎手/魔少女（写入解锁徽章并保存）；游戏内暂停菜单「开发者模式」密码改为 **1919810**（`WndDevPassword.GAME_PASSWORD`）→ `DebugCheats.enabled=true` 显示左上角调试修改器齿轮。`WndDevPassword` 支持标题/密码/回调通用构造。
 - **大招 CG 开关**：设置 → 用户界面新增「大招 CG（开=方案B / 关=方案A）」(`SPDSettings.alphaUltCg()`, 默认开，`windows.wndsettings$uitab.ult_cg`)；`AlphaUltimateButton` 释放时按开关选择 `AlphaUltimateFx.playB(onFinished)`（B 方案：开场 CG 2.05s → 其他特效）或 `playA(onFinished)`（A 方案：纯场内次元斩 6.7s）；WndSettings 高度 138→162 容纳新复选框。
+
+## 0.17 窗口/文本框小屏适配（2026-12-29）
+
+- 新增 `ui/WindowFit`：按 `PixelScene.uiCamera` 逻辑尺寸夹取窗口宽高（竖屏最小逻辑宽 135、横屏最小逻辑高 160），提供 `maxWidth/maxHeight/width/height`。
+- 文本类窗口内容超屏时自动改滚动（`ScrollPane`，标题/按钮固定）：
+  - `WndMessage`（角色初始装备/技能/专精/解锁说明，选人界面长文本）、`WndTitledMessage`、`WndInfoItem`（意识卡点击看大图保留）、`WndItem`（说明区滚动、动作按钮固定底部）、`WndChooseWay`（专精二选一）、`WndOptions`、`WndStory`（章节过场）、`WndClass` 的天赋/专精 Tab。
+- 选人/主界面框：`WndStartGame` 宽度 150→按屏宽夹取，高度按屏高夹取，5 个头像按钮与立绘自适应缩放；`StartScene` 存档槽宽/高/间距自适应；`WndGameInProgress` 高度按属性行动态计算；`WndHero` 高度夹取并小屏压缩行距；`WndChallenges` 行高自适应；`WndDevPassword`/`WndMemoryArt` 宽度按屏宽夹取。

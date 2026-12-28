@@ -10,9 +10,14 @@ import studio.baka.satoripixeldungeon.ui.IconButton;
 import studio.baka.satoripixeldungeon.ui.Icons;
 import studio.baka.satoripixeldungeon.ui.RenderedTextBlock;
 import studio.baka.satoripixeldungeon.ui.Window;
+import studio.baka.satoripixeldungeon.ui.WindowFit;
 
 import java.util.ArrayList;
 
+/**
+ * 挑战规则选择窗口。
+ * 2026-12-29：宽度/行高按屏幕自适应（横屏/小屏时自动压缩行高，10 个挑战行不超出画面）。
+ */
 public class WndChallenges extends Window {
 
 	private static final int WIDTH		= 120;
@@ -29,10 +34,18 @@ public class WndChallenges extends Window {
 
 		this.editable = editable;
 
+		// 2026-12-29：宽度/行高按屏幕自适应（横屏最小逻辑高 160，10 个挑战行不会超出画面）
+		int width = WindowFit.width( WIDTH );
+		int n = Challenges.NAME_IDS.length;
+		int rowH = BTN_HEIGHT;
+		while (rowH > 10 && TTL_HEIGHT + n * rowH + (n - 1) * GAP > WindowFit.maxHeight()) {
+			rowH--;
+		}
+
 		RenderedTextBlock title = PixelScene.renderTextBlock( Messages.get(this, "title"), 12 );
 		title.hardlight( TITLE_COLOR );
 		title.setPos(
-				(WIDTH - title.width()) / 2,
+				(width - title.width()) / 2,
 				(TTL_HEIGHT - title.height()) / 2
 		);
 		PixelScene.align(title);
@@ -44,7 +57,7 @@ public class WndChallenges extends Window {
 		for (int i=0; i < Challenges.NAME_IDS.length; i++) {
 
 			final String challenge = Challenges.NAME_IDS[i];
-			
+
 			CheckBox cb = new CheckBox( Messages.get(Challenges.class, challenge) );
 			cb.checked( (checked & Challenges.MASKS[i]) != 0 );
 			cb.active = editable;
@@ -52,11 +65,11 @@ public class WndChallenges extends Window {
 			if (i > 0) {
 				pos += GAP;
 			}
-			cb.setRect( 0, pos, WIDTH-16, BTN_HEIGHT );
+			cb.setRect( 0, pos, width - 16, rowH );
 
 			add( cb );
 			boxes.add( cb );
-			
+
 			IconButton info = new IconButton(Icons.get(Icons.INFO)){
 				@Override
 				protected void onClick() {
@@ -66,13 +79,13 @@ public class WndChallenges extends Window {
 					);
 				}
 			};
-			info.setRect(cb.right(), pos, 16, BTN_HEIGHT);
+			info.setRect(cb.right(), pos, 16, rowH);
 			add(info);
-			
+
 			pos = cb.bottom();
 		}
 
-		resize( WIDTH, (int)pos );
+		resize( width, (int)pos );
 	}
 
 	@Override

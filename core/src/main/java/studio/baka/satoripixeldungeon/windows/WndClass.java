@@ -6,8 +6,15 @@ import studio.baka.satoripixeldungeon.actors.hero.HeroSubClass;
 import studio.baka.satoripixeldungeon.messages.Messages;
 import studio.baka.satoripixeldungeon.scenes.PixelScene;
 import studio.baka.satoripixeldungeon.ui.RenderedTextBlock;
+import studio.baka.satoripixeldungeon.ui.ScrollPane;
+import studio.baka.satoripixeldungeon.ui.WindowFit;
 import com.watabou.noosa.Group;
+import com.watabou.noosa.ui.Component;
 
+/**
+ * 角色天赋/专精预览窗口。
+ * 2026-12-29：宽度按屏幕夹取；专精说明过长时内容放进 ScrollPane 上下滑动，不再超出画面。
+ */
 public class WndClass extends WndTabbed {
 
 	private static final int WIDTH			= 110;
@@ -15,12 +22,14 @@ public class WndClass extends WndTabbed {
 	private static final int TAB_WIDTH	= 50;
 
 	private final HeroClass cl;
+	private final int pageWidth;
 
     public WndClass( HeroClass cl ) {
 
 		super();
 
 		this.cl = cl;
+		pageWidth = WindowFit.width( WIDTH );
 
         PerksTab tabPerks = new PerksTab();
 		add(tabPerks);
@@ -78,8 +87,8 @@ public class WndClass extends WndTabbed {
 			super();
 
 			float dotWidth = 0;
-
 			String[] items = cl.perks();
+			Component content = new Component();
 			float pos = MARGIN;
 
 			for (int i=0; i < items.length; i++) {
@@ -89,19 +98,26 @@ public class WndClass extends WndTabbed {
 				}
 
 				RenderedTextBlock item = PixelScene.renderTextBlock( "-" + items[i], 6 );
-				item.maxWidth((int)(WIDTH - MARGIN * 2 - dotWidth));
-				item.setPos(0, pos);
-				add( item );
+				item.maxWidth((int)(pageWidth - MARGIN * 2 - dotWidth));
+				item.setPos(MARGIN, pos);
+				content.add( item );
 
 				pos += item.height();
-				float w = item.width();
-				if (w > width) {
-					width = w;
-				}
 			}
 
-			width += MARGIN + dotWidth;
-			height = pos + MARGIN;
+			width = pageWidth;
+			float fullH = pos + MARGIN;
+			float maxH = Math.max(60f, WindowFit.maxHeight() - 34f);
+			if (fullH <= maxH) {
+				add( content );
+				height = fullH;
+			} else {
+				content.setSize(pageWidth, pos);
+				ScrollPane pane = new ScrollPane( content );
+				pane.setRect(0, 0, pageWidth, maxH);
+				add( pane );
+				height = maxH;
+			}
 		}
 	}
 
@@ -132,12 +148,26 @@ public class WndClass extends WndTabbed {
 			}
 
 			RenderedTextBlock text = PixelScene.renderTextBlock( 6 );
-			text.text( message, WIDTH - MARGIN * 2 );
-			text.setPos( MARGIN, MARGIN );
-			add( text );
+			text.text( message, pageWidth - MARGIN * 2 );
 
-			height = text.bottom() + MARGIN;
-			width = text.right() + MARGIN;
+			width = pageWidth;
+			float fullH = text.height() + MARGIN * 2;
+			float maxH = Math.max(60f, WindowFit.maxHeight() - 34f);
+			if (fullH <= maxH) {
+				text.setPos( MARGIN, MARGIN );
+				add( text );
+				height = fullH;
+			} else {
+				float paneH = Math.max(30f, maxH - MARGIN * 2);
+				Component content = new Component();
+				text.setPos(0, 0);
+				content.add( text );
+				content.setSize(pageWidth - MARGIN * 2, text.height());
+				ScrollPane pane = new ScrollPane( content );
+				pane.setRect(MARGIN, MARGIN, pageWidth - MARGIN * 2, paneH);
+				add( pane );
+				height = paneH + MARGIN * 2;
+			}
 		}
 	}
 }

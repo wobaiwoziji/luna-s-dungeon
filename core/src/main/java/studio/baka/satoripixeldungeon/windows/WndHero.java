@@ -15,6 +15,7 @@ import studio.baka.satoripixeldungeon.ui.BuffIndicator;
 import studio.baka.satoripixeldungeon.ui.RenderedTextBlock;
 import studio.baka.satoripixeldungeon.ui.ScrollPane;
 import studio.baka.satoripixeldungeon.ui.Window;
+import studio.baka.satoripixeldungeon.ui.WindowFit;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Group;
@@ -25,6 +26,10 @@ import com.watabou.noosa.ui.Component;
 import java.util.ArrayList;
 import java.util.Locale;
 
+/**
+ * 角色属性/增益窗口。
+ * 2026-12-29：高度按屏幕夹取；小屏/横屏时压缩属性行距，避免「能量/大招」等行或底部标签超出画面。
+ */
 public class WndHero extends WndTabbed {
 	
 	private static final int WIDTH		= 115;
@@ -40,8 +45,10 @@ public class WndHero extends WndTabbed {
 	public WndHero() {
 		
 		super();
-		
-		resize( WIDTH, HEIGHT );
+
+		// 2026-12-29：横屏/小屏高度按 uiCamera 夹取，避免底部标签和属性行超出画面
+		int height = WindowFit.height( HEIGHT );
+		resize( WIDTH, height );
 		
 		icons = TextureCache.get( Assets.BUFFS_LARGE );
 		film = new TextureFilm( icons, 16, 16 );
@@ -51,7 +58,7 @@ public class WndHero extends WndTabbed {
 		
 		buffs = new BuffsTab();
 		add( buffs );
-		buffs.setRect(0, 0, WIDTH, HEIGHT);
+		buffs.setRect(0, 0, WIDTH, height);
 		buffs.setupList();
 		
 		add( new LabeledTab( Messages.get(this, "stats") ) {
@@ -73,8 +80,9 @@ public class WndHero extends WndTabbed {
 	}
 	
 	private static class StatsTab extends Group {
-		
-		private static final int GAP = 6;
+
+		// 2026-12-29：小屏/横屏时压缩行距，保证 8 行属性（含能量/大招）都在窗口内
+		private final int GAP = WindowFit.uiHeight() < 200f ? 3 : 6;
 		
 		private float pos;
 		

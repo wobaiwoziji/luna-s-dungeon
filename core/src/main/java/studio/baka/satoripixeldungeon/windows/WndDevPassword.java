@@ -4,6 +4,7 @@ import studio.baka.satoripixeldungeon.scenes.PixelScene;
 import studio.baka.satoripixeldungeon.ui.RedButton;
 import studio.baka.satoripixeldungeon.ui.RenderedTextBlock;
 import studio.baka.satoripixeldungeon.ui.Window;
+import studio.baka.satoripixeldungeon.ui.WindowFit;
 import studio.baka.satoripixeldungeon.utils.DebugCheats;
 import studio.baka.satoripixeldungeon.utils.GLog;
 
@@ -18,6 +19,8 @@ import studio.baka.satoripixeldungeon.utils.GLog;
  *       {@code Badges.unlockCharacters()} 直接解锁全部角色。</li>
  * </ul>
  * 输入内容用 * 掩码显示；按键：1-9、0、退格、清除、确定；错误会提示并清空输入。
+ *
+ * 2026-12-29：宽度按屏幕夹取；按键宽度随窗口宽度自适应。
  */
 public class WndDevPassword extends Window {
 
@@ -54,23 +57,24 @@ public class WndDevPassword extends Window {
         this.password = password;
         this.onSuccess = onSuccess;
 
+        int width = WindowFit.width(WIDTH);
         RenderedTextBlock title = PixelScene.renderTextBlock(titleText, 9);
         title.hardlight(Window.TITLE_COLOR);
-        title.setPos((WIDTH - title.width()) / 2f, 2f);
+        title.setPos((width - title.width()) / 2f, 2f);
         add(title);
 
         RenderedTextBlock tip = PixelScene.renderTextBlock("请输入密码", 6);
-        tip.setPos((WIDTH - tip.width()) / 2f, title.bottom() + 2f);
+        tip.setPos((width - tip.width()) / 2f, title.bottom() + 2f);
         add(tip);
 
         display = PixelScene.renderTextBlock(7);
         display.setPos(2f, tip.bottom() + 3f);
-        display.maxWidth(WIDTH - 4);
+        display.maxWidth(width - 4);
         add(display);
 
         float pos = display.bottom() + 4f;
         String[] keys = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "清除", "0", "退格"};
-        float keyW = (WIDTH - GAP * 4f) / 3f;
+        float keyW = (width - GAP * 4f) / 3f;
         for (int i = 0; i < keys.length; i++) {
             final String k = keys[i];
             RedButton b = new RedButton(k, 8) {
@@ -92,12 +96,12 @@ public class WndDevPassword extends Window {
                 submit();
             }
         };
-        ok.setRect(0f, pos, WIDTH, KEY_H + 2f);
+        ok.setRect(0f, pos, width, KEY_H + 2f);
         add(ok);
         pos += KEY_H + 2f + 3f;
 
         updateDisplay();
-        resize(WIDTH, (int) Math.ceil(pos));
+        resize(width, (int) Math.ceil(pos));
     }
 
     private void press(String k) {

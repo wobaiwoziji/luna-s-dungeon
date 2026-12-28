@@ -16,6 +16,10 @@ import com.watabou.noosa.ui.Button;
 import java.util.ArrayList;
 import java.util.Objects;
 
+/**
+ * 存档槽选择/主界面（继续游戏槽位 + 新建游戏）。
+ * 2026-12-29：槽位宽度/高度/间距按屏幕自适应，5 个槽位在小屏或横屏下不超出画面。
+ */
 public class StartScene extends PixelScene {
 
     private static final int SLOT_WIDTH = 120;
@@ -52,18 +56,29 @@ public class StartScene extends PixelScene {
 
         ArrayList<GamesInProgress.Info> games = GamesInProgress.checkAll();
 
+        // 2026-12-29：存档槽位宽高按屏幕自适应（手机竖屏/横屏 5 个槽位不超出画面）
+        int slotW = Math.min(SLOT_WIDTH, Math.max(80, w - 12));
         int slotGap = SPDSettings.landscape() ? 5 : 10;
         int slotCount = Math.min(GamesInProgress.MAX_SLOTS, games.size() + 1);
-        int slotsHeight = slotCount * SLOT_HEIGHT + (slotCount - 1) * slotGap;
+        int slotH = SLOT_HEIGHT;
+        float topReserved = SPDSettings.landscape() ? 26f : 30f;
+        float avail = Math.max(60f, h - topReserved - 6f);
+        while (slotCount * slotH + (slotCount - 1) * slotGap > avail && slotH > 20) {
+            slotH--;
+        }
+        while (slotCount * slotH + (slotCount - 1) * slotGap > avail && slotGap > 2) {
+            slotGap--;
+        }
+        int slotsHeight = slotCount * slotH + (slotCount - 1) * slotGap;
 
-        float yPos = (h - slotsHeight) / 2f;
-        if (SPDSettings.landscape()) yPos += 8;
+        float yPos = Math.max(topReserved, (h - slotsHeight) / 2f);
+        if (yPos + slotsHeight > h - 4f) yPos = Math.max(0f, h - 4f - slotsHeight);
 
         for (GamesInProgress.Info game : games) {
             SaveSlotButton existingGame = new SaveSlotButton();
             existingGame.set(game.slot);
-            existingGame.setRect((w - SLOT_WIDTH) / 2f, yPos, SLOT_WIDTH, SLOT_HEIGHT);
-            yPos += SLOT_HEIGHT + slotGap;
+            existingGame.setRect((w - slotW) / 2f, yPos, slotW, slotH);
+            yPos += slotH + slotGap;
             align(existingGame);
             add(existingGame);
 
@@ -72,7 +87,7 @@ public class StartScene extends PixelScene {
         if (games.size() < GamesInProgress.MAX_SLOTS) {
             SaveSlotButton newGame = new SaveSlotButton();
             newGame.set(GamesInProgress.firstEmpty());
-            newGame.setRect((w - SLOT_WIDTH) / 2f, yPos, SLOT_WIDTH, SLOT_HEIGHT);
+            newGame.setRect((w - slotW) / 2f, yPos, slotW, slotH);
             align(newGame);
             add(newGame);
         }
@@ -191,6 +206,9 @@ public class StartScene extends PixelScene {
             bg.size(width, height);
 
             if (hero != null) {
+                // 2026-12-29：槽位高度缩小时头像跟着缩小，避免超出槽位
+                float hs = Math.min(0.75f, Math.max(0.2f, (height - 2f) / 36f));
+                hero.scale.set(hs);
                 hero.x = x + 8;
                 hero.y = y + (height - hero.height()) / 2f;
                 align(hero);

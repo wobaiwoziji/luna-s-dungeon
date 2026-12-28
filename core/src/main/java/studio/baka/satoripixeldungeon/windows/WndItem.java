@@ -2,6 +2,7 @@ package studio.baka.satoripixeldungeon.windows;
 
 import com.watabou.noosa.Game;
 import com.watabou.noosa.ui.Button;
+import com.watabou.noosa.ui.Component;
 import studio.baka.satoripixeldungeon.Dungeon;
 import studio.baka.satoripixeldungeon.SPDSettings;
 import studio.baka.satoripixeldungeon.items.Item;
@@ -11,11 +12,17 @@ import studio.baka.satoripixeldungeon.scenes.PixelScene;
 import studio.baka.satoripixeldungeon.ui.ItemSlot;
 import studio.baka.satoripixeldungeon.ui.RedButton;
 import studio.baka.satoripixeldungeon.ui.RenderedTextBlock;
+import studio.baka.satoripixeldungeon.ui.ScrollPane;
 import studio.baka.satoripixeldungeon.ui.Window;
+import studio.baka.satoripixeldungeon.ui.WindowFit;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 
+/**
+ * 物品操作窗（背包/地面物品：名称、说明、动作按钮；意识卡可点开高清大图）。
+ * 2026-12-29：小屏适配——宽度夹在屏幕内，说明过长时正文进 ScrollPane 滚动（按钮固定底部）。
+ */
 public class WndItem extends Window {
 	
 	//only one wnditem can appear at a time
@@ -41,19 +48,21 @@ public class WndItem extends Window {
 		}
 		INSTANCE = this;
 
-		int width = WIDTH_MIN;
-		
+		// 2026-12-29：宽度/高度按屏幕夹取；长描述切换为 ScrollPane（按钮固定在滚动区下方，不随内容滚动）
+		int maxWidth = Math.min( WIDTH_MAX, (int) Math.max( 80, WindowFit.maxWidth() ) );
+		int width = Math.min( WIDTH_MIN, maxWidth );
+
 		RenderedTextBlock info = PixelScene.renderTextBlock( item.info(), 6 );
 		info.maxWidth(width);
-		
+
 		//info box can go out of the screen on landscape, so widen it
 		while (SPDSettings.landscape()
 				&& info.height() > 100
-				&& width < WIDTH_MAX){
-			width += 20;
+				&& width < maxWidth){
+			width = Math.min( maxWidth, width + 20 );
 			info.maxWidth(width);
 		}
-		
+
 		IconTitle titlebar = new IconTitle( item );
 		titlebar.setRect( 0, 0, width, 0 );
 		add( titlebar );
@@ -63,30 +72,12 @@ public class WndItem extends Window {
 		} else if (item.levelKnown && item.level() < 0) {
 			titlebar.color( ItemSlot.DEGRADED );
 		}
-		
-		info.setPos(titlebar.left(), titlebar.bottom() + GAP);
-		add( info );
 
-		// 用户 2026-12-28：意识卡片单击上方信息区（图标+标题+说明）打开高清大图查看窗。
-		// 放在 info 之后、操作按钮之前：按钮后添加，输入优先级更高，不会挡住「放下/扔出」。
-		if (item instanceof Memory && ((Memory) item).artAsset() != null) {
-			final Memory memory = (Memory) item;
-			Button artHot = new Button() {
-				@Override
-				protected void onClick() {
-					Game.scene().addToFront(new WndMemoryArt(memory));
-				}
-			};
-			artHot.setRect(0, 0, width, info.bottom());
-			add(artHot);
-		}
-	
-		float y = info.top() + info.height() + GAP;
-		
+		// 先创建操作按钮（稍后统一排版）；先算按钮区高度，便于决定正文是否需要滚动
+		ArrayList<RedButton> buttons = new ArrayList<>();
 		if (Dungeon.hero.isAlive() && options) {
-			ArrayList<RedButton> buttons = new ArrayList<>();
 			for (final String action:item.actions( Dungeon.hero )) {
-				
+
 				RedButton btn = new RedButton( Messages.get(item, "ac_" + action), 8 ) {
 					@Override
 					protected void onClick() {
@@ -102,12 +93,60 @@ public class WndItem extends Window {
 				if (action.equals(item.defaultAction)) {
 					btn.textColor( TITLE_COLOR );
 				}
-				
+
 			}
-			y = layoutButtons(buttons, width, y);
 		}
-		
-		resize( width, (int)(y) );
+
+		float btnAreaH = buttons.isEmpty() ? 0f : layoutButtons( new ArrayList<>(buttons), width, 0f );
+		float maxH = WindowFit.maxHeight();
+		float infoTop = titlebar.bottom() + GAP;
+		float infoH = info.height();
+		float totalH = infoTop + infoH + (buttons.isEmpty() ? 0f : GAP + btnAreaH + GAP);
+
+		final Memory memory = (item instanceof Memory && ((Memory) item).artAsset() != null) ? (Memory) item : null;
+		float infoBottom;
+
+		if (totalH <= maxH) {
+			info.setPos( 0, infoTop );
+			add( info );
+			infoBottom = infoTop + infoH;
+
+			// 用户 2026-12-28：意识卡片单击上方信息区（图标+标题+说明）打开高清大图查看窗。
+			if (memory != null) {
+				Button artHot = new Button() {
+					@Override
+					protected void onClick() {
+						Game.scene().addToFront(new WndMemoryArt(memory));
+					}
+				};
+				artHot.setRect(0, 0, width, infoBottom);
+				add(artHot);
+			}
+		} else {
+			float paneH = Math.max( 30f, maxH - infoTop - (buttons.isEmpty() ? 0f : GAP + btnAreaH + GAP) );
+			Component content = new Component();
+			info.setPos( 0, 0 );
+			content.add( info );
+			content.setSize( width, infoH );
+
+			ScrollPane pane = new ScrollPane( content ) {
+				@Override
+				public void onClick( float x, float y ) {
+					if (memory != null) Game.scene().addToFront( new WndMemoryArt( memory ) );
+				}
+			};
+			pane.setRect( 0, infoTop, width, paneH );
+			add( pane );
+			infoBottom = infoTop + paneH;
+		}
+
+		float y = infoBottom + GAP;
+
+		if (!buttons.isEmpty()) {
+			y = layoutButtons( buttons, width, y );
+		}
+
+		resize( width, (int) Math.ceil( y ) );
 	}
 
 	private static float layoutButtons(ArrayList<RedButton> buttons, float width, float y){
