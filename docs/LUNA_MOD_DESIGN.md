@@ -576,3 +576,5 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 2026-12-29：修复大招按钮「图标在乱转」——`AlphaUltimateButton.update` 去掉光环/黑球角度旋转（angle 固定 0），仅保留呼吸缩放与透明度脉冲。
 
 - 2026-12-29：大招按钮重做——`AlphaUltimateButton.center()` 把 `origin` 设为贴图中心（修复此前围绕左上角乱转/偏移），光环顺时针自转（55°/s）；图标下方新增淡蓝色透明雷达：`alpha_ult_radar.png`（淡蓝色半透明圆盘，无网格）与 `alpha_ult_radar_sweep.png`（顺时针 90°/s 扫描扇形，路径留蓝色渐淡拖尾）；贴图脚本 `D:\temp\luna-art\make_alpha_ult_radar.py`。
+
+- 2026-12-29：大招按钮光环 `HALO_SIZE` 38→42 并改到最上层（套在雷达/按钮最外沿），`GameScene` 中按钮位置左移/上移 6px（`width-38`, `toolbar.top()-SignalOrbBar.HEIGHT-40`）避免光环被屏幕右缘裁切。

@@ -30,7 +30,7 @@ import studio.baka.satoripixeldungeon.scenes.PixelScene;
 public class AlphaUltimateButton extends Button {
 
     private static final float SIZE = 30f;
-    private static final float HALO_SIZE = 38f;
+    private static final float HALO_SIZE = 42f; // 2026-12-29：光环套在雷达/按钮最外沿（约 15.6px 半径，略大于雷达 15px）
     private static final float ORB_SIZE = 30f;
     private static final float ICON_SIZE = 22f;
 
@@ -48,15 +48,15 @@ public class AlphaUltimateButton extends Button {
     @Override
     protected void createChildren() {
         super.createChildren();
-        // 2026-12-29：光环可保留（在图标下方自转）；图标下方新增淡蓝色透明雷达底盘 + 顺时针扫描拖尾
-        halo = new Image("alpha_ult_ring.png");
-        add(halo);
+        // 2026-12-29：由内到外叠放——淡蓝色透明雷达底盘、顺时针扫描拖尾、图标，最后光环套在最外沿自转
         radar = new Image("alpha_ult_radar.png");
         add(radar);
         sweep = new Image("alpha_ult_radar_sweep.png");
         add(sweep);
         icon = new Image(Assets.ALPHA_ULT_ICON);
         add(icon);
+        halo = new Image("alpha_ult_ring.png");
+        add(halo);
     }
 
     @Override
