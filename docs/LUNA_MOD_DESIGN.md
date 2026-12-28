@@ -596,3 +596,7 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 2026-12-29：明确大招命中方向判定 `inFrontHalf(dx, facingLeft)`：正方向半区含正前方、正前方左右两侧（dx=0）与左右斜前方（投影>=0）全部可命中；只有反方向一侧（背后，投影<0）不受伤。
 
 - 2026-12-29：剑意球剑气改为**可穿透敌人、不能穿墙**——`SwordQiFx.launchAt` 用 `Ballistica.STOP_TERRAIN` 沿自机→目标方向取到墙/不可通行格前或 20 格射程；`Crescent.update` 经过每个存活敌人依次回调（`hitMobs` 去重）后继续飞，终点补齐遗漏；强化状态额外剑气同样穿透。
+
+- 2026-12-29：设置里开关文案精简为「大招 CG」（去掉括号说明，避免文字过长与复选框重叠）；`windows_zh.properties` 与 GBK `windows.properties` 同步。
+
+- 2026-12-29：阿尔法大招改为**群攻 + 必中**：victims = 以自机为半径 6 格（`Dungeon.level.distance`）内 360° 全方向所有可见存活敌人，取消面向/背后方向限制；目标选择 `pickNearestTarget(hero,6)` 取任意方向最近敌人作特效落点；伤害仍直接 `mob.damage(dmg, hero)`（不走 `Char.hit` 命中/闪避判定 = 必中），每段必中。
