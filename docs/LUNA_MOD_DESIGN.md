@@ -600,3 +600,5 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 2026-12-29：设置里开关文案精简为「大招 CG」（去掉括号说明，避免文字过长与复选框重叠）；`windows_zh.properties` 与 GBK `windows.properties` 同步。
 
 - 2026-12-29：阿尔法大招改为**群攻 + 必中**：victims = 以自机为半径 6 格（`Dungeon.level.distance`）内 360° 全方向所有可见存活敌人，取消面向/背后方向限制；目标选择 `pickNearestTarget(hero,6)` 取任意方向最近敌人作特效落点；伤害仍直接 `mob.damage(dmg, hero)`（不走 `Char.hit` 命中/闪避判定 = 必中），每段必中。
+
+- 2026-12-29：按用户要求把大招按钮还原为预览图版本（`alpha_ult_radar_preview.png`）：`HALO_SIZE=38` 光环在下层自转、`alpha_ult_radar.png`/`alpha_ult_radar_sweep.png` 恢复为未增强版本（淡蓝半透明圆盘 + 顺时针扫描拖尾，无网格），图标在最上；按钮位置保持左下角不动。

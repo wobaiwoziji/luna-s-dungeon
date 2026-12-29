@@ -22,15 +22,15 @@ import studio.baka.satoripixeldungeon.scenes.PixelScene;
  * 按设置「大招 CG」选择方案 B（开，{@code playB(onFinished)}）或方案 A（关，{@code playA(onFinished)}）→ 演出结束后
  * {@code hero.spendAndNext(1f)} 结算 1 回合。能量不足/未就绪/演出中点击无效。
  *
- * <p>2026-12-29：光环在图标下方自转（origin 设为贴图中心）；图标下方另加淡蓝色透明雷达
- * {@code alpha_ult_radar.png}（静态盘+网格）与 {@code alpha_ult_radar_sweep.png}（顺时针扫描拖尾，
- * 每 4 秒一圈），贴图由 {@code D:\temp\luna-art\make_alpha_ult_radar.py} 生成。
+ * <p>2026-12-29：按用户要求还原为预览图版本（alpha_ult_radar_preview.png）：光环在下方自转（origin 设为贴图中心），
+ * 上面叠淡蓝色透明圆盘 {@code alpha_ult_radar.png}（无网格）+ 顺时针扫描拖尾 {@code alpha_ult_radar_sweep.png}
+ * （每 4 秒一圈）+ 图标；贴图由 {@code D:\temp\luna-art\make_alpha_ult_radar.py} 生成。
  * 尺寸/外观改 createChildren/layout/update 里的 36/30/22；扣能量与释放逻辑在 onClick。
  */
 public class AlphaUltimateButton extends Button {
 
     private static final float SIZE = 30f;
-    private static final float HALO_SIZE = 42f; // 2026-12-29：光环套在雷达/按钮最外沿（约 15.6px 半径，略大于雷达 15px）
+    private static final float HALO_SIZE = 38f;
     private static final float ORB_SIZE = 30f;
     private static final float ICON_SIZE = 22f;
 
@@ -48,15 +48,15 @@ public class AlphaUltimateButton extends Button {
     @Override
     protected void createChildren() {
         super.createChildren();
-        // 2026-12-29：由内到外叠放——淡蓝色透明雷达底盘、顺时针扫描拖尾、图标，最后光环套在最外沿自转
+        // 2026-12-29：还原到预览图版本——光环在雷达/图标下方自转，上面叠淡蓝色透明雷达底盘、顺时针扫描拖尾、图标
+        halo = new Image("alpha_ult_ring.png");
+        add(halo);
         radar = new Image("alpha_ult_radar.png");
         add(radar);
         sweep = new Image("alpha_ult_radar_sweep.png");
         add(sweep);
         icon = new Image(Assets.ALPHA_ULT_ICON);
         add(icon);
-        halo = new Image("alpha_ult_ring.png");
-        add(halo);
     }
 
     @Override
@@ -84,7 +84,7 @@ public class AlphaUltimateButton extends Button {
         time += Game.elapsed;
         // 2026-12-29：光环绕自身中心顺时针自转（正角度在屏幕坐标下为顺时针）
         halo.angle = time * 55f;
-        halo.alpha(0.80f + 0.20f * (float) Math.abs(Math.sin(time * 4f)));
+        halo.alpha(0.55f + 0.35f * (float) Math.abs(Math.sin(time * 4f)));
         center(halo, HALO_SIZE * (1f + 0.03f * (float) Math.sin(time * 4f)));
         // 淡蓝色透明雷达底盘固定，扫描扇形每 4 秒一圈顺时针旋转，路径留下渐淡蓝色拖尾
         radar.angle = 0f;
