@@ -290,10 +290,10 @@ public class GameScene extends PixelScene {
 
         // 阿尔法大招按钮（用户 2026-12-29）：只在能量 ≥45 时由 GameScene.update 显示；
         // 放在右下角、信号球条上方，避免挡住工具栏/信号球。
-        // 2026-12-29：还原预览图时期的位置——右下角、信号球条上方（原 x=width-32, y=toolbar.top()-HEIGHT-34）。
+        // 2026-12-29：大招按钮右下角放置，X 坐标在 layoutTags() 里按右侧「敌怪按钮」左缘对齐（见下）。
         ultimateBtn = new AlphaUltimateButton();
         ultimateBtn.camera = uiCamera;
-        ultimateBtn.setRect(uiCamera.width - 32, toolbar.top() - SignalOrbBar.HEIGHT - 34, 30, 30);
+        ultimateBtn.setRect(uiCamera.width - 64, toolbar.top() - SignalOrbBar.HEIGHT - 34, 30, 30);
         ultimateBtn.visible = false;
         add(ultimateBtn);
 
@@ -633,6 +633,17 @@ public class GameScene extends PixelScene {
         float tagLeft = SPDSettings.flipTags() ? 0 : uiCamera.width - scene.attack.width();
         // leave room above the toolbar for Alpha's signal orb row
         float barBottom = SignalOrbBar.isActiveHero() ? SignalOrbBar.HEIGHT : 0f;
+
+        // 2026-12-29：大招按钮以右侧「敌怪按钮」（attack 指示器，宽 24）左缘为边界：
+        // 整个按钮含外圈光环（直径约 39.2，半径 19.6）的右缘贴到 tagLeft - 2px，保证不被敌怪按钮遮挡。
+        // 默认标签在右侧（tagLeft = width-24）；flipTags 打开时标签在左侧，按钮保持右边距 24+2。
+        if (scene.ultimateBtn != null) {
+            float rightLimit = (SPDSettings.flipTags() ? uiCamera.width : tagLeft) - 2f;
+            float haloRadius = 19.6f;   // AlphaUltimateButton.HALO_SIZE=38 * 呼吸上限 1.03 / 2
+            float buttonHalf = 15f;     // AlphaUltimateButton 宽 30
+            float ux = rightLimit - haloRadius - buttonHalf;
+            scene.ultimateBtn.setRect(ux, scene.toolbar.top() - barBottom - 34f, 30f, 30f);
+        }
 
         if (SPDSettings.flipTags()) {
             scene.log.setRect(scene.attack.width(), scene.toolbar.top() - 2 - barBottom, uiCamera.width - scene.attack.width(), 0);

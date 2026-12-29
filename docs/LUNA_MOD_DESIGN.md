@@ -604,3 +604,7 @@ Start-Process cmd.exe "/c","D:\Tools\gradle\gradle-5.6.4\bin\gradle.bat :desktop
 - 2026-12-29：按用户要求把大招按钮还原为预览图版本（`alpha_ult_radar_preview.png`）：`HALO_SIZE=38` 光环在下层自转、`alpha_ult_radar.png`/`alpha_ult_radar_sweep.png` 恢复为未增强版本（淡蓝半透明圆盘 + 顺时针扫描拖尾，无网格），图标在最上；按钮位置保持左下角不动。
 
 - 2026-12-29：大招按钮位置也还原到预览图时期：右下角 `uiCamera.width-32, toolbar.top()-SignalOrbBar.HEIGHT-34`（此前左移撤回）。
+
+- 2026-12-29：大招按钮左移避让右侧提示标签（Attack/Loot/Action/Resume 24px 宽，x=width-24）：`GameScene` 改为 `uiCamera.width-64, toolbar.top()-SignalOrbBar.HEIGHT-34`，按钮右缘 width-34、光环右缘约 width-30，与标签留约 6px 间隙不被遮挡。
+
+- 2026-12-29：大招按钮以右侧「敌怪按钮」（AttackIndicator，宽 24，左缘 tagLeft=width-24）为边界：`GameScene.layoutTags()` 中设 `rightLimit = tagLeft - 2`，x = rightLimit - 19.6（光环半径） - 15（按钮半宽）；整个按钮+光环都在敌怪按钮左侧不被遮挡。flipTags 开启时保持右边距。
